@@ -351,8 +351,14 @@ def moments(f, hemizygous):
 
 
 def copies(call, v):
-    """Copies of the effect allele in a parent's call, or None when the call can't be used."""
-    if not call or call.get("tier") not in USABLE:
+    """Copies of the effect allele in a parent's call, or None when the call can't be used. A dosage call
+    (dosage_calls: Beagle's expected allele count, no confidence filter) gives the expected copies, a fraction."""
+    if call and "ds" in call:
+        if {call["ref"], call["alt"]} != {v["ref"], v["alt"]}:
+            return None
+        alt = call["ds"] if call["ref"] == v["ref"] else 2 - call["ds"]
+        return alt if v["allele"] == v["alt"] else 2 - alt
+    if not call or (call.get("tier") not in USABLE and not call.get("second")):
         return None
     gt = call.get("genotype") or ""
     if len(gt) != 2 or not set(gt) <= {v["ref"], v["alt"]}:
@@ -380,6 +386,7 @@ def predict(model, xx, xy, child_sex="XX"):
             mom[sx][0] += mu * w
             mom[sx][1] += vv * w * w
         d = {"XX": copies(xx.get(v["rsid"]), v), "XY": copies(xy.get(v["rsid"]), v)}
+        h = {k: None if x is None else round(x) for k, x in d.items()}   # whole copies, for the bounds and the kind
         q = {}
         for side in ("XX", "XY"):
             if d[side] is None:
@@ -396,9 +403,9 @@ def predict(model, xx, xy, child_sex="XX"):
             c_mean += 2 * qa * w
             c_var += 4 * qa * (1 - qa) * w * w
             push["XX"] += 2 * (qa - f) * w
-            lo, hi = (0 if d["XX"] in (None, 0, 1) else 2), (2 if d["XX"] in (None, 1, 2) else 0)
+            lo, hi = (0 if h["XX"] in (None, 0, 1) else 2), (2 if h["XX"] in (None, 1, 2) else 0)
             child_p = [round(1 - qa, 4), 0.0, round(qa, 4)]
-            kind = "unread" if d["XX"] is None else "chance" if 0 < qa < 1 else "settled"
+            kind = "unread" if d["XX"] is None else "chance" if 0.01 < qa < 0.99 else "settled"
             spread, child_mean = 4 * qa * (1 - qa) * w * w, 2 * qa
         else:
             # Two copies, one from each parent (on a daughter's X her father's single X passes for certain: qb is 0 or 1)
@@ -407,12 +414,12 @@ def predict(model, xx, xy, child_sex="XX"):
             push["XX"] += (qa - f) * w
             push["XY"] += (qb - f) * w
             # The copies a child could get here: a parent with 0 or 2 passes 0 or 1 for certain, with 1 either; unread, either
-            lo = (0 if d["XX"] in (None, 0, 1) else 1) + (0 if d["XY"] in (None, 0, 1) else 1)
-            hi = (1 if d["XX"] in (None, 1, 2) else 0) + (1 if d["XY"] in (None, 1, 2) else 0)
+            lo = (0 if h["XX"] in (None, 0, 1) else 1) + (0 if h["XY"] in (None, 0, 1) else 1)
+            hi = (1 if h["XX"] in (None, 1, 2) else 0) + (1 if h["XY"] in (None, 1, 2) else 0)
             child_p = [round((1 - qa) * (1 - qb), 4), round(qa * (1 - qb) + qb * (1 - qa), 4), round(qa * qb, 4)]
             # settled: both parents carry two identical letters, so the child's pair is certain; chance: a parent
             # carries two different ones (a coin toss); unread: a parent's call can't be used
-            kind = "unread" if d["XX"] is None or d["XY"] is None else "chance" if 0 < qa < 1 or 0 < qb < 1 else "settled"
+            kind = "unread" if d["XX"] is None or d["XY"] is None else "chance" if 0.01 < qa < 0.99 or 0.01 < qb < 0.99 else "settled"
             spread, child_mean = (qa * (1 - qa) + qb * (1 - qb)) * w * w, qa + qb
         c_min += min(lo * w, hi * w)
         c_max += max(lo * w, hi * w)
@@ -551,7 +558,7 @@ def person_scores(models, calls, sex=None, min_share=0.5):
         if studied and keep and studied != keep:
             continue
         mean = var = s = 0.0
-        used, parts = 0, []
+        used, second, parts = 0, 0, []
         for v in m["variants"]:
             w, f = v["w"], v["freq"]
             mu, vv = moments(f, bool(v.get("x")) and sex == "male")
@@ -560,6 +567,7 @@ def person_scores(models, calls, sex=None, min_share=0.5):
             d = copies(calls.get(v["rsid"]), v)
             s += (2 * f if d is None else d) * w
             used += d is not None
+            second += d is not None and bool((calls.get(v["rsid"]) or {}).get("second"))
             parts.append({"rsid": v["rsid"], "gene": v["gene"], "allele": v["allele"], "raises": w > 0, "copies": d,
                           "average": round(2 * f, 2), "shift": 0.0 if d is None else (d - 2 * f) * w})
         if var <= 0 or used < max(MIN_VARIANTS, min_share * len(m["variants"])):
@@ -572,6 +580,7 @@ def person_scores(models, calls, sex=None, min_share=0.5):
                     "pmid": m["pmid"], "author": m["author"], "year": m["year"], "n": m["n"], "kind": m["kind"],
                     "reported": m.get("reported"), "definition": m.get("definition"), "studied_sex": studied,
                     "z": round(z, 3), "pct": round(100 * phi(z), 1), "used": used, "variants": len(m["variants"]),
+                    **({"used_second": second} if second else {}),
                     "impact": round(100 * imp[m["id"]]["r2_lead"], 2) if m["id"] in imp and not imp[m["id"]].get("flag") else None,
                     "impact_flag": (imp.get(m["id"]) or {}).get("flag"), "impact_rank": (imp.get(m["id"]) or {}).get("rank_pct"),
                     "top": sorted(parts, key=lambda p: -abs(p["shift"]))[:10],
@@ -580,7 +589,129 @@ def person_scores(models, calls, sex=None, min_share=0.5):
     return out
 
 
-def run_people(ids=None):
+def dosage_calls(dna, models):
+    """{rsid: call} for every model variant, read from Beagle's own output for the person (the per-chromosome VCFs
+    next to the imputed CSV), with no confidence filter: "ds" is Beagle's expected count of the alt allele (a man's
+    single X counted 0 to 2, as the CSV writes it), "genotype" the most likely pair. Measured positions are in that
+    output too, at their measured genotype. Scoring from expected counts is how scores are made from imputed data:
+    an uncertain call counts in proportion to its certainty instead of being dropped (docs/architecture/inheritance.md,
+    "Scoring from dosages")."""
+    from genome.loader import imputed_path
+    folder = os.path.dirname(imputed_path(dna))
+    want = collections.defaultdict(dict)
+    for m in models:
+        for v in m["variants"]:
+            want[str(v["chrom"])][int(v["pos"])] = v["rsid"]
+    out = {}
+    for c, at in want.items():
+        names = [f"chr{c}.vcf.gz"] if c != "X" else ["chrX_par1.vcf.gz", "chrX.vcf.gz", "chrX_par2.vcf.gz"]
+        for n in names:
+            path = os.path.join(folder, n)
+            if not os.path.exists(path):
+                continue
+            with gzip.open(path, "rt") as f:
+                for line in f:
+                    if line[0] == "#":
+                        continue
+                    p = line.split("\t", 9)
+                    pos = int(p[1])
+                    if pos not in at or len(p[3]) != 1 or len(p[4]) != 1:
+                        continue
+                    fmt, val = p[8].split(":"), p[9].rstrip("\n").split(":")
+                    g = dict(zip(fmt, val))
+                    gt = g["GT"].replace("|", "/").split("/")
+                    ploidy = len(gt)
+                    ds = float(g["DS"]) if "DS" in g else sum(int(x) for x in gt)
+                    ds *= 2 if ploidy == 1 else 1
+                    hard = sum(int(x) for x in gt) * (2 if ploidy == 1 else 1)
+                    out[at[pos]] = {"ref": p[3], "alt": p[4], "ds": round(ds, 4), "chrom": c, "pos": pos,
+                                    "genotype": (p[3] * 2, p[3] + p[4], p[4] * 2)[hard],
+                                    "tier": "measured" if "IMP" not in p[7].split(";") else "dosage"}
+    return out
+
+
+def second_tier_calls(dna, models):
+    """The confident calls (measured, high, medium) plus a second tier for the variants they leave out: Beagle's call
+    from its saved output when its probability is at least impute.SECOND (0.80), the person's own check measured at
+    least that accuracy for calls like it (frequency band, probability band, carrier or not), and, for a "doesn't
+    carry it" call, imputation found at least that share of real carriers in its frequency band. Cells with fewer than
+    impute.MIN_N hidden calls don't count. Second-tier calls carry tier "second"; only the trait scores use them."""
+    from genome import impute
+    from cluster_analysis.inheritance import inheritance as ih
+    from genome.loader import imputed_path
+    base = ih.parent_calls(dna, model_rsids(models))[0]
+    folder = os.path.dirname(imputed_path(dna))
+    cal = json.load(open(os.path.join(folder, "calibration.json"), encoding="utf-8"))
+    if "second" not in cal:
+        raise SystemExit(f"{dna}: its calibration has no second tier yet: python -m genome.impute {dna} --calibrate")
+    want = collections.defaultdict(dict)
+    for m in models:
+        for v in m["variants"]:
+            if copies(base.get(v["rsid"]), v) is None:
+                want[str(v["chrom"])][int(v["pos"])] = v
+    out = dict(base)
+
+    def ok(cell):
+        return bool(cell) and cell["n"] >= impute.MIN_N and cell["rate"] >= impute.SECOND
+    for c, at in want.items():
+        names = [f"chr{c}.vcf.gz"] if c != "X" else ["chrX_par1.vcf.gz", "chrX.vcf.gz", "chrX_par2.vcf.gz"]
+        for n in names:
+            path = os.path.join(folder, n)
+            if not os.path.exists(path):
+                continue
+            with gzip.open(path, "rt") as f:
+                for line in f:
+                    if line[0] == "#":
+                        continue
+                    p = line.split("\t", 9)
+                    v = at.get(int(p[1]))
+                    if not v or {p[3], p[4]} != {v["ref"], v["alt"]}:
+                        continue
+                    g = dict(zip(p[8].split(":"), p[9].rstrip("\n").split(":")))
+                    if "GP" not in g:
+                        continue
+                    gp = max(float(x) for x in g["GP"].split(","))
+                    gt = g["GT"].replace("|", "/").split("/")
+                    alt_copies = sum(int(x) for x in gt) * (2 if len(gt) == 1 else 1)
+                    if gp < impute.SECOND:
+                        continue
+                    alt_f = v["freq"] if v["allele"] == p[4] else 1 - v["freq"]
+                    band = impute.freq_band(alt_f)
+                    carrier = impute.carries_minor(alt_copies, alt_f)
+                    kind = "carrier" if carrier else "noncarrier"
+                    cell = (cal["cells"].get(f"{band}|{impute.gp_band(gp)}|{kind}") if gp >= cal.get("min_gp", 0.9)
+                            else cal["second"]["cells"].get(f"{band}|{impute.SECOND:.2f}|{kind}"))
+                    if not ok(cell) or (not carrier and not ok(cal["sensitivity"].get(band))):
+                        continue
+                    out[v["rsid"]] = {"genotype": (p[3] * 2, p[3] + p[4], p[4] * 2)[alt_copies], "chrom": c,
+                                      "pos": int(p[1]), "tier": "second", "second": True, "gp": round(gp, 3)}
+    return out
+
+
+SCORINGS = ("calls", "second", "dosage")
+CHOICES = ("calls", "second")   # what a profile can choose (profiles.json "scoring"); dosage is for the forecast tests
+
+
+def scoring_of(profile):
+    """The scoring a profile chose for its trait scores: "second" adds the second tier; anything else, the confident
+    calls. A lite profile has no imputation, so no second tier."""
+    s = profile.get("scoring")
+    return s if s in CHOICES and not profile.get("lite") else "calls"
+
+
+def calls_for(dna, models, scoring="calls"):
+    """A person's calls for the trait models. "calls": the imputed CSV's confident calls (measured, high, medium; the
+    default). "second": those plus the second tier (second_tier_calls). "dosage": Beagle's expected counts for every
+    model variant (dosage_calls)."""
+    if scoring == "dosage":
+        return dosage_calls(dna, models)
+    if scoring == "second":
+        return second_tier_calls(dna, models)
+    from cluster_analysis.inheritance import inheritance as ih
+    return ih.parent_calls(dna, model_rsids(models))[0]
+
+
+def run_people(ids=None, scoring="calls"):
     """trait_scores.json for each profile (data/output/.../profiles/<id>/): personal, kept out of git."""
     from cluster_analysis.inheritance import inheritance as ih
     ps = json.load(open(ih.PROFILES, encoding="utf-8"))["profiles"]
@@ -590,7 +721,7 @@ def run_people(ids=None):
         if ids and p["id"] not in ids:
             continue
         try:
-            calls, _ = ih.parent_calls(p["dna"], rsids)
+            calls = calls_for(p["dna"], models, scoring_of(p))
         except SystemExit as e:  # no calls on this build yet
             print(f"⚠ {p['id']}: skipped ({e})")
             continue

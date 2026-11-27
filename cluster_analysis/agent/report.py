@@ -176,7 +176,7 @@ def build(session_id, turn=None):
         # 1. How it was read
         u = t.get("understood") or {}
         if u:
-            story.append(P("How the question was read", "h"))
+            story.append(P("How the question was understood", "h"))
             if u.get("reading"):
                 story.append(P(f"<i>{esc(u['reading'])}</i>"))
             if u.get("aim"):

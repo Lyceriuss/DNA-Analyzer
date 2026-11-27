@@ -114,7 +114,7 @@ A follow-up builds on the questions before it, so a question's PDF holds the con
 follow-up marked as one; "Conversation as PDF" holds them all. The PDF is made on this computer from the saved conversation (no model is called, nothing is sent) and downloaded by
 the person; its first page and every footer say it holds personal genetic results. Per question:
 
-1. the question, the model, Restricted mode, time and tokens; how the question was read (reading, aim, plan);
+1. the question, the model, Restricted mode, time and tokens; how the question was understood (reading, aim, plan);
 2. the answer: the summary (with linked citations), key figures with their sources, how it ties together (area,
    genes, studies, finding), the evidence in more detail;
 3. the person's readings (picked locally) and the results the turn put on their screen, older percentiles rewritten

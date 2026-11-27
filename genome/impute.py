@@ -49,6 +49,9 @@ from collections import Counter
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REF = os.path.join(ROOT, "data", "reference", "imputation")
 OUT = os.path.join(ROOT, "data", "output", "imputation")
+# Panel samples to leave out of the reference (comma-separated ids, e.g. a 1000 Genomes trio imputed from chip-like
+# files of its own panel genotypes): without this a panel sample is imputed from itself and looks better than a stranger
+EXCLUDE = [s.strip() for s in os.environ.get("DNA_IMPUTE_EXCLUDE", "").split(",") if s.strip()]
 CHROMS = [str(c) for c in range(1, 23)] + ["X"]
 ORDER = {c: i for i, c in enumerate(CHROMS)}
 COMP = str.maketrans("ACGT", "TGCA")
@@ -99,6 +102,8 @@ EUR_AF = re.compile(r"(?:^|;)EUR_AF=([\d.e-]+)(?:;|$)")
 HIGH, MEDIUM = 0.98, 0.90   # accuracy needed for the tiers
 MIN_SENSITIVITY = 0.90      # share of real carriers a band must find before its "doesn't carry it" calls count
 MIN_N = 100                 # hidden SNPs a cell needs before its accuracy is trusted
+SECOND = 0.80               # the second tier (trait scores only, a per-profile choice): calls with GP >= this, whose
+                            # measured accuracy (and, for "doesn't carry it", carrier sensitivity) is at least this
 
 
 def person_of(path):
@@ -265,10 +270,17 @@ def tier(cal, af, gp, alt_copies):
 
 
 def calibrate(calls, min_gp):
-    """Accuracy table from hidden SNPs: [(truth_alt_copies, imputed_alt_copies, gp, af)]."""
-    cells, sens = {}, {}
+    """Accuracy table from hidden SNPs: [(truth_alt_copies, imputed_alt_copies, gp, af)]. The calls between SECOND and
+    min_gp, which the CSV leaves out, get their own table ("second"), used only by the second tier of the trait scores
+    (cluster_analysis/inheritance/predict.second_tier_calls); the CSV's tiers and the page's figures don't read it."""
+    cells, sens, second = {}, {}, {}
     for truth, imputed, gp, af in calls:
         band = freq_band(af)
+        if SECOND <= gp < min_gp:
+            key = f"{band}|{SECOND:.2f}|{'carrier' if carries_minor(imputed, af) else 'noncarrier'}"
+            c = second.setdefault(key, {"n": 0, "right": 0})
+            c["n"] += 1
+            c["right"] += imputed == truth
         if gp < min_gp:  # dropped from the CSV, so it neither alarms nor reassures
             continue
         if carries_minor(truth, af):  # a real carrier with a confident call: was it called a carrier?
@@ -283,8 +295,11 @@ def calibrate(calls, min_gp):
         c["rate"] = round(c["right"] / c["n"], 4)
     for s in sens.values():
         s["rate"] = round(s["found"] / s["n"], 4)
+    for c in second.values():
+        c["rate"] = round(c["right"] / c["n"], 4)
     return {"min_gp": min_gp, "thresholds": {"high": HIGH, "medium": MEDIUM, "min_sensitivity": MIN_SENSITIVITY,
-                                             "min_n": MIN_N}, "cells": dict(sorted(cells.items())), "sensitivity": sens}
+                                             "min_n": MIN_N}, "cells": dict(sorted(cells.items())), "sensitivity": sens,
+            "second": {"min_gp": SECOND, "min_rate": SECOND, "cells": dict(sorted(second.items()))}}
 
 
 def print_calibration(cal):
@@ -433,6 +448,11 @@ def run_beagle(target, chrom, out_dir, threads, memory, P=None, tag=""):
                f"map={genetic_map(chrom, P)}", f"out={prefix}", f"nthreads={threads}", "gp=true"]
         if region:
             cmd.append(f"chrom={region}")
+        if EXCLUDE:   # panel samples left out of the reference: a public sample imputed as a stranger would be
+            ex = os.path.join(out_dir, "exclude_samples.txt")
+            with open(ex, "w", newline="\n") as f:
+                f.write("\n".join(EXCLUDE) + "\n")
+            cmd.append(f"excludesamples={ex}")
         log = subprocess.run(cmd, capture_output=True, text=True)
         if log.returncode != 0:
             sys.exit(f"Beagle failed on {name}:\n{log.stdout[-2000:]}\n{log.stderr[-2000:]}")
@@ -601,6 +621,10 @@ def main():
 
     summary = {"person": person, "source": os.path.basename(args.dna), "male": male, "panel": P["label"],
                "build": P["build"], "not_lifted": dict(lost), "chroms": {}}
+    if EXCLUDE:   # the reference actually used: the panel less the samples left out (DNA_IMPUTE_EXCLUDE)
+        summary["excluded_samples"] = EXCLUDE
+        if P.get("samples"):
+            summary["reference_samples"] = P["samples"] - len(EXCLUDE)
     if lost:
         print(f"{sum(lost.values()):,} calls couldn't be moved to {P['build']}: {dict(lost)}")
     for chrom in chroms:

@@ -443,6 +443,7 @@ if __name__ == "__main__":
         merged["fit_tests"], merged["fit_findings"] = trim_findings(merged.get("fit_tests", []), merged.get("fit_findings", []))
         merged["can_tests"], merged["can_findings"] = trim_findings(merged.get("can_tests", []), merged.get("can_findings", []))
         merged["profiles"] = [{"id": p["id"], "sex": p.get("sex"), **({"lite": True} if p.get("lite") else {}),
+                               **({"scoring": p["scoring"]} if p.get("scoring") else {}),
                                **({"parents": p["parents"]} if p.get("parents") else {})} for p in people]
         # Inheritance (cluster_analysis/inheritance): one folder per XX x XY pair of people shown here; each row carries
         # its pair, and the nested parts (calls, odds, outcomes) as JSON strings like the other datasets

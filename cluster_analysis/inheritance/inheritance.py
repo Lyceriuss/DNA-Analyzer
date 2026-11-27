@@ -453,7 +453,11 @@ def run_pair(a, b, recs, modes, names, cfg, models=()):
     for side, p in (("XX", a), ("XY", b)):
         calls[side], path = parent_calls(p["dna"], rsids)
         cals[side] = calibration(path)
-    rows = {"inh_predictions": predict.predictions(models, calls["XX"], calls["XY"]),
+    # The trait predictions use each parent's chosen scoring (predict.scoring_of: the second tier is a profile
+    # setting); conditions, single-gene traits and drug types stay on the confident calls
+    pred = {side: calls[side] if predict.scoring_of(p) == "calls" else predict.calls_for(p["dna"], models, predict.scoring_of(p))
+            for side, p in (("XX", a), ("XY", b))}
+    rows = {"inh_predictions": predict.predictions(models, pred["XX"], pred["XY"]),
             "inh_conditions": conditions(recs, calls, cals, modes, names, par),
             "inh_traits": traits(cfg, recs, calls, cals, modes, names, par),
             "inh_drugs": drugs(a["id"], b["id"])}

@@ -81,8 +81,10 @@
           make(b, 'b', null, title); make(b, 'span', null, text);
         };
         if (who && shownPeople().includes(who)) {
+          item(fill('Imputed calls for {}…', who), 'Whether the trait scores also use the second tier: imputed calls measured 80 to 90% right.', () => open('scoring', who));
           item(fill('Delete {}…', who), fill('{}\'s DNA file, imputation, results and Ask readings. The others stay.', who), () => open('delete', who), true);
         }
+        item('Updates…', 'New research data, imputation and reference files from the signed update feed, and newer versions of the app.', () => open('updates'));
         item('Delete everything…', 'Every person, their files and results, the Ask history and the saved API key. The public research data stays.', () => open('all'), true);
         item('Quit', life && life.autostop
           ? 'Stops the app now. It also stops by itself a couple of minutes after its last window is closed.'
@@ -130,6 +132,101 @@
         go.disabled = true;
         inp.addEventListener('input', () => { go.disabled = inp.value.trim().toUpperCase() !== 'DELETE'; });
         setTimeout(() => inp.focus(), 0);
+      }
+
+      if (view === 'scoring') {
+        head(fill('Imputed calls for {}', arg), 'Which imputed calls the trait scores (Biomarkers, Inheritance, Ask) are made from.');
+        const body = make(dialog, 'div', 'gx-app-scoring');
+        const s = status();
+        let timer = null;
+        const draw = (st) => {
+          body.replaceChildren();
+          make(body, 'p', null, 'Every call imputation adds is checked against hidden measured positions in this person\'s own file. By default the trait scores use only the calls measured at least 90% right (most are 98% or more).');
+          make(body, 'p', null, 'The second tier adds calls measured 80 to 90% right, and "doesn\'t carry it" calls where imputation found at least 80% of real carriers. A trait then reads more of its study\'s variants (typically about 95% instead of 85%), each a little less certain. Anything below 80% stays out, and single-variant findings (Medicines, conditions, carrier status) always use the strict calls.');
+          if (st.lite) { make(body, 'p', 'gx-app-warn', 'This person was added without imputation, so there is no second tier.'); }
+          const lab = make(body, 'label', 'gx-app-switch');
+          const box = make(lab, 'input'); box.type = 'checkbox'; box.checked = st.scoring === 'second';
+          make(lab, 'span', null, 'Use the second tier in the trait scores');
+          const running = st.job && st.job.state === 'running';
+          box.disabled = st.lite || running;
+          box.addEventListener('change', async () => {
+            box.disabled = true;
+            try { await post('profile/scoring', { id: arg, scoring: box.checked ? 'second' : 'calls' }); s.textContent = 'Starting…'; poll(); }
+            catch (e) { s.textContent = e.message; box.checked = !box.checked; box.disabled = false; }
+          });
+          const j = st.job;
+          s.textContent = !j ? '' : j.state === 'running' ? fill('Rescoring: {}…', j.step || '')
+            : j.state === 'failed' ? fill('Rescoring failed: {}', j.error || '')
+            : j.state === 'done' ? 'Rescored. The page reloads with the new scores.' : '';
+          if (j && j.state === 'done' && timer) { clearInterval(timer); timer = null; setTimeout(() => location.reload(), 1200); }
+        };
+        const get = async () => (await fetch('/api/profile/scoring?id=' + encodeURIComponent(arg), { cache: 'no-store' })).json();
+        const poll = () => { clearInterval(timer); timer = setInterval(async () => { if (!dialog.open) { clearInterval(timer); return; } try { draw(await get()); } catch (e) { /* busy */ } }, 2000); };
+        get().then((st) => { draw(st); if (st.job && st.job.state === 'running') poll(); }).catch(() => { s.textContent = 'The server did not answer.'; });
+        const r = row();
+        button(r, 'Close', 'gx-add-btn', () => dialog.close());
+      }
+
+      if (view === 'updates') {
+        head('Updates', 'Each file is checked against the feed\'s signature before anything changes. Your people and results stay.');
+        const body = make(dialog, 'div', 'gx-app-updates');
+        const s = status();
+        const KIND = { app: 'The app', knowledge: 'Research data', imputation: 'Imputation pack', references: 'Reference files' };
+        const STALE = { imputation: 'imputation', analysis: 'analysis' };
+        const mb = (n) => n ? fill('{} MB', Math.round(n / 1e6)) : '';
+        let timer = null;
+        const act = async (action, kind) => {
+          try { draw(await post('updates', { action, kind })); poll(); } catch (e) { s.textContent = e.message; }
+        };
+        const poll = () => {
+          clearInterval(timer);
+          timer = setInterval(async () => {
+            if (!dialog.open) { clearInterval(timer); return; }
+            try { const st = await (await fetch('/api/updates', { cache: 'no-store' })).json(); draw(st); if (st.job.state !== 'running') clearInterval(timer); }
+            catch (e) { /* server busy */ }
+          }, 1500);
+        };
+        const draw = (st) => {
+          body.replaceChildren();
+          if (!st.feed) make(body, 'p', 'gx-note', 'This copy has no update feed set, so it asks nowhere for updates.');
+          else if (st.feed_error) make(body, 'p', 'gx-app-warn', fill('The update feed could not be used: {}', st.feed_error));
+          if (st.feed && !st.key) make(body, 'p', 'gx-app-warn', 'This copy has no update key, so no feed can be checked.');
+          const running = st.job.state === 'running';
+          const t = make(body, 'div', 'gx-app-packs');
+          for (const [kind, r] of Object.entries(st.kinds)) {
+            const line = make(t, 'div', 'gx-app-pack');
+            const left = make(line, 'div');
+            make(left, 'b', null, KIND[kind] || kind);
+            make(left, 'span', null, r.installed ? fill('Installed: {}', r.installed) : 'Installed: none');
+            if (r.offered && r.newer) make(left, 'span', 'gx-app-new', fill('New: {} {}', r.offered, mb(r.size)).trim());
+            if (r.offered && r.newer && !r.fits) make(left, 'span', 'gx-note', 'Needs a newer app first.');
+            if (r.notes && r.newer) make(left, 'span', 'gx-note', r.notes);
+            const right = make(line, 'div', 'gx-app-row');
+            if (kind === 'app' && r.newer) {
+              const a = make(right, 'a', 'gx-app-go', 'Get the installer'); a.href = 'https://github.com/Lyceriuss/DNA-Analyzer/releases/latest'; a.target = '_blank'; a.rel = 'noopener';
+            } else if (kind !== 'app' && r.newer && r.fits) {
+              button(right, 'Install', 'gx-app-go', () => act('install', kind)).disabled = running;
+            }
+            if ((kind === 'imputation' || kind === 'references') && r.previous) {
+              button(right, fill('Back to {}', r.previous), 'gx-add-btn', () => act('rollback', kind)).disabled = running;
+            }
+          }
+          if (st.stale && st.stale.length) {
+            const w = make(body, 'div', 'gx-app-stale');
+            make(w, 'p', null, fill('The results were made with the data before this update. Recompute makes them again ({}); with a new imputation pack that takes about an hour per person.',
+              st.stale.map((x) => STALE[x] || x).join(' and ')));
+            button(w, 'Recompute', 'gx-app-go', () => act('recompute')).disabled = running;
+          }
+          const r = make(body, 'div', 'gx-app-row');   // inside body: redrawn with it
+          button(r, 'Close', 'gx-add-btn', () => dialog.close());
+          if (st.feed) button(r, 'Check again', 'gx-add-btn', () => act('check')).disabled = running;
+          const j = st.job;
+          s.textContent = j.state === 'running' ? fill('Working: {}… {}', j.what, (j.log || []).slice(-1)[0] || '')
+            : j.state === 'failed' ? fill('{} failed: {}', j.what, j.error)
+            : j.state === 'done' ? fill('{}: done. {}', j.what, (j.log || []).slice(-1)[0] || '') : '';
+        };
+        fetch('/api/updates', { cache: 'no-store' }).then((r) => r.json()).then((st) => { draw(st); if (st.job.state === 'running') poll(); })
+          .catch(() => { s.textContent = 'The server did not answer.'; });
       }
 
       if (view === 'quit') {

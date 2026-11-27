@@ -195,7 +195,7 @@ def place(emb, calls, models, sex):
             "traits": len(order)}
 
 
-def freeze(xx, xy, sex):
+def freeze(xx, xy, sex, scoring="calls"):
     ps = _profiles()
     if xx not in ps or xy not in ps:
         raise SystemExit("Both parents must be profiles.")
@@ -203,10 +203,15 @@ def freeze(xx, xy, sex):
     rsids = predict.model_rsids(models)
     xxc, _ = ih.parent_calls(ps[xx]["dna"], rsids)
     xyc, _ = ih.parent_calls(ps[xy]["dna"], rsids)
+    # The traits and the embedding from the chosen scoring, computed here for every scoring alike (the pair's saved
+    # predictions may be older than the code); variant odds stay on the confident calls
+    xxs, xys = (xxc, xyc) if scoring == "calls" else (predict.calls_for(ps[xx]["dna"], models, scoring),
+                                                       predict.calls_for(ps[xy]["dna"], models, scoring))
     d = _pair_dir(xx, xy)
     keep = "female" if sex == "female" else "male"
     traits = []
-    for r in _rows(os.path.join(d, "inh_predictions.json")):
+    source = predict.predictions(models, xxs, xys)
+    for r in source:
         if r.get("child_sex") not in (None, "any", "XX" if sex == "female" else "XY"):
             continue
         studied = r.get("studied_sex")
@@ -216,9 +221,11 @@ def freeze(xx, xy, sex):
                        for k in ("id", "trait", "reported", "kind", "category", "child_z", "child_sd", "child_pct", "child_lo",
                                  "child_hi", "child_lo98", "child_hi98", "XX_pct", "XY_pct", "impact", "variants", "used_both")})
     odds = variant_odds(models, xxc, xyc, sex)
+    emb_odds = odds if scoring == "calls" else variant_odds(models, xxs, xys, sex)
     doc = {"made": datetime.datetime.now().isoformat(timespec="seconds"), "parents": {"XX": xx, "XY": xy}, "child_sex": sex,
+           "scoring": scoring,
            "app": __import__("cluster_analysis.version", fromlist=["VERSION"]).VERSION,
-           "embedding": embedding(models, odds, sex),
+           "embedding": embedding(models, emb_odds, sex),
            "variants": odds, "traits": traits,
            "single_gene": _rows(os.path.join(d, "inh_traits.json")), "drugs": _rows(os.path.join(d, "inh_drugs.json")),
            "conditions": _rows(os.path.join(d, "inh_conditions.json"))}
@@ -228,7 +235,8 @@ def freeze(xx, xy, sex):
     with open(path, "w", encoding="utf-8") as f:
         json.dump({"sha256": seal, "forecast": doc}, f, ensure_ascii=False)
     led = _rows(_ledger()) or []
-    led.append({"file": os.path.relpath(path, predict.ROOT), "sha256": seal, "made": doc["made"], "parents": doc["parents"], "child_sex": sex})
+    led.append({"file": os.path.relpath(path, predict.ROOT), "sha256": seal, "made": doc["made"], "parents": doc["parents"],
+                "child_sex": sex, "scoring": scoring})
     with open(_ledger(), "w", encoding="utf-8") as f:
         json.dump(led, f, indent=1)
     print(f"✅ forecast sealed: {len(doc['variants']):,} variants, {len(traits):,} traits, {len(doc['single_gene'])} single-gene "
@@ -245,28 +253,31 @@ def load(path):
     return d["forecast"]
 
 
-def _latest_for(child):
+def _latest_for(child, scoring="calls"):
     ps = _profiles()
     par = ps[child].get("parents") or []
     led = [e for e in _rows(_ledger()) if set(e["parents"].values()) == set(par)] if par else _rows(_ledger())
+    led = [e for e in led if e.get("scoring", "calls") == scoring]
     if not led:
         raise SystemExit("No sealed forecast for this child's parents: freeze one first.")
     return os.path.join(predict.ROOT, led[-1]["file"])
 
 
-def check(child, path=None):
+def check(child, path=None, scoring=None):
     ps = _profiles()
     if child not in ps:
         raise SystemExit(f"{child} isn't a profile yet: add the person first.")
-    path = path or _latest_for(child)
+    path = path or _latest_for(child, scoring or "calls")
     fc = load(path)
+    scoring = fc.get("scoring", "calls")   # the child is scored the way the forecast was
     # A fair test: the forecast must be older than the child's DNA in the app
     added = ps[child].get("added")
     if added and added < fc["made"]:
         raise SystemExit(f"The forecast ({fc['made']}) was made after {child} was added ({added}).")
     models = predict.load_models()
     calls, _ = ih.parent_calls(ps[child]["dna"], predict.model_rsids(models))
-    rep = {"child": child, "forecast": os.path.basename(path), "made": fc["made"], "parents": fc["parents"],
+    scored = calls if scoring == "calls" else predict.calls_for(ps[child]["dna"], models, scoring)
+    rep = {"child": child, "scoring": scoring, "forecast": os.path.basename(path), "made": fc["made"], "parents": fc["parents"],
            "sha256": json.load(open(path, encoding="utf-8"))["sha256"], "child_added": ps[child].get("added"),
            "checked": datetime.datetime.now().isoformat(timespec="seconds")}
 
@@ -301,7 +312,7 @@ def check(child, path=None):
                        "settled": settled_n, "settled_as_predicted": round(settled_ok / settled_n, 5) if settled_n else None}
 
     # 3. Traits: the child's own place against the predicted one
-    own = {s["id"]: s for s in predict.person_scores(models, calls, ps[child].get("sex"))}
+    own = {s["id"]: s for s in predict.person_scores(models, scored, ps[child].get("sex"))}
     errs, pairs_pct, rows = [], [], []
     for t in fc["traits"]:
         s = own.get(t["id"])
@@ -342,7 +353,7 @@ def check(child, path=None):
 
     # 5. The embedding: the child's whole trait vector against the sealed prediction, among simulated siblings and strangers
     if fc.get("embedding"):
-        rep["embedding"] = place(fc["embedding"], calls, models, fc["child_sex"])
+        rep["embedding"] = place(fc["embedding"], scored, models, fc["child_sex"])
         rep["embedding"] |= {k: fc["embedding"][k] for k in ("percentiles", "siblings", "strangers", "sims")}
 
     out = os.path.join(os.path.dirname(path), f"check-{child}-{os.path.basename(path)}")
@@ -391,18 +402,21 @@ def main():
     f.add_argument("xx")
     f.add_argument("xy")
     f.add_argument("--sex", choices=("female", "male"), required=True)
+    f.add_argument("--scoring", choices=predict.SCORINGS, default="calls",
+                   help="calls: the confident calls (default); second: plus the second tier; dosage: Beagle's expected counts")
     c = sub.add_parser("check")
     c.add_argument("child")
     c.add_argument("--forecast")
+    c.add_argument("--scoring", choices=predict.SCORINGS, default="calls", help="which sealed forecast to check (its own scoring)")
     sub.add_parser("list")
     a = ap.parse_args()
     if a.cmd == "freeze":
-        freeze(a.xx, a.xy, a.sex)
+        freeze(a.xx, a.xy, a.sex, a.scoring)
     elif a.cmd == "check":
-        check(a.child, a.forecast)
+        check(a.child, a.forecast, a.scoring)
     else:
         for e in _rows(_ledger()):
-            print(f"{e['made']}  {e['parents']['XX']} × {e['parents']['XY']} ({e['child_sex']})  {e['sha256'][:16]}…  {e['file']}")
+            print(f"{e['made']}  {e['parents']['XX']} × {e['parents']['XY']} ({e['child_sex']}, {e.get('scoring', 'calls')})  {e['sha256'][:16]}…  {e['file']}")
 
 
 if __name__ == "__main__":

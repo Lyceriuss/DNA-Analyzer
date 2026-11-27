@@ -43,21 +43,27 @@ the history of what was built is in [../CHANGELOG.md](../CHANGELOG.md).
 
 ## 3. Release: installable and updatable
 
-- [ ] Imputation pack: chrX (men's three-part split), the 23andMe and AncestryDNA chip layouts, the pipeline using
-      the pack when the full panel is absent, validated against the full panel. About 1-1.5 days of work.
-- [ ] Data packs and updates: the program, imputation pack, references and knowledge bundle versioned separately; a
+- [x] Imputation pack: chrX (men's three-part split), the 23andMe and AncestryDNA chip layouts, the pipeline using
+      the pack when the full panel is absent, validated against the full panel (2026-11-27: within 0.02 points of the
+      full panel for a man and a woman on all three layouts; `docs/architecture/imputation.md`).
+- [x] Data packs and updates: the program, imputation pack, references and knowledge bundle versioned separately; a
       feed signed with our own key; in-app download, check, switch and rollback; "Recompute" for profiles built on
-      older data. About 1-1.5 days.
-- [ ] Release script and a fresh knowledge bundle (the fill runs 3-6 h of rate-limited lookups, overnight). About 0.5 day.
-- [ ] Releases built by CI (GitHub Actions) from the public code, not on the development PC.
+      older data (2026-11-27, 0.1.16; `docs/architecture/updates.md`).
+- [ ] Create the real signing key: `python scripts/release.py keygen` (private key on D:, backed up; commit
+      `cluster_analysis/update_key.pub`).
+- [x] Release script (`scripts/release.py`, 2026-11-27). The 2026-11-23 knowledge bundle still answers every lookup of
+      a full run (checked 2026-11-27); rebuild it when code asks for more (`knowledge status` lists misses).
+- [ ] Releases built by CI (GitHub Actions) from the public code, not on the development PC: workflows written
+      2026-11-27 (`.github/workflows/`), not yet run on GitHub. Needs the `data` release with the three packs.
 - [ ] Hosting: GitHub Releases (up to 2 GB per file), the feed beside it.
 
 ## 4. Before going public
 
 - [ ] Choose the licence (recommended: Apache-2.0; AGPL-3.0 with a contributor agreement if stopping others' closed
-      copies matters more than free signing).
-- [ ] A privacy page: what leaves the computer (the user's chosen AI model, the update check) and what never does
-      (the DNA file); shown in the installer too.
+      copies matters more than free signing). An Apache-2.0 `LICENSE` is in the working tree, uncommitted, awaiting the
+      decision.
+- [x] A privacy page: `docs/PRIVACY.md` and "What leaves this computer" in Sources and documentation (2026-11-27).
+- [ ] Show it in the installer too (Inno Setup's info page).
 - [ ] A "what this is and isn't" page, and an issue tracker for reports.
 - [ ] Check the data licences for redistribution (attribution: HPO, UniProt, Reactome, STRING; share-alike: ChEMBL,
       ClinPGx; any commercial restrictions, such as OMIM through HPO) and credit every source in the app and README.

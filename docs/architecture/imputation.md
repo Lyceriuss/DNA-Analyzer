@@ -117,6 +117,28 @@ reads: 99.19% of genotypes exact against 99.20%, r² 0.9875 against 0.9877. Impu
 11 minutes on a 6-thread desktop. How it was measured, and what remains before it ships everywhere:
 [production.md](production.md), "Imputation without the 12 GB panel".
 
+**Validated across chips and both sexes (2026-11-27).** The same test for a man (HG00096) and a woman (HG00097), on the
+three chip layouts the app reads: MyHeritage, 23andMe (Illumina GSA v3) and AncestryDNA (Illumina OmniExpress-24, both
+from the public manifests). It covers chr1-22 and the X in its three parts, with a man's X between the PARs counted on
+the 0/2 scale. Scored only on the positions the chip doesn't measure, the pack and the full panel agree within 0.02
+points everywhere:
+
+| Sample, layout | Positions imputed | Exact, full panel | Exact, pack | Heterozygotes exact, full / pack |
+|---|---|---|---|---|
+| man, 23andMe, chr1-22 | 1,350,066 | 98.47% | 98.46% | 97.11% / 97.11% |
+| man, AncestryDNA, chr1-22 | 1,236,530 | 99.15% | 99.13% | 97.81% / 97.73% |
+| woman, MyHeritage, chr1-22 | 1,365,925 | 98.75% | 98.74% | 97.50% / 97.47% |
+| man, X: MyHeritage / 23andMe / AncestryDNA | 13,014 / 13,745 / 20,188 | 99.42 / 98.92 / 97.99% | 99.44 / 98.93 / 98.00% | |
+| woman, X: MyHeritage / 23andMe / AncestryDNA | 13,014 / 13,745 / 20,188 | 99.25 / 98.82 / 97.56% | 99.26 / 98.80 / 97.54% | 97.41 / 96.85 / 93.09% (pack within 0.05) |
+
+A man's heterozygous calls on the X (possible only in the PARs, a few hundred positions) come out right 69-74% of the
+time, the same on the full panel and the pack: the PARs are short and hard to impute, not a loss from the pack. The
+whole pipeline also ran inside an app built from the release packs with the full panel absent (23andMe layout, 44
+minutes, no live lookups): [updates.md](updates.md).
+
+The pack is 1.23 GB unpacked; Windows' compressed folders can show it as about 670 MB on disk. Zipped as a data pack
+it is 441 MB, because bref3 files deflate to about a third.
+
 ```bash
 python scripts/spike/build_pack.py targets <analysis-rsids.json> <chip-imputed.csv>   # the positions to keep
 python scripts/spike/build_pack.py extract                                             # cut the raw panel per chromosome
@@ -172,6 +194,21 @@ flowchart LR
     CMP --> SENS["Sensitivity per frequency band:<br/>of real carriers, how many<br/>were called carriers"]
     TAB & SENS --> TIERS["Tier rules"]
 ```
+
+### Public samples, imputed as strangers
+
+A 1000 Genomes sample is in the reference panel, so imputing a chip-like file of its own genotypes
+(`genome/sample_person.py`) would copy it from itself. `DNA_IMPUTE_EXCLUDE` (comma-separated panel ids) leaves samples
+out of the reference for every Beagle run, the validation one included, so the sample is imputed as a stranger would
+be. For a family, leave all of its members out: a child imputed with its parents in the panel would borrow their
+haplotypes.
+
+```bash
+DNA_IMPUTE_EXCLUDE=NA12878,NA12891,NA12892 python -m cluster_analysis.pipeline add data/input/XX_NA12878.txt --id XX_NA12878 --sex female --parents XX_NA12892 XY_NA12891
+```
+
+`summary.json` records the samples left out (`excluded_samples`) and the reference actually used
+(`reference_samples`, 3,199 for the trio); Beagle's own log says the same. This is how the sealed child forecasts (`docs/architecture/inheritance.md`) are checked on a public trio.
 
 ## Tiers
 

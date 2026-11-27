@@ -1,0 +1,95 @@
+# Installers for a version tag (v0.1.16 ...), built from the code at that tag and the data packs of the "data" release,
+# published as a draft GitHub release with checksums (docs/architecture/updates.md).
+#
+# The data packs (references, imputation pack, knowledge bundle) are made on the maintainer's machine with
+# scripts/release.py, which needs this machine's references and cache, and uploaded to the release tagged "data".
+# The update feed is signed there too, after this workflow: the signing key never leaves that machine.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "version tag to build (v0.1.16)"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+  DATA_TAG: data
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: windows
+          - os: ubuntu-latest
+            target: linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+      - uses: actions/setup-java@v4      # jlink trims a runtime for Beagle (Windows); Linux downloads Temurin's JRE
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: pip install -r requirements.txt pillow
+      - name: Tests
+        run: python -m unittest discover -s tests
+      - name: Inno Setup
+        if: matrix.target == 'windows'
+        run: choco install innosetup --no-progress -y
+      - name: uv (resolves the Linux packages)
+        if: matrix.target == 'linux'
+        run: pip install uv
+      - name: Data packs from the "data" release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p packs
+          gh release download "$DATA_TAG" --pattern '*.zip' --dir packs
+          ls -la packs
+      - name: Build
+        shell: bash
+        run: python scripts/build_desktop.py --release --installer --references none --packs packs --target ${{ matrix.target }} --out build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installer-${{ matrix.target }}
+          path: |
+            build/dist/*setup.exe
+            build/dist/*.tar.gz
+            build/dist/*.sha256
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          cat *.sha256 > SHA256SUMS.txt
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --title "$TAG" \
+            --notes "Unsigned test build. Check the download against SHA256SUMS.txt. The update feed is added after review." \
+            $(ls | grep -v '\.sha256$')

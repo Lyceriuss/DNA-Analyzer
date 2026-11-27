@@ -43,6 +43,11 @@ The app's life and the person's data:
                                 no window is open and nothing is working, with DNA_AUTOSTOP=1)
     POST /api/quit              stops runs in progress (Resume carries them on) and the server
     POST /api/delete            {"id"}: deletes one person and everything about them (pipeline.remove)
+    GET  /api/profile/scoring?id=P   {"scoring": "calls" | "second", "lite", "job"}: P's trait scoring and its last change
+    POST /api/profile/scoring  {"id", "scoring"}: turns the second tier of imputed calls on or off for P's trait scores
+                                (pipeline set_scoring: rescored in the background)
+    GET  /api/updates           what is installed, what the signed feed offers, and the update job (cluster_analysis/updates.py)
+    POST /api/updates           {"action": "check" | "install" | "rollback" | "recompute", "kind"}: one at a time, in the background
     POST /api/delete-all        {"confirm": "delete everything"}: every person, the Ask folder with the saved key,
                                 and the lookups keyed by what someone asked (pipeline.remove_all)
 """
@@ -144,6 +149,69 @@ class Setup:
                 cls.job["state"] = "done"
             except Exception as e:
                 cls.job.update(state="failed", error=f"{type(e).__name__}: {e}")
+        threading.Thread(target=work, daemon=True).start()
+
+
+class Updates:
+    """Data packs from the signed update feed (cluster_analysis/updates.py): the feed asked once per start, then an
+    install, rollback or recompute run one at a time in a background thread, with its log."""
+    job = {"state": "idle", "what": None, "log": [], "error": None}
+    feed = None
+    feed_error = None
+    asked = False
+    lock = threading.Lock()
+
+    @classmethod
+    def refresh(cls):
+        from cluster_analysis import updates
+        try:
+            cls.feed, cls.feed_error = updates.fetch_feed(), None
+        except Exception as e:
+            cls.feed, cls.feed_error = None, f"{type(e).__name__}: {e}"
+
+    @classmethod
+    def status(cls):
+        from cluster_analysis import updates
+        if not cls.asked:
+            cls.asked = True
+            threading.Thread(target=cls.refresh, daemon=True).start()
+        return {**updates.status(cls.feed), "feed_error": cls.feed_error, "job": dict(cls.job, log=cls.job["log"][-20:])}
+
+    @classmethod
+    def start(cls, what, kind=None):
+        from cluster_analysis import updates
+        if what not in ("install", "rollback", "recompute", "check"):
+            raise ValueError("Unknown update action.")
+        if what in ("install", "rollback") and kind not in updates.KINDS:
+            raise ValueError("Unknown pack.")
+        if what in ("install", "rollback", "recompute") and busy():
+            raise ValueError("A person is being added; try again when that is done.")
+        with cls.lock:
+            if cls.job["state"] == "running":
+                raise ValueError("An update is already running.")
+            cls.job.update(state="running", what=f"{what} {kind or ''}".strip(), log=[], error=None)
+        log = cls.job["log"].append
+
+        def work():
+            try:
+                if what == "check":
+                    cls.refresh()
+                elif what == "install":
+                    updates.install(kind, feed=cls.feed, log=log)
+                elif what == "rollback":
+                    updates.rollback(kind, log=log)
+                else:
+                    for cmd in updates.recompute_commands():
+                        log(" ".join(cmd[2:]))
+                        r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True,
+                                           env={**os.environ, "PYTHONIOENCODING": "utf-8"})
+                        if r.returncode != 0:
+                            raise RuntimeError((r.stdout + r.stderr).strip().splitlines()[-1:] or ["failed"])
+                    updates.recomputed()
+                    log("All results were made again on the installed data.")
+                cls.job["state"] = "done"
+            except Exception as e:
+                cls.job.update(state="failed", error=f"{e}")
         threading.Thread(target=work, daemon=True).start()
 
 
@@ -324,6 +392,7 @@ class Lifetime:
     @classmethod
     def working(cls):
         return bool(busy() or Agent.running or Setup.job.get("state") == "running"
+                    or Updates.job.get("state") == "running"
                     or any(not j.get("done") for j in list(Agent.jobs.values())))
 
     @classmethod
@@ -575,6 +644,25 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not self._local():
                 return self._json(403, {"error": "local only"})
             return self._agent_get(url)
+        if url.path == "/api/profile/scoring":
+            if not self._local():
+                return self._json(403, {"error": "local only"})
+            pid = urllib.parse.parse_qs(url.query).get("id", [""])[0]
+            if not pipeline.ID_RE.match(pid):
+                return self._json(400, {"error": "no such person"})
+            from cluster_analysis.inheritance import predict
+            from cluster_analysis import profiles
+            p = next((x for x in profiles.load() if x["id"] == pid), {})
+            try:
+                with open(os.path.join(pipeline.STATE_DIR, f"scoring-{pid}.json"), encoding="utf-8") as f:
+                    job = json.load(f)
+            except (OSError, ValueError):
+                job = None
+            return self._json(200, {"id": pid, "scoring": predict.scoring_of(p), "lite": bool(p.get("lite")), "job": job})
+        if url.path == "/api/updates":
+            if not self._local():
+                return self._json(403, {"error": "local only"})
+            return self._json(200, Updates.status())
         if url.path == "/api/setup":
             if not self._local():
                 return self._json(403, {"error": "local only"})
@@ -678,6 +766,20 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 out = pipeline.remove_all()
                 spawn(["rebuild"])
                 return self._json(200, out)
+            if url.path == "/api/profile/scoring":
+                pid, scoring = str(req.get("id") or ""), str(req.get("scoring") or "")
+                if not pipeline.ID_RE.match(pid) or scoring not in ("calls", "second"):
+                    return self._json(400, {"error": "Unknown person or setting."})
+                if busy():
+                    return self._json(409, {"error": "A person is being added; try again when that is done."})
+                spawn(["scoring", "--id", pid, "--scoring", scoring])
+                return self._json(200, {"ok": True})
+            if url.path == "/api/updates":
+                try:
+                    Updates.start(str(req.get("action") or ""), req.get("kind"))
+                except ValueError as e:
+                    return self._json(400, {"error": str(e)})
+                return self._json(200, Updates.status())
             if url.path == "/api/setup/knowledge":
                 Setup.start()
                 return self._json(200, Setup.status())

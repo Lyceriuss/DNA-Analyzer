@@ -244,7 +244,8 @@ writes the datasets: the Python pipeline on the desktop, a browser engine on the
 - **Only files git doesn't ignore are packed**, so nothing under an ignored path (data/, caches) can reach an
   installer; the release folder was checked for profiles, inputs, outputs and paths to this machine.
 - **Updates:** the page asks `DNA_UPDATE_URL` (a small JSON on our site: version, installer URLs, checksums,
-  notes) once per start and shows "Version X is out" in the header. No feed exists yet.
+  notes) once per start and shows "Version X is out" in the header. Since 0.1.16 the feed is signed and also offers
+  the data packs: [updates.md](updates.md).
 
 **Unfinished runs kept out of sight (2026-11-23).** Testing the installed app showed the site usable with no one
 added (a default name and zeros), and a person whose run had stopped shown from a half-written imputed file.

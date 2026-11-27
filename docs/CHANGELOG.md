@@ -3,6 +3,72 @@
 What changed in each version and why, newest first. Every iteration adds its entry here (the version is in
 `cluster_analysis/version.py`); the design behind each change is in `docs/architecture/`.
 
+## 0.1.16 (2026-11-27)
+
+**Updates: a signed feed and data packs.** An install is four things that change at different speeds: the app, the
+knowledge bundle, the imputation pack and the analysis references. Each now has its own version and can be updated
+on its own from one feed (`cluster_analysis/updates.py`, [updates.md](architecture/updates.md)).
+
+- The feed, `feed.json`, is signed with Ed25519. The app holds only the public key (`cluster_analysis/update_key.pub`)
+  and refuses a feed that doesn't check. Every download must match the feed's sha256, and every file in a pack the
+  sha256 in its own `pack.json`. Paths outside the pack's folder are refused.
+- Installing a pack unpacks and checks it beside the old files, then switches them in. The files it replaces are kept
+  for a one-step rollback ("Back to <version>"). A failed install leaves the old files in place.
+- After an update the app marks the people's results as made with older data, and **Recompute** makes them again:
+  re-imputation after a new imputation pack, then the analysis and the site.
+- **App → Updates…** shows each part's installed and offered version with Install, Back to, Recompute and Check again.
+  From a terminal: `python -m cluster_analysis.updates status|install|rollback`.
+- `scripts/release.py`: `keygen` (the private key stays off the repository), `pack imputation|references` and
+  `feed`, which writes `feed.json`, its signature and `SHA256SUMS.txt`.
+
+**CI.** `.github/workflows/tests.yml` runs the tests on Windows and Linux for every push. `release.yml` builds both
+installers for a version tag from the code and the data packs of the `data` release
+(`build_desktop.py --packs`), as a draft release with checksums. The feed is signed afterwards on the maintainer's
+machine, so the key never goes to GitHub.
+
+**Packs measured.** The imputation pack is 1.23 GB unpacked, not the 669 MB the disk showed (the folder is
+NTFS-compressed). Zipped it is 441 MB, because bref3 deflates to about a third; the references are 1.01 GB and the
+knowledge bundle 362 MB.
+
+**Trait scores from more of the imputation.** Trait scores can now read a second tier of imputed calls (measured 80 to 90%
+right), turned on per person under App, "Imputed calls for ...", or Beagle's expected allele counts (dosage, for the forecast
+tests). Single-variant findings keep the strict calls. Three forecasts sealed for one pair, one per scoring, were
+checked against the real child: with more of the imputation the predicted fields matched the observed errors. Details:
+[inheritance.md](architecture/inheritance.md), "Which calls the trait scores use".
+
+**Privacy page.** `docs/PRIVACY.md` lists everything that stays on the computer and every way information leaves it,
+with what each one carries.
+The installer shows it as its first page.
+
+**The installer** built from the packs is 1,766 MB (`DNA-Analyzer-0.1.16-setup.exe`). It now carries the imputation
+pack, so imputation works on any install, and it is still under GitHub's 2 GB per-file limit. An installer that puts
+its own pack back wins over the update record: the pack's `pack.json` says what is in place, and a rollback is
+refused when the files no longer match the last update.
+
+**The imputation pack, validated wider.** `scripts/spike/validate_pack.py` now takes any public 1000 Genomes sample
+and three chip layouts: MyHeritage, 23andMe (GSA v3) and AncestryDNA (OmniExpress-24). It scores chr1-22 and the X
+(PARs and the region between them; a man's X on the 0/2 scale), on all pack positions and on the imputed-only ones.
+Against the full panel, on the positions the chip doesn't measure, the pack agrees within 0.02 points everywhere:
+the man on 23andMe 98.46% exact (full 98.47%), on AncestryDNA 99.13% (99.15%), the woman on MyHeritage 98.74%
+(98.75%), and the X 97.5-99.4% for both sexes on all three layouts, equal to the full panel. Table:
+[imputation.md](architecture/imputation.md), "Validated across chips and both sexes".
+
+**The pack alone, end to end.** An app built the way CI builds it (from the release packs, with no references from
+this machine) added the public 23andMe-layout sample with the full panel absent. All five stages finished in 44
+minutes, and the knowledge bundle answered every lookup (no live API call).
+
+**Sources and documentation** gains "What leaves this computer", the in-app copy of the privacy page. The line about
+the AI model now names every provider and says "Restricted mode off" instead of "sharing on".
+
+**Ask: "How the question was understood".** The box above each answer was headed "How the question was read"; it
+shows the model's interpretation of the question and its plan, so it now says so (Ask tab and the saved report).
+
+**Public trios imputed as strangers.** `DNA_IMPUTE_EXCLUDE` leaves panel samples out of the imputation reference
+(`genome/impute.py`), so a 1000 Genomes family can be imputed from chip-like files without copying itself from the
+panel. Used to check the sealed child forecasts on a public trio (CEU: NA12891, NA12892 and their daughter NA12878),
+whose results can be published, unlike a private family's. The imputation summary records the samples left out and
+the reference actually used (3,199 of 3,202) ([imputation.md](architecture/imputation.md)).
+
 ## 0.1.15 (2026-11-27)
 
 **GWAS impact: how much each trait's scale says.** Every one of the 2,494 trait models has an impact score: the share

@@ -186,3 +186,30 @@ with the Y and are inherited like autosomes; `genome/build.par()`) is marked `x`
 
 Not yet: sex-specific effect sizes where the Catalog has studies of each sex, the Y and the mitochondria in trait
 models, and parent-of-origin (imprinted) effects.
+
+## Which calls the trait scores use: three scorings (2026-11-27)
+
+Until now every trait score read only the imputed CSV's confident calls (measured, high, medium). Beagle imputes every
+model variant, but the CSV's filters, built for single-variant findings, drop the rest: calls under 0.90 probability,
+"doesn't carry it" calls in a frequency band where imputation found under 90% of real carriers, and calls in cells
+measured under 90% right. A dropped variant counts as the population average, so the score loses that part of its
+signal. The trait scores (`predict.calls_for`) now take one of three scorings:
+
+| Scoring | What a trait reads | Where it is used |
+|---|---|---|
+| `calls` | the confident calls (the default) | everywhere, unless a profile chooses otherwise |
+| `second` | those, plus a second tier read from Beagle's saved output: a call with probability 0.80 or more whose cell (frequency band, probability band, carrier or not) the person's own check measured at 80% or more right, and, for "doesn't carry it", whose band found 80% or more of real carriers; cells need 100 hidden calls (`predict.second_tier_calls`) | a per-profile setting, App menu, "Imputed calls for ..." (`profiles.json` `scoring`; `pipeline scoring`) |
+| `dosage` | every model variant as Beagle's expected count of the effect allele, no filter (`predict.dosage_calls`) | the forecast tests |
+
+The calls between 0.80 and 0.90 probability get their own calibration cells (`calibration.json` `second`), kept apart so
+the CSV's tiers and the page's figures don't change (`impute.calibrate`); a person imputed before this is recalibrated
+from the saved check in minutes. Single-variant findings (medicines, conditions, carrier states) always use the strict
+calls. In the checks, Beagle rates calls at 0.80 to 0.90 higher than they turn out (common-variant cells measure under
+80%), so the tiers rest on the measured accuracy, not Beagle's number.
+
+Tested with three forecasts sealed for the same pair, one per scoring, before the child was added (`forecast freeze
+--scoring`, `forecast check --scoring`). On the traits all three share, the second tier and dosage made the predicted
+fields match the observed errors (the 80% field held about 80% of the child's traits, the error spread was about 1),
+where the confident calls alone gave fields slightly too wide; dosage also covered the most traits. One child is a
+signal, not proof; the child's figures stay private. A constant offset (the child above the prediction on average) is
+the same in all three, so it comes from elsewhere in the method.

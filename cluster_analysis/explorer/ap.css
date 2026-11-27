@@ -25,3 +25,20 @@
   .gx-app-gone { position: fixed; left: 16px; right: 16px; bottom: 16px; z-index: 50; display: grid; gap: 4px; padding: 14px 18px; border-radius: 14px;
                  background: var(--color-panel); color: var(--color-fg); border: 1px solid var(--color-bad); box-shadow: 0 8px 30px rgb(0 0 0 / 35%); }
   .gx-app-gone span { color: var(--color-fg-muted); font-size: 14px; }
+  /* Updates (ap.js 'updates'): one line per pack, the recompute note, warnings */
+  .gx-app-updates { display: grid; gap: 12px; }
+  .gx-app-packs { display: grid; gap: 8px; }
+  .gx-app-pack { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; padding: 10px 14px;
+                 border-radius: 12px; border: 1px solid var(--color-border-line); background: var(--color-bg); }
+  .gx-app-pack > div:first-child { display: grid; gap: 2px; min-width: 0; }
+  .gx-app-pack span { font-size: 13px; color: var(--color-fg-muted); }
+  .gx-app-pack .gx-app-new { color: var(--color-fg); font-weight: 600; }
+  a.gx-app-go { text-decoration: none; display: inline-block; }
+  .gx-app-stale { display: grid; gap: 8px; justify-items: start; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--color-border-line); }
+  .gx-app-stale p, .gx-app-warn { margin: 0; font-size: 13px; }
+  .gx-app-warn { color: var(--color-bad); }
+  /* Imputed calls (ap.js 'scoring'): the second-tier switch */
+  .gx-app-scoring { display: grid; gap: 10px; font-size: 14px; }
+  .gx-app-scoring p { margin: 0; }
+  .gx-app-switch { display: flex; gap: 10px; align-items: center; font-weight: 600; cursor: pointer; }
+  .gx-app-switch input { width: 18px; height: 18px; }

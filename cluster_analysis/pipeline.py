@@ -851,6 +851,52 @@ def rebuild_explorer():
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def set_scoring(pid, scoring):
+    """A profile's trait scoring (predict.CHOICES): "second" adds the second tier of imputed calls to its trait scores
+    and its child predictions. Written to profiles.json, then the person's traits, their pairs and the site are made
+    again; a person imputed before the second tier existed is recalibrated first (minutes, from the saved check).
+    The progress goes to data/output/pipeline/scoring-<id>.json."""
+    from cluster_analysis.inheritance import predict
+    if scoring not in predict.CHOICES:
+        raise SystemExit(f"scoring must be one of {predict.CHOICES}")
+    state = os.path.join(STATE_DIR, f"scoring-{pid}.json")
+
+    def mark(**kw):
+        os.makedirs(STATE_DIR, exist_ok=True)
+        with open(state + ".tmp", "w", encoding="utf-8") as f:
+            json.dump({"id": pid, "scoring": scoring, "updated": now(), **kw}, f)
+        os.replace(state + ".tmp", state)
+    raw = open(PROFILES, "rb").read().decode()
+    data = json.loads(raw)
+    p = next((x for x in data["profiles"] if x["id"] == pid), None)
+    if not p:
+        raise SystemExit(f"no profile {pid}")
+    if p.get("lite") and scoring != "calls":
+        raise SystemExit(f"{pid} was added without imputation (lite): there is no second tier")
+    rows = [{**{k: v for k, v in x.items() if k != "scoring"}, **({"scoring": scoring} if scoring != "calls" else {})}
+            if x["id"] == pid else x for x in data["profiles"]]
+    _write_profiles(raw, data, rows)
+    env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+    try:
+        if scoring == "second":
+            from genome.loader import imputed_path
+            cal = os.path.join(os.path.dirname(imputed_path(p["dna"])), "calibration.json")
+            if "second" not in json.load(open(cal, encoding="utf-8")):
+                mark(state="running", step="recalibrating the imputation check")
+                subprocess.run([sys.executable, "-m", "genome.impute", p["dna"], "--calibrate"], cwd=ROOT, env=env, check=True,
+                               stdout=subprocess.DEVNULL)
+        for step, cmd in (("trait scores", ["cluster_analysis.inheritance.predict", "person", pid]),
+                          ("child predictions", ["cluster_analysis.inheritance", "--person", pid])):
+            mark(state="running", step=step)
+            subprocess.run([sys.executable, "-m", *cmd], cwd=ROOT, env=env, check=True, stdout=subprocess.DEVNULL)
+        mark(state="running", step="the site")
+        rebuild_explorer()
+        mark(state="done")
+    except Exception as e:
+        mark(state="failed", error=str(e)[-400:])
+        raise
+
+
 def unregister(pid):
     raw = open(PROFILES, "rb").read().decode()
     data = json.loads(raw)
@@ -946,7 +992,8 @@ def status():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("inspect", "add", "status", "machine", "abandon", "rebuild"))
+    ap.add_argument("command", choices=("inspect", "add", "status", "machine", "abandon", "rebuild", "scoring"))
+    ap.add_argument("--scoring", help="scoring: calls (the confident calls) or second (plus the second tier)")
     ap.add_argument("--force", action="store_true", help="abandon: also when the run record is gone (an unfinished, pipeline-added person)")
     ap.add_argument("file", nargs="?")
     ap.add_argument("--id")
@@ -964,6 +1011,8 @@ if __name__ == "__main__":
             rebuild_explorer()
     elif a.command == "rebuild":
         rebuild_explorer()
+    elif a.command == "scoring":
+        set_scoring(a.id, a.scoring)
     elif a.command == "machine":
         m = machine()
         print(json.dumps({"machine": m, "plan": plan(m)}, indent=1, ensure_ascii=False))

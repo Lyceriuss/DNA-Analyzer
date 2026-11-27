@@ -15,6 +15,7 @@ data, to the Gene Cluster Explorer.
 | [inheritance.md](inheritance.md) | A child of an XX and an XY profile: recessive, dominant and X-linked conditions, single-gene traits and drug types as odds, with how far each parent's call can be trusted; the GWAS trait models and their impact score (how much each scale says) |
 | [explorer.md](explorer.md) | The datasets the explorer reads, its tabs, and how a new version is published |
 | [agent.md](agent.md) | Ask: the conversation agent, its 30 tools, the models it runs on (Anthropic, Claude Code, OpenAI-compatible providers), Restricted mode and answer checks, what the model sees, the research agent, the MCP server and the remote MCP server with OAuth 2.1 |
+| [updates.md](updates.md) | Updates: the four things an install holds (app, knowledge bundle, imputation pack, references), the signed feed, install/switch/rollback, recompute, making a release and CI |
 | [production.md](production.md) | From dev to production: what other people need to run it, and the ways to ship it (Docker, a desktop app, lite mode) |
 
 What changed in each version: [../CHANGELOG.md](../CHANGELOG.md).

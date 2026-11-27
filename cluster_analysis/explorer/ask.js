@@ -408,7 +408,7 @@
     const readBox = (box, u, steps, live) => {
       const r = make(box, 'section', 'ak-read-q');
       const h = make(r, 'div', 'ak-read-head');
-      make(h, 'span', 'ak-tag', 'How the question was read');
+      make(h, 'span', 'ak-tag', 'How the question was understood');
       if (!u) { make(r, 'p', 'ak-off', 'Claude is reading the question…'); }
       else {
         if (u.reading) make(r, 'p', 'ak-reading', u.reading);

@@ -121,7 +121,8 @@ def java_windows(app):
     jdk = os.path.dirname(os.path.dirname(shutil.which("jlink") or ""))
     if not jdk:
         sys.exit("jlink not found: install a JDK 17+ (only needed to build)")
-    jar = os.path.join(ROOT, "data", "reference", "imputation", "beagle.jar")
+    jar = next((j for j in (os.path.join(ROOT, "data", "reference", "imputation", "beagle.jar"),
+                            os.path.join(app, "data", "reference", "imputation", "beagle.jar")) if os.path.exists(j)), "")
     mods = "java.base"
     if os.path.exists(jar):
         out = subprocess.run([os.path.join(jdk, "bin", "jdeps"), "--print-module-deps", "--ignore-missing-deps", jar],
@@ -188,6 +189,47 @@ def references(app):
                 continue
             os.makedirs(os.path.join(app, "data", "reference", os.path.dirname(r)), exist_ok=True)
             shutil.copy2(os.path.join(dirpath, n), os.path.join(app, "data", "reference", r))
+
+
+def privacy_text(md_path=os.path.join(ROOT, "docs", "PRIVACY.md")):
+    """docs/PRIVACY.md as plain text for the installer's info page (Inno Setup shows .txt, not Markdown): headings,
+    code and bold marks dropped, each table row written as labelled lines."""
+    import re
+    out, head = [], None
+    for line in open(md_path, encoding="utf-8").read().splitlines():
+        line = re.sub(r"\*\*|`", "", line)
+        if line.startswith("|"):
+            cells = [c.strip() for c in line.strip("|").split("|")]
+            if set("".join(cells)) <= set("-: "):
+                continue
+            if head is None:
+                head = cells
+                continue
+            out.append("- " + cells[0] + ":")
+            out += [f"    {h}: {c}" for h, c in zip(head[1:], cells[1:])]
+            continue
+        head = None if not line.strip() else head
+        out.append(re.sub(r"^#+\s*", "", line).upper() if line.startswith("## ") else re.sub(r"^#+\s*", "", line))
+    return "\r\n".join(out).strip() + "\r\n"
+
+
+def packs(app, folder):
+    """The data packs of a release (scripts/release.py: references-*.zip, imputation-*.zip, knowledge-*.zip) in place of
+    this machine's data: how CI builds an installer, from the packs published on GitHub. Each file is checked against
+    its pack.json (cluster_analysis/updates.unpack). Returns whether a knowledge bundle was among them."""
+    from cluster_analysis import updates
+    found = {k: sorted(glob.glob(os.path.join(folder, f"{k}-*.zip"))) for k in ("references", "imputation", "knowledge")}
+    for kind in ("references", "imputation"):
+        if found[kind]:
+            step(f"{kind} pack {os.path.basename(found[kind][-1])}")
+            target = os.path.join(app, *updates.FILE_PACKS[kind].split("/"))
+            man = updates.unpack(found[kind][-1], kind, target)
+            with open(os.path.join(target, "pack.json"), "w", encoding="utf-8") as f:
+                json.dump(man, f, indent=1)
+    if found["knowledge"]:
+        os.makedirs(os.path.join(app, "data", "knowledge"), exist_ok=True)
+        knowledge(app, found["knowledge"][-1])
+    return bool(found["knowledge"])
 
 
 def knowledge(app, path):
@@ -360,6 +402,8 @@ def wizard_images(folder):
 def launcher(app, target, test_env):
     step("the launcher")
     shutil.copyfile(LAUNCH, os.path.join(app, "launch.py"))
+    with open(os.path.join(app, "PRIVACY.txt"), "w", encoding="utf-8-sig", newline="") as f:   # the installer's info page
+        f.write(privacy_text())
     icon(app)
     if target == "windows":
         with open(os.path.join(app, "Troubleshoot (console).cmd"), "w", encoding="utf-8", newline="\r\n") as f:
@@ -402,6 +446,7 @@ UninstallDisplayName={{#AppName}}
 UninstallDisplayIcon={{app}}\app.ico
 SetupIconFile={app}\app.ico
 WizardStyle=modern
+InfoBeforeFile={app}\PRIVACY.txt
 WizardImageFile={wizard}
 WizardSmallImageFile={wizard_small}
 {sign}
@@ -536,6 +581,7 @@ def main():
     ap.add_argument("--release", action="store_true", help="for other people: the knowledge bundle in, no paths to this machine")
     ap.add_argument("--knowledge", default=None, help="the bundle (a file or the folder of builds); default <out>/knowledge")
     ap.add_argument("--installer", action="store_true", help="also the file people download")
+    ap.add_argument("--packs", help="a folder of release data packs (scripts/release.py) to build from, as CI does; use with --references none")
     ap.add_argument("--cache", help="test build: an existing lookup cache instead of filling its own from the APIs")
     ap.add_argument("--panel", default=os.environ.get("DNA_PANEL_ROOT", r"D:\DNA-Analyzer-reference\1kGP_high_coverage_GRCh38"),
                     help="test build: this machine's imputation panel")
@@ -551,6 +597,7 @@ def main():
         shutil.rmtree(app, onerror=_writable)
     os.makedirs(cache, exist_ok=True)
     os.makedirs(app)
+    has_knowledge = packs(app, a.packs) if a.packs else False   # first: the JRE reads Beagle's modules from them
     if a.target == "windows":
         packages("windows", python_windows(app, cache), cache)
         java_windows(app)
@@ -562,7 +609,8 @@ def main():
         references(app)
     test_env = {}
     if a.release:
-        knowledge(app, a.knowledge or os.path.join(a.out, "knowledge"))
+        if not has_knowledge:
+            knowledge(app, a.knowledge or os.path.join(a.out, "knowledge"))
     else:
         if a.panel and os.path.isdir(a.panel):
             test_env = {"DNA_PANEL_ROOT": a.panel, "DNA_PANEL_DIR_1KGP_HC": os.path.join(a.panel, "bref3")}
