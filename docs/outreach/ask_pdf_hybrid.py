@@ -214,7 +214,7 @@ d.slide(SEG.format(5, "Cancer: the digest"),
                     ("$0", "paid on a Claude subscription (\u2248 $0.06 at API prices)")], size=26)])
 
 # 13-17. Inheritance: what a child of two profiles could inherit ---------------------------------------------------------
-INH = "How Ask works \u00b7 inheritance \u00b7 {} of 5 \u00b7 {}"
+INH = "How Ask works \u00b7 inheritance \u00b7 {} of 6 \u00b7 {}"
 d.slide(INH.format(1, "Two parents"),
         "Switch on Inheritance and pick two profiles: Ask then answers about a child the two could have, worked out "
         "by Mendel's rules.",
@@ -295,5 +295,25 @@ d.slide(INH.format(5, "The digest"),
          d.numbers([("2,125", "traits predicted for the pair"), ("2", "questions asked"), ("26.9 s", "for the height "
                                                                                                     "answer"),
                     ("$0", "paid on a Claude subscription (\u2248 $0.04 at API prices)")], size=24)])
+
+d.slide(INH.format(6, "Checked on a real family"),
+        "Sealed before the daughter was added, the forecast held: she landed inside the 8-in-10 range on 87% of 2,045 "
+        "traits, and inside the 98-in-100 range on 99.5%.",
+        [d.two([d.img("trio_digest.png", CW * 0.6, 112 * mm)],
+               numbered([("A public family.", "A 1000 Genomes trio from Utah (NA12892, NA12891 and their daughter "
+                                              "NA12878), turned into chip-like files and imputed with all three left out "
+                                              "of the reference, as strangers would be."),
+                         ("Sealed first.", "From the parents alone, the forecast was frozen with a fingerprint before the "
+                                           "daughter's DNA was in the app, so it couldn't be bent afterwards."),
+                         ("Then compared.", "On 2,045 traits, 86.6% of her places fell in the 8-in-10 range and 99.5% in "
+                                            "the 98-in-100 range; promised were 80% and 98%."),
+                         ("Misses look like this.", "Height: forecast near the middle, she is Top 4% \u00b7 taller, "
+                                                    "outside 8 in 10 but inside 98 in 100, as 1 in 5 traits should be."),
+                         ("Inheritance itself checks out.", "Of 16,694 variants the parents settle, all 16,694 came out "
+                                                            "as predicted; 0 impossible genotypes among 4,508 measured.")],
+                        "p"), CW * 0.62),
+         Spacer(1, 3 * mm),
+         d.numbers([("86.6%", "inside 8 in 10 (80% promised)"), ("99.5%", "inside 98 in 100 (98% promised)"),
+                    ("100%", "of settled variants as predicted"), ("r = 0.65", "forecast vs actual place")], size=24)])
 
 d.build(d.slides, OUT, "Ask: an MCP-agent-agnostic feature in DNA-Analyzer")

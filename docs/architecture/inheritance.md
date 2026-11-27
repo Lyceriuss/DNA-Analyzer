@@ -213,3 +213,23 @@ fields match the observed errors (the 80% field held about 80% of the child's tr
 where the confident calls alone gave fields slightly too wide; dosage also covered the most traits. One child is a
 signal, not proof; the child's figures stay private. A constant offset (the child above the prediction on average) is
 the same in all three, so it comes from elsewhere in the method.
+
+### The public trio (2026-11-27)
+
+The same three-forecast test on a family whose results can be published: the 1000 Genomes CEU trio (NA12892,
+NA12891 and their daughter NA12878). Chip-like files of their panel genotypes (`genome/sample_person.py`, the GSA
+layout) were imputed with all three left out of the reference (`DNA_IMPUTE_EXCLUDE`, see `imputation.md`), the three
+forecasts sealed from the parents alone, then the daughter added and checked:
+
+| Scoring | Traits | Inside 80% field | Inside 98% field | Error mean | Error spread | Predicted vs actual r |
+|---|---|---|---|---|---|---|
+| calls (the app's default) | 2,045 | 86.6% | 99.5% | 0.059 | 0.853 | 0.65 |
+| second | 2,259 | 81.5% | 98.9% | 0.056 | 0.959 | 0.66 |
+| dosage | 2,457 | 80.5% | 98.9% | 0.052 | 0.983 | 0.66 |
+
+The same pattern as the private family: confident calls alone give fields slightly too wide, the second tier and
+dosage match them (flaw 2 above is the scoring, not chance), with a small upward offset in all three. The Mendelian
+parts hold: 16,694 of 16,694 settled variants as predicted, 0 impossible genotypes among 4,508 all-measured variants
+(24 of 35,851, 0.067%, where some are imputed). The embedding puts her among the simulated daughters (81% of them
+closer in calls) and beyond every stranger. The hybrid outreach deck shows it (`docs/outreach/ask_charts_hybrid.py`,
+`trio_digest`).

@@ -6,6 +6,8 @@
                             place, the child's most likely place and the fields 8 in 10 and 98 in 100 children land in,
                             with each score's impact, from the pair's predictions (inheritance/predict.py). XX_1 and XY_1
                             consent; never XX_2.
+  img/v2/trio_digest.png    the sealed forecast checked on a public 1000 Genomes trio (CEU: NA12892, NA12891, daughter
+                            NA12878), all three imputed as strangers (DNA_IMPUTE_EXCLUDE): forecast and actual place.
     python docs/outreach/ask_charts_hybrid.py"""
 import json
 import os
@@ -133,7 +135,57 @@ def child_digest(out):
     return data
 
 
+TRIO = os.path.join("data", "output", "cluster_analysis_GRCh38", "pairs", "XX_NA12892__XY_NA12891")
+TRIO_CALLS = "check-XX_NA12878-forecast-20261127T201004.json"   # the sealed forecast in the app's default scoring
+TRIO_ALL = {"calls": TRIO_CALLS, "second": "check-XX_NA12878-forecast-20261127T201346.json",
+            "dosage": "check-XX_NA12878-forecast-20261127T201707.json"}
+
+
+def trio_check(scoring="calls"):
+    return json.load(open(os.path.join(TRIO, TRIO_ALL[scoring]), encoding="utf-8"))
+
+
+def trio_digest(out):
+    """The public CEU trio (1000 Genomes; NA12892 and NA12891, daughter NA12878), imputed as strangers: the forecast
+    sealed from the parents alone, then the daughter's actual place on the same traits."""
+    rows = {r["id"]: r for r in trio_check()["traits"]["rows"]}
+    data = [(rows[i], name, lo, hi) for i, name, lo, hi in CHILD if i in rows]
+    fig, ax = plt.subplots(figsize=(9.6, 6.2), dpi=170)
+    n = len(data)
+    for k, (r, name, lo, hi) in enumerate(data):
+        y = n - 1 - k
+        ax.plot(r["range98"], [y, y], color="#c9d0e6", linewidth=9, solid_capstyle="butt", zorder=1)
+        ax.plot(r["range80"], [y, y], color="#7f93dc", linewidth=9, solid_capstyle="butt", zorder=2)
+        ax.scatter([r["predicted_pct"]], [y], s=70, color="white", edgecolor=BLUE, linewidth=1.8, zorder=4)
+        ax.scatter([r["actual_pct"]], [y], marker="D", s=62, color=INK, edgecolor="white", linewidth=1.2, zorder=5)
+        a = r["actual_pct"]
+        inside = "inside 8 in 10" if r["range80"][0] <= a <= r["range80"][1] else             "inside 98 in 100" if r["range98"][0] <= a <= r["range98"][1] else "outside"
+        ax.text(103, y + 0.13, place(a, lo, hi), va="center", fontsize=10.5, fontweight="bold", color=INK)
+        ax.text(103, y - 0.25, inside, va="center", fontsize=8.8, color=BLUE if inside == "inside 8 in 10" else MUTED)
+    ax.axvline(50, color=MUTED, linewidth=0.9, linestyle=(0, (3, 3)), zorder=0)
+    ax.set_yticks(range(n), [d[1] for d in data][::-1])
+    ax.set_xlim(0, 100)
+    ax.set_ylim(-0.7, n - 0.3)
+    ax.set_xticks([0, 50, 100], ["lower", "average", "higher"])
+    for sp in ("top", "right", "left"):
+        ax.spines[sp].set_visible(False)
+    ax.tick_params(axis="y", length=0, labelsize=11.5)
+    ax.tick_params(axis="x", length=0, labelsize=10)
+    ax.scatter([], [], s=55, color="white", edgecolor=BLUE, linewidth=1.6, label="forecast, most likely")
+    ax.plot([], [], color="#7f93dc", linewidth=7, label="8 in 10 children")
+    ax.plot([], [], color="#c9d0e6", linewidth=7, label="98 in 100")
+    ax.scatter([], [], marker="D", s=45, color=INK, label="the daughter, actual")
+    ax.legend(loc="lower left", bbox_to_anchor=(0, 1.0), ncol=4, frameon=False, fontsize=9.5, handletextpad=0.6,
+              handlelength=1.6, columnspacing=1.2, borderaxespad=0.2, labelcolor=MUTED)
+    fig.subplots_adjust(left=0.24, right=0.74, top=0.93, bottom=0.07)
+    fig.savefig(out, facecolor="white")
+    plt.close(fig)
+    return data
+
+
 if __name__ == "__main__":
+    for r, name, lo, hi in trio_digest(os.path.join(HERE, "img", "v2", "trio_digest.png")):
+        print("trio", name, r["predicted_pct"], r["actual_pct"], r["range80"], r["range98"])
     for r, name, lo, hi in child_digest(os.path.join(HERE, "img", "v2", "child_digest.png")):
         print(name, place(r["child_pct"], lo, hi), r["child_lo"], r["child_hi"], r["impact"])
     for r in cancer_digest(os.path.join(HERE, "img", "v2", "cancer_digest.png")):
