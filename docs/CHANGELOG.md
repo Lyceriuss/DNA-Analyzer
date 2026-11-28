@@ -69,6 +69,11 @@ panel. Used to check the sealed child forecasts on a public trio (CEU: NA12891, 
 whose results can be published, unlike a private family's. The imputation summary records the samples left out and
 the reference actually used (3,199 of 3,202) ([imputation.md](architecture/imputation.md)).
 
+**Hybrid deck: privacy in depth, and the PDF.** Two closing slides: each GDPR rule genetic data touches (Art. 9,
+9(2)(a) and 7(3), 5(1)(c), 25, 32, 17, 12-15, Chapter V, the household exemption) with how the app meets it, and what
+leaves the computer; and Ask's Save as PDF, shown with the real report for XY_1's cancer conversation
+(`ask_charts_hybrid.py`, `report_fan`), with taking it to go as the next step.
+
 **The trio checked.** The sealed forecasts held on the public CEU trio: in the app's default scoring the daughter
 landed inside the 80% field on 86.6% of 2,045 traits and inside the 98% field on 99.5%; dosage gave 80.5% and 98.9%
 of 2,457. Settled variants came out as predicted, 16,694 of 16,694. Its chart is kept for the inheritance material, not the Ask deck

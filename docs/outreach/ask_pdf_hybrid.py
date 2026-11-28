@@ -296,4 +296,60 @@ d.slide(INH.format(5, "The digest"),
                                                                                                     "answer"),
                     ("$0", "paid on a Claude subscription (\u2248 $0.04 at API prices)")], size=24)])
 
+# 18-19. In depth: privacy and the law; the PDF to take along ----------------------------------------------------------
+d.pdfmetrics.registerFont(d.TTFont("Sym", r"C:\Windows\Fonts\seguisym.ttf"))
+OK = "<font name='Sym' color='#1f8a5b'>\u2714</font>"
+LAW = [("Art. 9", "Genetic data is a special category", "Analysed only on the person's computer; the DNA file never leaves it."),
+       ("Art. 9(2)(a), 7(3)", "Explicit consent, withdrawable", "External access to results is off until the person turns it on; "
+                                                                 "turned off, sending stops from the next question."),
+       ("Art. 5(1)(c)", "Data minimisation", "Only the interpreted results a question names; never the DNA file, genotypes, "
+                                            "name or profile id."),
+       ("Art. 25", "Privacy by design and by default", "Restricted mode on by default; the app is served on 127.0.0.1 only, "
+                                                      "unreachable from the network."),
+       ("Art. 32", "Security of processing", "API keys encrypted for the user (Windows DPAPI); updates signed, every file "
+                                             "checksummed."),
+       ("Art. 17", "Right to erasure", "Delete a person, or everything, from the App menu; uninstalling asks about the data."),
+       ("Art. 12\u201315", "Transparency", "A privacy page lists every way data leaves; each answer's PDF records the model, "
+                                         "the mode and every tool call."),
+       ("Ch. V", "Transfers outside the EU", "None by us. With Restricted mode on, no personal result reaches the chosen "
+                                             "model, wherever it runs."),
+       ("Art. 2(2)(c)", "Household exemption", "Run by a person for themselves and their family; we hold no data, so there "
+                                               "is none of ours to breach.")]
+LT = d.table([["", "GDPR", "The rule", "How DNA-Analyzer meets it"]] +
+             [[OK, a, b, c] for a, b, c in LAW], [8 * mm, 27 * mm, 46 * mm, CW * 0.62 - 91 * mm], size=9.4)
+d.slide("In depth \u00b7 Privacy and the law",
+        "Genetic data is the most protected kind of personal data in Europe: DNA-Analyzer meets each rule in its design, "
+        "not in a policy.",
+        d.two([LT],
+              [P("<b>Nothing of ours to breach.</b> No account, no login, no server that holds data: the DNA file, the "
+                 "imputation, every result and every Ask conversation stay in the app's data folder."),
+               P("<b>What leaves, and only then:</b>"),
+               d.table([["When", "What it carries"],
+                        ["A question in Ask", "the question and public research; with Restricted mode off, also the "
+                                              "interpreted results it names"],
+                        ["A research lookup", "public names only: a gene, a drug, a condition"],
+                        ["An update check", "the app's name and version, nothing else"]],
+                       [30 * mm, CW * 0.38 - 30 * mm], size=9.4),
+               Spacer(1, 4),
+               P("<b>Tested, not promised.</b> An automated test checks that no public research tool can read personal "
+                 "data, on every build."),
+               P("Checked by us against the GDPR's text; not a certification.", "note")], CW * 0.62))
+
+d.slide("In depth \u00b7 Save as PDF, and take it to go",
+        "Every Ask conversation can leave with the person as a PDF: the answer, its evidence and every step behind it, "
+        "made on the computer.",
+        d.two([d.img("report_fan.png", CW * 0.5, 136 * mm)],
+               numbered([("What's in it.", "The question, how it was understood, the answer, the person's readings and the "
+                                           "results shown on screen."),
+                         ("The whole chain.", "Every tool, in order: what it was called with, what came back, and which "
+                                              "database it read; the sources with links."),
+                         ("Checks shown, not hidden.", "When the answer check sent a draft back, for a figure not in the "
+                                                       "cited paper, the report says so, in red."),
+                         ("Made offline.", "From the saved conversation: no model is called, nothing is sent, and the file "
+                                           "is written only where the person saves it."),
+                         ("Take it to go: next.", "The PDF as the format a person carries: on a phone, printed, or filed "
+                                                  "with their own records; a full record of what was asked, what the "
+                                                  "evidence said, and where it came from.")], "p"),
+               CW * 0.52))
+
 d.build(d.slides, OUT, "Ask: an MCP-agent-agnostic feature in DNA-Analyzer")

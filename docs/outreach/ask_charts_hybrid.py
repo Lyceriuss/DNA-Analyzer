@@ -6,6 +6,7 @@
                             place, the child's most likely place and the fields 8 in 10 and 98 in 100 children land in,
                             with each score's impact, from the pair's predictions (inheritance/predict.py). XX_1 and XY_1
                             consent; never XX_2.
+  img/v2/report_fan.png     the first pages of Ask's "Save as PDF" for XY_1's cancer conversation, fanned out.
   img/v2/trio_digest.png    the sealed forecast checked on a public 1000 Genomes trio (CEU: NA12892, NA12891, daughter
                             NA12878), all three imputed as strangers (DNA_IMPUTE_EXCLUDE): forecast and actual place.
     python docs/outreach/ask_charts_hybrid.py"""
@@ -183,7 +184,40 @@ def trio_digest(out):
     return data
 
 
+REPORT_SESSION = "20261127-094225-6b97e2"   # XY_1's cancer conversation, the one the deck's cancer slides show
+
+
+def report_fan(out, pages=(1, 2, 3)):
+    """Ask's "Save as PDF" for that conversation (agent/report.py, made on this computer from the saved conversation),
+    its first pages fanned out as one picture."""
+    import tempfile
+    import pypdfium2
+    from PIL import Image, ImageFilter
+    pdf = os.path.join(tempfile.mkdtemp(), "ask_report.pdf")
+    import subprocess
+    subprocess.run([sys.executable, "-m", "cluster_analysis.agent.report", REPORT_SESSION, "--out", pdf], check=True,
+                   capture_output=True)
+    doc = pypdfium2.PdfDocument(pdf)
+    ims = [doc[i - 1].render(scale=2.2).to_pil().convert("RGB") for i in pages]
+    w, h = ims[0].size
+    dx, dy = int(w * 0.42), int(h * 0.06)
+    pad = 60
+    W, H = w + dx * (len(ims) - 1) + 2 * pad, h + dy * (len(ims) - 1) + 2 * pad
+    canvas = Image.new("RGB", (W, H), "white")
+    for k, im in reversed(list(enumerate(ims))):   # the first page in front
+        x, y = pad + dx * k, pad + dy * (len(ims) - 1 - k)
+        sh = Image.new("L", (W, H), 0)
+        sh.paste(70, (x + 14, y + 18, x + w + 14, y + h + 18))
+        sh = sh.filter(ImageFilter.GaussianBlur(22))
+        canvas = Image.composite(Image.new("RGB", (W, H), "#9aa3b8"), canvas, sh)
+        canvas.paste(im, (x, y))
+        Image.Image.paste(canvas, Image.new("RGB", (w, 2), "#d8dcea"), (x, y + h - 2))
+    canvas.save(out)
+    return len(doc)
+
+
 if __name__ == "__main__":
+    print("report pages", report_fan(os.path.join(HERE, "img", "v2", "report_fan.png")))
     for r, name, lo, hi in trio_digest(os.path.join(HERE, "img", "v2", "trio_digest.png")):
         print("trio", name, r["predicted_pct"], r["actual_pct"], r["range80"], r["range98"])
     for r, name, lo, hi in child_digest(os.path.join(HERE, "img", "v2", "child_digest.png")):
