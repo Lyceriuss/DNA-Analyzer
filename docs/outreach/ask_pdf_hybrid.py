@@ -331,6 +331,9 @@ d.slide("In depth \u00b7 Privacy and the law",
                         ["An update check", "the app's name and version, nothing else"]],
                        [30 * mm, CW * 0.38 - 30 * mm], size=9.4),
                Spacer(1, 4),
+               P("<b>Restricted mode off is still secure, just less private.</b> The DNA file and the genotypes still "
+                 "stay on the computer; only the interpreted results a question names go, over an encrypted connection, "
+                 "to the model the person chose, under their own key or login. One switch turns it back on."),
                P("<b>Tested, not promised.</b> An automated test checks that no public research tool can read personal "
                  "data, on every build."),
                P("Checked by us against the GDPR's text; not a certification.", "note")], CW * 0.62))
