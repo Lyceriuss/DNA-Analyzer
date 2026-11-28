@@ -231,5 +231,5 @@ The same pattern as the private family: confident calls alone give fields slight
 dosage match them (flaw 2 above is the scoring, not chance), with a small upward offset in all three. The Mendelian
 parts hold: 16,694 of 16,694 settled variants as predicted, 0 impossible genotypes among 4,508 all-measured variants
 (24 of 35,851, 0.067%, where some are imputed). The embedding puts her among the simulated daughters (81% of them
-closer in calls) and beyond every stranger. The hybrid outreach deck shows it (`docs/outreach/ask_charts_hybrid.py`,
-`trio_digest`).
+closer in calls) and beyond every stranger.
+The chart for it, kept for the inheritance material: `docs/outreach/ask_charts_hybrid.py`, `trio_digest`.

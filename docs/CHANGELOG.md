@@ -71,7 +71,7 @@ the reference actually used (3,199 of 3,202) ([imputation.md](architecture/imput
 
 **The trio checked.** The sealed forecasts held on the public CEU trio: in the app's default scoring the daughter
 landed inside the 80% field on 86.6% of 2,045 traits and inside the 98% field on 99.5%; dosage gave 80.5% and 98.9%
-of 2,457. Settled variants came out as predicted, 16,694 of 16,694. A new last slide in the hybrid deck shows it
+of 2,457. Settled variants came out as predicted, 16,694 of 16,694. Its chart is kept for the inheritance material, not the Ask deck
 ([inheritance.md](architecture/inheritance.md)).
 
 ## 0.1.15 (2026-11-27)
