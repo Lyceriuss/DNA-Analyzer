@@ -399,7 +399,12 @@ def wizard_images(folder):
     return side, corner
 
 
-def launcher(app, target, test_env):
+# Where an installed copy asks for updates and the imputation panel: the signed feed in the "data" release, a fixed
+# address (docs/architecture/updates.md). DNA_UPDATE_URL at build time overrides it (a test feed on this machine).
+FEED_URL = "https://github.com/Lyceriuss/DNA-Analyzer/releases/download/data/feed.json"
+
+
+def launcher(app, target, test_env, release=False):
     step("the launcher")
     shutil.copyfile(LAUNCH, os.path.join(app, "launch.py"))
     with open(os.path.join(app, "PRIVACY.txt"), "w", encoding="utf-8-sig", newline="") as f:   # the installer's info page
@@ -415,8 +420,8 @@ def launcher(app, target, test_env):
                 f.write(text.format(name=APP_NAME, version=VERSION, lower=APP_NAME.lower()))
             os.chmod(p, 0o755)
     env = dict(test_env)
-    if os.environ.get("DNA_UPDATE_URL"):
-        env["DNA_UPDATE_URL"] = os.environ["DNA_UPDATE_URL"]
+    if os.environ.get("DNA_UPDATE_URL") or release:
+        env["DNA_UPDATE_URL"] = os.environ.get("DNA_UPDATE_URL") or FEED_URL
     with open(os.path.join(app, "settings.json"), "w", encoding="utf-8") as f:
         json.dump({"version": VERSION, "env": env}, f, indent=1)
 
@@ -616,7 +621,7 @@ def main():
             test_env = {"DNA_PANEL_ROOT": a.panel, "DNA_PANEL_DIR_1KGP_HC": os.path.join(a.panel, "bref3")}
         if a.cache:
             test_env["DNA_CACHE_DIR"] = os.path.abspath(a.cache)
-    launcher(app, a.target, test_env)
+    launcher(app, a.target, test_env, a.release)
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(app) for f in fs)
     step(f"built: {app} ({size / 1e9:.2f} GB)")
     if a.installer:

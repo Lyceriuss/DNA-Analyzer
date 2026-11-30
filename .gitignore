@@ -21,3 +21,6 @@ data/reference/
 # Explorer build output (cluster_analysis/explorer/build.py)
 cluster_analysis/explorer/build/
 dist/
+
+# Outreach and investor material: kept locally, not in the public repo (the user, 2026-11-30)
+docs/outreach/

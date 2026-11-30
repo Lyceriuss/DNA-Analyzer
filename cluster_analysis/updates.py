@@ -15,11 +15,18 @@ Kinds:
   knowledge    the knowledge bundle (cluster_analysis/knowledge.py): its lookups are added to the cache.
   imputation   the imputation pack: data/reference/imputation/pack, replaced as a whole.
   references   the analysis references under data/reference (genome/references.json, tiers impute and analyse).
+  panel        the full 1000 Genomes high-coverage panel imputation runs on (bref3, its site list, the European PGS
+               reference): data/panel/1kGP_high_coverage_GRCh38 (genome/panel_root.py). About 5.1 GB in 5 parts, each
+               under GitHub's 2 GB per file, 14 GB unpacked.
 
-A files pack (imputation, references) is a zip holding pack.json ({kind, version, root, files: {path: sha256}}) and
+A files pack (imputation, references, panel) is a zip holding pack.json ({kind, version, root, files: {path: sha256}}) and
 those files. It is unpacked beside the target, every file checked, and only then switched in: each file it replaces
 is moved to data/packs/<kind>/previous/, and the record (data/packs/installed.json) lists what was added, so a
 rollback puts the old files back and removes the new ones. A failed or stopped install leaves the old files in place.
+A pack too large for one file (the panel) comes as parts: the feed lists each part's url, size and sha256, each part
+is a zip with its own pack.json for the files it holds, and the parts are downloaded and unpacked one at a time (each
+zip removed once its files are checked), then switched in together. A stopped install resumes at the first part not
+yet unpacked.
 
 Asking for the feed sends nothing but the request itself. Without DNA_UPDATE_URL (set by the installer build) nothing
 is asked.
@@ -44,9 +51,11 @@ PACKS = os.path.join(DATA, "packs")
 RECORD = os.path.join(PACKS, "installed.json")
 PUBLIC_KEY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "update_key.pub")
 FORMAT = 1
-FILE_PACKS = {"imputation": "data/reference/imputation/pack", "references": "data/reference"}
+FILE_PACKS = {"imputation": "data/reference/imputation/pack", "references": "data/reference",
+              "panel": "data/panel/1kGP_high_coverage_GRCh38"}
 KINDS = ("app", "knowledge", *FILE_PACKS)
-STALE = {"imputation": ["imputation", "analysis"], "references": ["analysis"], "knowledge": ["analysis"]}
+STALE = {"imputation": ["imputation", "analysis"], "panel": ["imputation", "analysis"], "references": ["analysis"],
+         "knowledge": ["analysis"]}
 
 
 class UpdateError(Exception):
@@ -292,6 +301,19 @@ def install(kind, feed=None, url=None, progress=None, log=print):
         raise UpdateError(f"{kind} {offer['version']} needs app {offer['min_app']} or newer; update the app first")
     work = os.path.join(PACKS, kind)
     os.makedirs(work, exist_ok=True)
+    if offer.get("parts"):
+        stage, man = _parts(kind, offer, url or "", work, progress, log)
+        old = installed_version(kind)
+        moved = switch(kind, stage, man)
+        shutil.rmtree(stage, ignore_errors=True)
+        new = {"version": man["version"], "previous": old, **moved}
+        rec = record()
+        new["installed"] = datetime.datetime.now().isoformat(timespec="seconds")
+        rec[kind] = new
+        rec["_stale"] = sorted(set(rec.get("_stale", [])) | set(STALE.get(kind, [])))
+        _save_record(rec)
+        log(f"{kind} {new['version']} installed" + (f" (was {new['previous']})" if new.get("previous") else ""))
+        return new["version"]
     zpath = download(_join(url or "", offer["url"]), os.path.join(work, f"{kind}-{offer['version']}.zip"), offer["sha256"], progress)
     log(f"{kind} {offer['version']}: downloaded and checked")
     if kind == "knowledge":
@@ -319,6 +341,52 @@ def install(kind, feed=None, url=None, progress=None, log=print):
     _save_record(rec)
     log(f"{kind} {new['version']} installed" + (f" (was {new['previous']})" if new.get("previous") else ""))
     return new["version"]
+
+
+def _parts(kind, offer, url, work, progress, log):
+    """A pack in parts, downloaded and unpacked into one stage, part by part. Returns the stage and the merged
+    manifest. A part already unpacked for this version (recorded in stage/parts.json) is not fetched again."""
+    stage = os.path.join(work, "stage")
+    done_path = os.path.join(stage, "parts.json")
+    try:
+        with open(done_path, encoding="utf-8") as f:
+            done = json.load(f)
+        if done.get("version") != offer["version"]:
+            raise ValueError
+    except (OSError, ValueError):
+        shutil.rmtree(stage, ignore_errors=True)
+        done = {"version": offer["version"], "parts": {}}
+    os.makedirs(stage, exist_ok=True)
+    left = [p for p in offer["parts"] if p["sha256"] not in done["parts"]]
+    need = sum(p.get("unpacked", p["size"]) for p in left) + max((p["size"] for p in left), default=0) + 2 ** 30
+    free = shutil.disk_usage(work).free
+    if free < need:
+        raise UpdateError(f"{kind}: needs {need / 1e9:.1f} GB free on {os.path.splitdrive(work)[0] or work}, "
+                          f"{free / 1e9:.1f} GB is")
+    n = len(offer["parts"])
+    files = {}
+    for i, part in enumerate(offer["parts"], 1):
+        if part["sha256"] in done["parts"]:
+            files.update(done["parts"][part["sha256"]])
+            continue
+        log(f"{kind} {offer['version']}: downloading part {i} of {n} ({part['size'] / 1e9:.1f} GB)")
+        zpath = download(_join(url, part["url"]), os.path.join(work, f"{kind}-{offer['version']}.part{i}.zip"),
+                         part["sha256"], progress)
+        man = unpack(zpath, kind, stage)
+        if man.get("version") != offer["version"]:
+            raise UpdateError(f"part {i}: the pack says version {man.get('version')}, the feed {offer['version']}")
+        if set(man["files"]) & set(files):
+            raise UpdateError(f"part {i} repeats files of another part")
+        os.remove(zpath)
+        files.update(man["files"])
+        done["parts"][part["sha256"]] = man["files"]
+        with open(done_path + ".part", "w", encoding="utf-8") as f:
+            json.dump(done, f)
+        os.replace(done_path + ".part", done_path)
+        log(f"{kind} {offer['version']}: part {i} of {n} checked and unpacked")
+    os.remove(done_path)
+    return stage, {"format": FORMAT, "kind": kind, "version": offer["version"],
+                   "built": datetime.date.today().isoformat(), "files": files}
 
 
 def rollback(kind, log=print):

@@ -6,7 +6,7 @@ How an installed copy learns about a new version and new data, and how a release
 
 ## What can be updated
 
-An install is four things that change at different speeds, so each has its own version:
+An install is five things that change at different speeds, so each has its own version:
 
 | Kind | What it is | Size (2026-11-27) | Installed at | Update means |
 |---|---|---|---|---|
@@ -14,10 +14,19 @@ An install is four things that change at different speeds, so each has its own v
 | `knowledge` | the knowledge bundle: the public lookups, cut to what the code reads (`knowledge.py`) | 362 MB | the lookup cache | its lookups are added to the cache; a machine's own lookups are kept |
 | `imputation` | the imputation pack: the 1000 Genomes high-coverage panel cut to the positions the chips measure and the analysis reads (`scripts/spike/build_pack.py`) | 441 MB zipped, 1.23 GB unpacked | `data/reference/imputation/pack` | replaced as a whole |
 | `references` | the analysis references: ClinVar, the GWAS Catalog, Reactome, the gene annotation, ... (`genome/references.json`, tiers impute and analyse) | 1.01 GB | `data/reference` | the files it lists are replaced |
+| `panel` | the full 1000 Genomes high-coverage panel imputation runs on: 25 bref3 files, the site list and the European PGS reference (`genome/references.json`: `panel_bref3`, `panel_sites`, `pgs_reference`, `pgs_reference_cancer`) | 5.1 GB in 5 parts, 14.3 GB unpacked | `data/panel/1kGP_high_coverage_GRCh38` | replaced as a whole; not in the installer, downloaded from App → Updates |
 
 The people, their DNA files and results are never in a pack and never touched by an update.
 
+**Imputation needs the full panel** (2026-11-30, the user's option A and the rule "signal over size"): the compact pack drops about a quarter of the trait models' variants, so it now serves only as the site list lite mode and the analysis read, and the Add-a-person dialog offers "With imputation" only once the panel is installed (`impute.panel()` marks the pack `full=False`; `pipeline.imputation_problems` says what is missing and where to get it). `genome/panel_root.py` is the one place that finds the panel: `DNA_PANEL_ROOT`, then the app's `data/panel/1kGP_high_coverage_GRCh38`, then a developer's copy on D:.
+
+### The panel in parts
+
+GitHub takes files up to 2 GiB, and the panel is 14.3 GB (5.1 GB zipped: bref3 deflates to about a quarter). `release.py pack panel` writes it as `panel-<version>.partNN.zip`, each under 1.8 GB, each with its own `pack.json` for the files it holds and their unpacked size. The feed lists the parts (`packs.panel.parts`: url, size, sha256, unpacked), and `updates.install` takes them one at a time: download (resumed), check against the feed, unpack into the stage with every file checked against the part's `pack.json`, delete the zip, record the part in `stage/parts.json`. Only when every part is in does the stage switch in. A stopped install resumes at the first part not yet unpacked; free space for the parts still to come is checked before the first download (the stage and the panel sit on the same disk, so the switch is a move). `tests/test_panel_parts.py`.
+
 ## The feed
+
+Installed copies ask `https://github.com/Lyceriuss/DNA-Analyzer/releases/download/data/feed.json` (the release build writes it into `settings.json`, `build_desktop.FEED_URL`; `DNA_UPDATE_URL` at build time overrides it). The feed and every data pack live in the `data` release, so the packs' relative urls resolve there; the installers are in each version's release and the feed links them by full address (`release.py feed --app-base-url`, default `.../releases/download/v<version>`).
 
 `feed.json`, with `feed.json.sig` next to it:
 
@@ -74,14 +83,19 @@ python scripts/release.py keygen                        # once; commit cluster_a
 python -m cluster_analysis.knowledge build              # when the lookups changed (fill first: 3-6 h)
 python scripts/release.py pack imputation               # -> D:/DNA-Analyzer-build/release/<version>/
 python scripts/release.py pack references
-gh release upload data <the three zips> --clobber       # the "data" release CI builds from
+python scripts/release.py pack panel                    # when the panel changed: 5 parts, about 12 min
+gh release upload data <the three zips> <the panel parts> --clobber   # the "data" release
 git tag v0.1.16 && git push origin v0.1.16              # CI: tests, Windows and Linux installers, a draft release
 # after reviewing the draft: download the installers, then
-python scripts/release.py feed --windows ... --linux ... --knowledge ... --imputation ... --references ...
-gh release upload v0.1.16 feed.json feed.json.sig SHA256SUMS.txt <the packs>
+python scripts/release.py feed --windows ... --linux ... --knowledge ... --imputation ... --references ... --panel <parts>
+gh release upload data feed.json feed.json.sig SHA256SUMS.txt --clobber
 ```
 
 The feed is signed after CI, on this machine, so the key never goes to GitHub.
+
+### Tested: the panel from the feed (2026-11-30)
+
+A release build in `D:/DNA-Analyzer-build/e2e` (no `DNA_PANEL_ROOT`, no developer fallback: not a git checkout), its feed pointed at a local signed copy: before the install it refused imputation and said where to get the panel; `updates install panel` fetched, checked and unpacked the 5 parts in 220 s; then the pipeline imputed NA12878's chip-like file (the trio left out, 3,199 reference samples) with Beagle reading the app's own `data/panel/1kGP_high_coverage_GRCh38/bref3`, and analysed and exported it, every stage done.
 
 ## CI
 
@@ -89,7 +103,8 @@ The feed is signed after CI, on this machine, so the key never goes to GitHub.
   the panel or a person's data skip themselves; a clean clone without `data/` passes: 190 tests, 3 skipped, 2026-11-27).
 - `.github/workflows/release.yml`: for a `v*` tag, both installers from the code at that tag and the packs of the
   `data` release (`build_desktop.py --release --installer --references none --packs packs`), with `SHA256SUMS.txt`,
-  as a **draft** release. The Windows job installs Inno Setup and uses a Temurin JDK for jlink.
+  as a **draft** release. The Windows job installs Inno Setup and uses a Temurin JDK for jlink. It downloads only
+  the installer's packs (`references-*`, `imputation-*`, `knowledge-*`), never the panel's parts.
 
 ## Tested (2026-11-27)
 

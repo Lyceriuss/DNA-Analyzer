@@ -231,7 +231,7 @@
         });
       };
       mode(true, 'Measured variants', 'The positions the test measured. Ready in minutes, on any computer.');
-      mode(false, 'With imputation', 'Fills in the positions between them from 3,202 reference genomes, for fuller scores. Needs Java, the 14 GB reference panel and 8 GB or more of memory.');
+      mode(false, 'With imputation', 'Fills in the positions between them from 3,202 reference genomes, for fuller scores. Needs the imputation panel (App → Updates installs it) and 8 GB or more of memory.');
       const err = make(dialog, 'p', 'gx-add-bad'); err.hidden = true;
       const foot = make(dialog, 'div', 'gx-add-foot');
       machinePanel(foot.parentNode.insertBefore(machineBox, foot));

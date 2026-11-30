@@ -22,7 +22,8 @@ from multiprocessing import Pool
 from genome import formats, panel_sites
 from genome.impute import COMP, REF
 
-PANEL = os.environ.get("DNA_PANEL_ROOT", r"D:\DNA-Analyzer-reference\1kGP_high_coverage_GRCh38")
+from genome.panel_root import panel_root  # noqa: E402
+PANEL = panel_root()   # DNA_PANEL_ROOT, the app's installed panel, or a developer's copy (genome/panel_root.py)
 CHROMS = [str(c) for c in range(1, 23)] + ["X"]
 
 

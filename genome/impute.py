@@ -66,7 +66,7 @@ PANELS = {
     },
     "1kgp_hc": {
         "label": "1000 Genomes high coverage, 3,202 samples (GRCh38)", "build": "GRCh38", "samples": 3202,
-        "dir": r"D:\DNA-Analyzer-reference\1kGP_high_coverage_GRCh38\bref3", "file": "chr{c}.bref3", "contig": "chr{c}",
+        "dir": None, "file": "chr{c}.bref3", "contig": "chr{c}",   # panel_root()/bref3 (genome/panel_root.py)
         "map_zip": "plink.GRCh38.map.zip", "map": "chr_in_chrom_field/plink.chrchr{c}.GRCh38.map",
         "par": (2781479, 155701383),
         # Men are diploid in the PARs and haploid between them, and Beagle wants one ploidy per sample per file, so
@@ -85,18 +85,24 @@ PACK = os.path.join(REF, "pack")   # the high-coverage panel cut to the app's po
 def panel(name=DEFAULT_PANEL):
     """A panel's settings, its directory taken from DNA_PANEL_DIR_<NAME> when that is set.
 
-    Without the full high-coverage panel (12 GB, a developer's machine only), the pack the installer ships takes its
-    place: the same panel cut to the chip positions of the supported formats and the positions the analysis reads,
-    with its own site list. Imputed at those positions it is as accurate as the full panel (docs/architecture/
-    production.md, "Imputation without the 12 GB panel"); it has the same name, so outputs land where they always do."""
-    p = dict(PANELS[name], name=name)
+    The high-coverage panel (12 GB of bref3 and its 1.4 GB site list) is found by genome/panel_root.py: the app's own
+    copy, installed from the update feed (kind "panel"), or a developer's. Without it, the pack the installer ships
+    takes its place, but only as the site list lite mode and the analysis read (full=False): imputation needs the
+    full panel and is not offered on the pack (pipeline.imputation_problems), because the pack drops part of the trait
+    variants (docs/architecture/updates.md)."""
+    p = dict(PANELS[name], name=name, full=True)
+    if name == "1kgp_hc" and not p["dir"]:
+        from genome.panel_root import panel_root
+        p["dir"] = os.path.join(panel_root(), "bref3")
     p["dir"] = os.environ.get(f"DNA_PANEL_DIR_{name.upper()}", p["dir"])
     # The site list (positions, alleles, rsIDs, population frequencies) sits next to the panel's folder
     p["sites"] = os.path.normpath(os.path.join(p["dir"], "..", "sites.vcf.gz"))
     if name == "1kgp_hc" and not os.path.isdir(p["dir"]) and os.path.exists(os.path.join(PACK, "sites.vcf.gz")):
-        p.update(dir=PACK, sites=os.path.join(PACK, "sites.vcf.gz"), pack=True,
+        p.update(dir=PACK, sites=os.path.join(PACK, "sites.vcf.gz"), pack=True, full=False,
                  label=p["label"] + ", the app's pack (the positions it reads)")
     return p
+
+
 EUR_AF = re.compile(r"(?:^|;)EUR_AF=([\d.e-]+)(?:;|$)")
 
 HIGH, MEDIUM = 0.98, 0.90   # accuracy needed for the tiers

@@ -3,6 +3,20 @@
 What changed in each version and why, newest first. Every iteration adds its entry here (the version is in
 `cluster_analysis/version.py`); the design behind each change is in `docs/architecture/`.
 
+## 0.1.17 (2026-11-30)
+
+**The full imputation panel, installed from the app.** An installed copy now gets the same imputation as the developer's machine: App → Updates offers the 1000 Genomes high-coverage panel (25 bref3 files, the site list and the European PGS reference behind the cancer and fitness percentiles), 5.1 GB in 5 parts under GitHub's 2 GB per file, 14.3 GB installed in `data/panel/`, which app updates and uninstalls leave alone unless the person deletes their data. Each part is checked against the signed feed and each file against its part's manifest; a stopped download resumes at the next part ([updates.md](architecture/updates.md)).
+
+- Imputation runs only on the full panel: the compact pack dropped about a quarter of the trait variants ("signal over size"), so it now serves only as lite mode's site list, and "With imputation" says where to get the panel until it is there.
+- `genome/panel_root.py` finds the panel in one place (`DNA_PANEL_ROOT`, the app's copy, a developer's), instead of a path to D: in four modules. Without it an installed copy could not compute the cancer and fitness percentiles.
+- Release builds ask the feed in the `data` release by default (`build_desktop.FEED_URL`); before, CI's installers asked no feed at all. CI downloads only the installer's packs, not the panel. The update signing key exists now (`cluster_analysis/update_key.pub`; the private key is kept off the repository).
+
+**The sample family.** People trying the app without a file of their own can add three public people from the 1000 Genomes Project, a mother, a father and their daughter (CEU: NA12892, NA12891, NA12878), from the welcome screen ("Try the sample family") or App → The sample family. Their chip-like DNA files ship in the references pack (`data/reference/samples/`, never in git; `cluster_analysis/samples.json`), they are added one after another (`pipeline samples`, `/api/samples`), the daughter with her parents set, and imputed with the three left out of the panel, a setting the run keeps so a resume keeps it too. Without the panel they are added lite.
+
+**Tested** in a release build on D: with no path to this machine: the panel installed from a signed feed through the app's own updater (5 parts, 220 s from local files), then NA12878's file imputed on it (Beagle read `data/panel/.../bref3`, 3,199 reference samples) and analysed, all stages done.
+
+`docs/outreach/` is now git-ignored: the outreach material is kept locally, not in the public repository.
+
 ## 0.1.16 (2026-11-27)
 
 **Updates: a signed feed and data packs.** An install is four things that change at different speeds: the app, the

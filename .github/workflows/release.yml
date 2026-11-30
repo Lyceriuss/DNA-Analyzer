@@ -61,7 +61,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p packs
-          gh release download "$DATA_TAG" --pattern '*.zip' --dir packs
+          # the installer's packs only: the panel's parts (panel-*.zip, 5.5 GB) are downloaded by the app itself
+          gh release download "$DATA_TAG" --pattern 'references-*.zip' --pattern 'imputation-*.zip' --pattern 'knowledge-*.zip' --dir packs
           ls -la packs
       - name: Build
         shell: bash

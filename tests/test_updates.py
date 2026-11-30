@@ -61,7 +61,7 @@ class UpdatesTest(unittest.TestCase):
 
     def make_feed(self, zpath, min_app=None):
         args = mock.Mock(out=self.rel, app_version="9.9.9", windows=None, linux=None, knowledge=None, imputation=zpath,
-                         references=None, notes="test", base_url=None, key=self.key_path, min_app=min_app)
+                         references=None, panel=None, notes="test", base_url=None, key=self.key_path, min_app=min_app)
         release.feed(args)
         return os.path.join(self.rel, "feed.json")
 
@@ -164,7 +164,7 @@ class UpdatesTest(unittest.TestCase):
         with open(exe, "wb") as f:
             f.write(b"installer")
         args = mock.Mock(out=self.rel, app_version="9.9.9", windows=exe, linux=exe, knowledge=None, imputation=None,
-                         references=None, notes="n", base_url=None, key=self.key_path, min_app=None)
+                         references=None, panel=None, notes="n", base_url=None, key=self.key_path, min_app=None)
         release.feed(args)
         up = version.check(os.path.join(self.rel, "feed.json"))
         self.assertEqual((up["latest"], up["newer"]), ("9.9.9", True))

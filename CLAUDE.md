@@ -4,7 +4,7 @@
 
 - **The repo is public.** Never commit DNA files, genotypes, per-person results or anything derived from them, not even
   in docs or examples. `data/input`, `data/output`, `data/reference` and `cluster_analysis/cache` are ignored by git;
-  keep personal output there. One exception, confirmed by the user on 2026-11-24: `docs/outreach/` (the investor
+  keep personal output there. `docs/outreach/` is git-ignored too (the user, 2026-11-30): kept locally, never pushed. One exception, confirmed by the user on 2026-11-24: `docs/outreach/` (the investor
   material) may show XY_1's results in its screenshots and PDF; XY_1 consents to that being public. On 2026-11-27 the
   user confirmed XX_1 consents too: her results, and the predicted child of XX_1 and XY_1, may appear there. Never XX_2
   (the real child). Nothing else.

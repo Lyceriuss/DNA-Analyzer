@@ -1,0 +1,11 @@
+{
+ "about": "The sample family the app offers to people trying it: three public people from the 1000 Genomes Project, the CEU trio (Utah residents with Northern and Western European ancestry), a mother, a father and their daughter. Their DNA files are chip-like files made from their 1000 Genomes genotypes at the positions of the Illumina GSA chip, in the 23andMe layout (python -m genome.sample_person NA12892 --layout data/reference/chips/download/GSA-24v3-0-A1-manifest-file-csv.zip --format 23andme), shipped in data/reference/samples/ with the references pack, never in git. They are in the imputation panel, so they are imputed with all three left out of it (exclude, DNA_IMPUTE_EXCLUDE), as a stranger would be. Added in this order, so the daughter's parents are there when she is.",
+ "name": "The sample family (1000 Genomes)",
+ "exclude": ["NA12878", "NA12891", "NA12892"],
+ "people": [
+  {"id": "XX_NA12892", "sex": "female", "file": "XX_NA12892.txt", "sample": "NA12892", "role": "mother"},
+  {"id": "XY_NA12891", "sex": "male", "file": "XY_NA12891.txt", "sample": "NA12891", "role": "father"},
+  {"id": "XX_NA12878", "sex": "female", "file": "XX_NA12878.txt", "sample": "NA12878", "role": "daughter",
+   "parents": ["XX_NA12892", "XY_NA12891"]}
+ ]
+}

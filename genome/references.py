@@ -20,7 +20,8 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANIFEST = os.path.join(ROOT, "genome", "references.json")
 LOCK = os.path.join(ROOT, "data", "reference", "references.lock.json")
-PANEL = os.environ.get("DNA_PANEL_ROOT", r"D:\DNA-Analyzer-reference\1kGP_high_coverage_GRCh38")
+from genome.panel_root import panel_root  # noqa: E402
+PANEL = panel_root()   # DNA_PANEL_ROOT, the app's installed panel, or a developer's copy (genome/panel_root.py)
 ROOTS = {"ref": os.path.join(ROOT, "data", "reference"), "panel": PANEL,
          "ensembl": os.environ.get("DNA_ENSEMBL_DIR", os.path.join(os.path.dirname(PANEL), "ensembl_grch38"))}
 TIERS = ("impute", "analyse", "built", "source", "grch37")

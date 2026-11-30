@@ -148,7 +148,6 @@ docs/architecture/   how it fits together, one page per part
   bundle, imputation without the full panel, and the plan for phones
 - [cluster_analysis/README.md](cluster_analysis/README.md) and [cluster_analysis/explorer/README.md](cluster_analysis/explorer/README.md)
 - [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md): open issues
-- [docs/outreach/](docs/outreach/): an overview of Ask for partners and investors
 
 ## Status
 

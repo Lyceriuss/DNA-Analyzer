@@ -7,6 +7,7 @@ Add a person: from a raw DNA file to their profile in the explorer, in one run.
     python -m cluster_analysis.pipeline status                       # every run's state
     python -m cluster_analysis.pipeline machine                      # this computer's specs and the time a run takes
     python -m cluster_analysis.pipeline abandon NAME                 # an unfinished run removed, with all it made
+    python -m cluster_analysis.pipeline samples                      # the sample family (cluster_analysis/samples.json)
 
 The explorer's "Add a person" dialog runs the same through the local server (explorer/__main__.py serve).
 
@@ -370,8 +371,9 @@ def imputation_problems():
     if not os.path.exists(os.path.join(impute.REF, "beagle.jar")):
         problems.append("Beagle is missing (data/reference/imputation/beagle.jar).")
     P = impute.panel(gbuild.panel_name())
-    if not os.path.isdir(P["dir"]):
-        problems.append(f"The reference panel ({P['label']}, about 14 GB) isn't on this computer.")
+    if not P.get("full", True) or not os.path.isdir(P["dir"]):
+        problems.append("The imputation panel (1000 Genomes, about 5.1 GB to download, 14.3 GB installed) isn't on this "
+                        "computer: App \u2192 Updates installs it.")
     return problems
 
 
@@ -386,7 +388,9 @@ def preflight(src, lite=False):
     if not os.path.exists(os.path.join(impute.REF, "beagle.jar")):
         problems.append("Beagle is missing (data/reference/imputation/beagle.jar): run scripts/fetch_imputation_reference.sh.")
     P = impute.panel(gbuild.panel_name())
-    if not os.path.isdir(P["dir"]):
+    if not P.get("full", True):
+        problems.append("The imputation panel isn't installed: App \u2192 Updates installs it (about 5.1 GB to download).")
+    elif not os.path.isdir(P["dir"]):
         problems.append(f"The reference panel ({P['label']}) isn't at {P['dir']}: is the disk connected?")
     for where in {ROOT, P["dir"]} if os.path.isdir(P["dir"]) else {ROOT}:
         free = shutil.disk_usage(where).free / 1e9
@@ -395,9 +399,43 @@ def preflight(src, lite=False):
     return problems
 
 
-def add(src, pid, sex=None, lite=False, parents=None):
+SAMPLES = os.path.join(ROOT, "cluster_analysis", "samples.json")
+SAMPLE_DIR = os.path.join(ROOT, "data", "reference", "samples")
+
+
+def samples():
+    """The sample family: {name, people: [{id, sex, file (its path), role, parents?, added}], exclude, available}.
+    available: the files shipped (references pack) and someone still to add."""
+    try:
+        with open(SAMPLES, encoding="utf-8") as f:
+            fam = json.load(f)
+    except (OSError, ValueError):
+        return {"available": False, "people": []}
+    taken = {p["id"] for p in profiles()}
+    for p in fam["people"]:
+        p["file"] = os.path.join(SAMPLE_DIR, p["file"])
+        p["added"] = p["id"] in taken
+    fam["available"] = all(os.path.exists(p["file"]) for p in fam["people"]) and not all(p["added"] for p in fam["people"])
+    return fam
+
+
+def add_samples():
+    """Adds the sample family, one person after another (the mother and father first, so the daughter's parents are
+    there), each with the family left out of the imputation panel. With imputation where it can run, else lite."""
+    fam = samples()
+    if not fam["available"]:
+        raise SystemExit("The sample family's files aren't here, or all three are added already.")
+    lite = bool(imputation_problems())
+    for p in fam["people"]:
+        if p["added"]:
+            continue
+        add(p["file"], p["id"], p["sex"], lite, p.get("parents"), exclude=fam["exclude"])
+
+
+def add(src, pid, sex=None, lite=False, parents=None, exclude=None):
     """lite: the measured variants only, no imputation (minutes instead of an hour; no Java, panel or large memory).
-    The imputation can be added later by adding the person again without it."""
+    The imputation can be added later by adding the person again without it. exclude: panel samples to leave out of
+    the imputation reference (a public sample, imputed as a stranger would be), kept with the run so a resume keeps it."""
     run = Run(pid)
     if run.s and run.s["state"] == "running" and pid_alive(run.s.get("pid")):
         raise SystemExit(f"{pid} is already being added")
@@ -406,6 +444,7 @@ def add(src, pid, sex=None, lite=False, parents=None):
         run.new(pid, src, sex)
         run.s["lite"] = bool(lite)
         run.s["parents"] = list(parents or [])
+        run.s["exclude"] = list(exclude or [])
     else:  # resume: the stages done stay done, in the mode the run started in
         lite = run.s.get("lite", False)
         run.s.update(state="running", error=None, ended=None, pid=os.getpid())
@@ -414,6 +453,8 @@ def add(src, pid, sex=None, lite=False, parents=None):
                 st["state"] = "pending"
         run.save()
     run.log(f"--- {now()} {'resumed' if run.s['started'] != run.s['updated'] else 'started'}: {pid} from {src}")
+    if run.s.get("exclude"):   # read by genome/impute.py in the processes this run starts
+        os.environ["DNA_IMPUTE_EXCLUDE"] = ",".join(run.s["exclude"])
     # Until the run is done the person is unfinished: left out of every listing (profiles.load) but this run's own
     # analysis and export, which see them through this variable
     from cluster_analysis.profiles import RUNNING_ENV
@@ -992,7 +1033,7 @@ def status():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("inspect", "add", "status", "machine", "abandon", "rebuild", "scoring"))
+    ap.add_argument("command", choices=("inspect", "add", "status", "machine", "abandon", "rebuild", "scoring", "samples"))
     ap.add_argument("--scoring", help="scoring: calls (the confident calls) or second (plus the second tier)")
     ap.add_argument("--force", action="store_true", help="abandon: also when the run record is gone (an unfinished, pipeline-added person)")
     ap.add_argument("file", nargs="?")
@@ -1018,6 +1059,8 @@ if __name__ == "__main__":
         print(json.dumps({"machine": m, "plan": plan(m)}, indent=1, ensure_ascii=False))
     elif a.command == "status":
         print(json.dumps(status(), indent=1, ensure_ascii=False))
+    elif a.command == "samples":
+        add_samples()
     else:
         if not a.file or not a.id or not ID_RE.match(a.id):
             raise SystemExit("add needs FILE and --id (letters, digits, _ and -, up to 32)")

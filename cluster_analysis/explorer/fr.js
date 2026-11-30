@@ -116,6 +116,21 @@
       add.addEventListener('click', () => window.gxAdd && window.gxAdd.open());
       const open = make(row, 'button', 'fr-ghost', 'Open a results file'); open.type = 'button';
       open.addEventListener('click', openResults);
+      // No file of your own yet: the sample family (cluster_analysis/samples.json), three public people
+      const fam = setup.samples;
+      if (fam && fam.available) {
+        const sb = make(row, 'button', 'fr-ghost', 'Try the sample family'); sb.type = 'button';
+        sb.title = 'Three public people from the 1000 Genomes Project: a mother, a father and their daughter, from Utah, with Northern and Western European ancestry. Their DNA files are made from their published genotypes at the positions a consumer chip measures, so they run through the app like any raw file, and the Inheritance tab can be tried on a real family.';
+        sb.disabled = !!(runs && runs.some((r) => r.state === 'running'));
+        sb.addEventListener('click', async () => {
+          sb.disabled = true;
+          try { await post('samples'); } catch (e) { sb.disabled = false; alert(e.message); return; }
+          if (window.gxAdd) window.gxAdd.progress(fam.people.find((p) => !p.added).id);
+        });
+        make(s3, 'p', 'gx-note', fam.imputation
+          ? 'No file of your own yet? The sample family is three public people from the 1000 Genomes Project, a mother, a father and their daughter, added with imputation: about 45 minutes each.'
+          : 'No file of your own yet? The sample family is three public people from the 1000 Genomes Project, a mother, a father and their daughter. Without the imputation panel they are added from their measured variants, in minutes.');
+      }
       // The person being added: the explorer opens when their run is done
       const run = runs && (runs.find((r) => r.state === 'running') || runs.find((r) => r.state === 'failed' || r.state === 'cancelled'));
       if (run) {

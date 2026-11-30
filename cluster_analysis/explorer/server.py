@@ -11,6 +11,7 @@ carry an X-GX header, which a page on another site can't send without a CORS pre
     POST /api/cancel            {"id"}: stops the run (and Beagle under it)
     POST /api/dismiss           {"id"}: hides a finished run (the person stays)
     POST /api/abandon           {"id"}: stops an unfinished run if it runs and removes the person with all it made
+    POST /api/samples           adds the sample family (cluster_analysis/samples.json), one after another
 
 First run and results files:
     GET  /api/setup             {"knowledge": installed release or null, "source", "job": download progress,
@@ -73,6 +74,14 @@ MAX_BYTES = 300 * 1024 * 1024
 SITE = None   # the folder served (make), whose data/profiles.json is what the page lists
 
 
+def _samples():
+    """The sample family for the page: whether it can be added, and with or without imputation."""
+    fam = pipeline.samples()
+    return {"available": fam.get("available", False), "name": fam.get("name"),
+            "people": [{k: p.get(k) for k in ("id", "role", "added")} for p in fam.get("people", [])],
+            "imputation": not pipeline.imputation_problems()} if fam.get("people") else {"available": False}
+
+
 def busy():
     return next((r["id"] for r in pipeline.status()["runs"] if r["state"] == "running"), None)
 
@@ -127,7 +136,7 @@ class Setup:
         return {"knowledge": k and {x: k.get(x) for x in ("version", "installed", "added")},
                 "source": src and ("download" if re.match(r"^https?://", src) else "included"),
                 "job": dict(cls.job), "profiles": len(finished()), "shown": len(shown()), "version": version.VERSION,
-                "update": cls.update if cls.update and cls.update.get("newer") else None}
+                "update": cls.update if cls.update and cls.update.get("newer") else None, "samples": _samples()}
 
     @classmethod
     def start(cls):
@@ -699,7 +708,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             for r in st["runs"]:
                 r.pop("src", None)
             return self._json(200, {"enabled": True, **st, "busy": busy(), "profiles": [p["id"] for p in pipeline.profiles()],
-                                    "shown": shown()})
+                                    "shown": shown(), "samples": _samples()})
         return super().do_GET()
 
     def do_POST(self):
@@ -785,6 +794,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self._json(200, Setup.status())
             if url.path.startswith("/api/agent/"):
                 return self._agent_post(url.path, req)
+            if url.path == "/api/samples":
+                if busy():
+                    return self._json(409, {"error": f"{busy()} is being added; one person at a time."})
+                if not pipeline.samples()["available"]:
+                    return self._json(400, {"error": "The sample family isn't included in this copy, or is added already."})
+                spawn(["samples"])
+                return self._json(200, {"ok": True})
             pid = str(req.get("id") or "")
             if url.path == "/api/start":
                 folder = os.path.join(UPLOADS, re.sub(r"[^0-9a-f]", "", str(req.get("token"))))

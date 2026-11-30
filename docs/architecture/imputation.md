@@ -99,9 +99,11 @@ Clusters tab shows it per theme and per gene ("What a chip can see"), so a clean
 
 ### Imputation without the full panel: the compact pack
 
-The full panel is 12 GB and lives on a developer's machine, so an installed app ships a **compact pack** instead: the
-same panel, all 3,202 people, cut to the positions this app needs. `impute.panel()` uses it whenever the full panel's
-folder isn't there; it has the same panel name, so outputs land where they always do.
+**Since 2026-11-30 the pack is not imputed on.** It drops about a quarter of the trait models' variants, so the installed app downloads the full panel instead (App → Updates, kind `panel`, 5.1 GB; [updates.md](updates.md), "The panel in parts"), and the pack is kept only as the site list lite mode reads. The full panel is found by `genome/panel_root.py`: `DNA_PANEL_ROOT`, the app's `data/panel/1kGP_high_coverage_GRCh38`, or a developer's copy on D:. What follows describes the pack as built on 2026-11-24.
+
+The full panel is 12 GB and lived on a developer's machine, so an installed app shipped a **compact pack**: the
+same panel, all 3,202 people, cut to the positions this app needs. `impute.panel()` used it whenever the full panel's
+folder wasn't there; it has the same panel name, so outputs land where they always do.
 
 The pack keeps (`scripts/spike/build_pack.py`, recorded in `pack/pack.json`):
 - the chip positions of the supported formats: MyHeritage's layout, the GSA (23andMe v5) and OmniExpress (AncestryDNA

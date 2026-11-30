@@ -91,6 +91,7 @@
   {"name": "panel_populations", "tier": "analyse", "kind": "download", "path": "{ref}/pgs_ref/1kgp_3202_samples_ped_population.txt",
    "source": "http://ftp.1000genomes.ebi.ac.uk/vol1/ftp/data_collections/1000G_2504_high_coverage/20130606_g1k_3202_samples_ped_population.txt",
    "version": "3,202 samples with population and parents", "get": "python -m genome.pgs_reference fetch", "used_by": ["genome/pgs_reference.py", "genome/imputability.py"]},
+  {"name": "sample_family", "tier": "analyse", "kind": "built", "path": "{ref}/samples/*.txt", "count": 3, "source": "the 1000 Genomes high-coverage panel (NA12892, NA12891, NA12878) at the GSA chip positions, 23andMe layout", "version": "made with genome/sample_person.py", "get": "python -m genome.sample_person NA12892 --layout data/reference/chips/download/GSA-24v3-0-A1-manifest-file-csv.zip --format 23andme --out data/reference/samples/XX_NA12892.txt (and NA12891 as XY_NA12891, NA12878 as XX_NA12878)", "used_by": ["cluster_analysis/samples.json", "cluster_analysis/pipeline.py"]},
   {"name": "pgx_frequencies", "tier": "analyse", "kind": "built", "path": "{ref}/imputation/pgx_*.json", "count": 3,
    "from": ["panel_sites"], "get": "made by cluster_analysis.medicines on first run", "used_by": ["medicines.py"]},
 

@@ -38,7 +38,8 @@ from genome.loader import imputed_path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REF = os.path.join(ROOT, "data", "reference", "pgs_ref")
-PANEL = os.environ.get("DNA_PANEL_ROOT", r"D:\DNA-Analyzer-reference\1kGP_high_coverage_GRCh38")
+from genome.panel_root import panel_root  # noqa: E402
+PANEL = panel_root()   # DNA_PANEL_ROOT, the app's installed panel, or a developer's copy (genome/panel_root.py)
 WORK = os.path.join(PANEL, "pgs_ref")
 POPULATION = os.path.join(REF, "1kgp_3202_samples_ped_population.txt")
 POPULATION_URL = ("http://ftp.1000genomes.ebi.ac.uk/vol1/ftp/data_collections/1000G_2504_high_coverage/"

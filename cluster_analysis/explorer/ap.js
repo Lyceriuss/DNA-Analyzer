@@ -85,6 +85,7 @@
           item(fill('Delete {}…', who), fill('{}\'s DNA file, imputation, results and Ask readings. The others stay.', who), () => open('delete', who), true);
         }
         item('Updates…', 'New research data, imputation and reference files from the signed update feed, and newer versions of the app.', () => open('updates'));
+        item('The sample family…', 'Three public people from the 1000 Genomes Project, a mother, a father and their daughter, to try the app on.', () => open('samples'));
         item('Delete everything…', 'Every person, their files and results, the Ask history and the saved API key. The public research data stays.', () => open('all'), true);
         item('Quit', life && life.autostop
           ? 'Stops the app now. It also stops by itself a couple of minutes after its last window is closed.'
@@ -167,13 +168,33 @@
         button(r, 'Close', 'gx-add-btn', () => dialog.close());
       }
 
+      if (view === 'samples') {
+        head('The sample family', 'Three public people from the 1000 Genomes Project: a mother, a father and their daughter, from Utah, with Northern and Western European ancestry. Their DNA files are made from their published genotypes at the positions a consumer chip measures, so they run through the app like any raw file, and the Inheritance tab can be tried on a real family.');
+        const body = make(dialog, 'div', 'gx-app-updates');
+        const s = status();
+        const r = row();
+        button(r, 'Close', 'gx-add-btn', () => dialog.close());
+        fetch('/api/setup', { cache: 'no-store' }).then((x) => x.json()).then((st) => {
+          const fam = st.samples || {};
+          for (const p of fam.people || []) make(body, 'p', null, fill('{} · {}{}', p.id, p.role, p.added ? ' · added' : ''));
+          if (!fam.available) { make(body, 'p', 'gx-note', (fam.people || []).length ? 'All three are added.' : 'This copy of the app has no sample family.'); return; }
+          make(body, 'p', 'gx-note', fam.imputation
+            ? 'Added one after another with imputation, leaving the three out of the reference panel as strangers would be: about 45 minutes each.'
+            : 'The imputation panel isn\'t installed (App \u2192 Updates), so they are added from their measured variants, in minutes.');
+          button(r, 'Add them', 'gx-app-go', async () => {
+            try { await post('samples', {}); dialog.close(); if (window.gxAdd) window.gxAdd.progress(fam.people.find((p) => !p.added).id); }
+            catch (e) { s.textContent = e.message; }
+          });
+        }).catch(() => { s.textContent = 'The server did not answer.'; });
+      }
+
       if (view === 'updates') {
         head('Updates', 'Each file is checked against the feed\'s signature before anything changes. Your people and results stay.');
         const body = make(dialog, 'div', 'gx-app-updates');
         const s = status();
-        const KIND = { app: 'The app', knowledge: 'Research data', imputation: 'Imputation pack', references: 'Reference files' };
+        const KIND = { app: 'The app', knowledge: 'Research data', imputation: 'Imputation pack', references: 'Reference files', panel: 'Imputation panel (1000 Genomes)' };
         const STALE = { imputation: 'imputation', analysis: 'analysis' };
-        const mb = (n) => n ? fill('{} MB', Math.round(n / 1e6)) : '';
+        const mb = (n) => !n ? '' : n >= 1e9 ? fill('{} GB', (n / 1e9).toFixed(1)) : fill('{} MB', Math.round(n / 1e6));
         let timer = null;
         const act = async (action, kind) => {
           try { draw(await post('updates', { action, kind })); poll(); } catch (e) { s.textContent = e.message; }
@@ -207,7 +228,7 @@
             } else if (kind !== 'app' && r.newer && r.fits) {
               button(right, 'Install', 'gx-app-go', () => act('install', kind)).disabled = running;
             }
-            if ((kind === 'imputation' || kind === 'references') && r.previous) {
+            if ((kind === 'imputation' || kind === 'references' || kind === 'panel') && r.previous) {
               button(right, fill('Back to {}', r.previous), 'gx-add-btn', () => act('rollback', kind)).disabled = running;
             }
           }
