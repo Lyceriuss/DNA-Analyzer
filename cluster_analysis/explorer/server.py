@@ -472,7 +472,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     # --- helpers
     def _local(self):
         host = (self.headers.get("Host") or "").split(":")[0]
-        return host in ("127.0.0.1", "localhost")
+        # DNA_ALLOW_HOSTS: addresses of this machine another device may use (a VPN address for a demo, with
+        # DNA_BIND_HOST set to it); everyone who can reach that address can then see every person's results
+        extra = [h.strip() for h in os.environ.get("DNA_ALLOW_HOSTS", "").split(",") if h.strip()]
+        return host in ("127.0.0.1", "localhost", *extra)
 
     def _json(self, code, obj):
         body = json.dumps(obj, ensure_ascii=False).encode()

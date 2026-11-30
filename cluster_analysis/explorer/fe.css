@@ -1,0 +1,38 @@
+  /* Fertility tab (fe.js): built on the Inheritance and Biomarkers cards (ih.css, bm.css) */
+  .fe-art { width: 100%; max-width: 168px; height: auto; }
+  .fe-follicle { fill: var(--color-surface-alt, #f3efe9); stroke: var(--color-border-line); stroke-width: 2; }
+  .fe-antrum { fill: var(--color-surface, #fff); }
+  .fe-egg { fill: #f4d9c6; stroke: #c9906c; stroke-width: 2; }
+  .fe-nucleus { fill: #c9906c; }
+  .fe-hero-list .fe-toc { margin: var(--cds-gap-xs) 0 0; padding-left: 1.1em; font-size: 0.92em; line-height: 1.6; }
+  .fe-frame-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--cds-gap-m, 16px); margin-top: var(--cds-gap-s, 10px); }
+  .fe-track { display: flex; flex-direction: column; gap: var(--cds-gap-s, 10px); padding-top: 6px; border-top: 3px solid var(--fe-track-color, var(--color-border-line)); }
+  .fe-track-chance { --fe-track-color: #5b7fb8; }
+  .fe-track-quantity { --fe-track-color: #7a9e5f; }
+  .fe-track-quality { --fe-track-color: #c27b4a; }
+  .fe-track-treatment { --fe-track-color: #8a6bb0; }
+  .fe-track-name { margin: 0; font-size: 1rem; }
+  .fe-curve-name { margin: 0 0 2px; font-weight: 600; font-size: 0.9em; }
+  .fe-bars { width: 100%; height: auto; display: block; color: inherit; }
+  .fe-bar { fill: var(--fe-track-color, #5b7fb8); opacity: 0.85; }
+  .fe-bar-label, .fe-bar-value { font-size: 11px; fill: currentColor; }
+  .fe-bar-value { font-weight: 600; }
+  .fe-quote { font-size: 0.88em; margin-top: 2px; }
+  .fe-quote > summary { cursor: pointer; color: var(--color-text-muted, #666); }
+  .fe-quote p { margin: 6px 0; }
+  .fe-sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: var(--cds-gap-s, 10px); }
+  .fe-sgrid > * { margin: 0; }
+  .fe-group { margin: var(--cds-gap-m, 16px) 0 var(--cds-gap-xs, 6px); }
+  .fe-vgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--cds-gap-s, 10px); }
+  .fe-vcard { display: flex; flex-direction: column; gap: 6px; }
+  .fe-gt { margin: 0; }
+  .fe-rsid { text-transform: none; }
+  .fe-assoc { font-size: 0.86em; }
+  .fe-assoc td:first-child { max-width: 160px; }
+  .fe-outside-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--cds-gap-s, 10px); }
+  .fe-outside-item { padding: 10px 12px; border: 1px solid var(--color-border-line); border-radius: 8px; }
+  .fe-outside-name { margin: 0 0 4px; font-size: 0.95rem; }
+  .fe-outside-item p { margin: 0 0 4px; font-size: 0.9em; }
+  @media (prefers-color-scheme: dark) {
+    .fe-egg { fill: #6b4a3a; stroke: #c9906c; }
+  }

@@ -24,3 +24,6 @@ dist/
 
 # Outreach and investor material: kept locally, not in the public repo (the user, 2026-11-30)
 docs/outreach/
+
+# Research notes and PDFs: kept locally, not in the public repo (the user, 2026-11-30)
+research/

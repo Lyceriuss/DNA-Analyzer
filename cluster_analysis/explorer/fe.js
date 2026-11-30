@@ -1,0 +1,205 @@
+  // Fertility: the person's reproductive genetics set on the age frame the studies give. Datasets from
+  // cluster_analysis/fertility: fer_frame (age curves, each number from its abstract), fer_tests + fer_meta (the scores and
+  // which score each trait uses), fer_variants (the chosen variants: genotype, study sentences, GWAS Catalog effects),
+  // fer_outside (what a DNA file cannot read). Results are "Top N%" or "Bottom N%" with the trait's direction (CLAUDE.md).
+  const feJ = (s, d) => { if (s == null || s === '') return d; if (typeof s !== 'string') return s; try { return JSON.parse(s); } catch (e) { return d; } };
+  const feSvg = (parent, tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+  const FE_TRACKS = [['reserve', 'Egg reserve'], ['timing', 'Puberty timing'], ['cycle', 'The cycle'], ['conditions', 'Conditions'], ['hormones', 'Hormones']];
+  const feSex = (who) => {
+    const d = dash.data('profiles');
+    const p = d.status === 'ok' ? d.data.find((x) => x.id === who) : null;
+    return p ? p.sex : null;
+  };
+  const feSource = (parent, study, pmid) => {
+    const p = bmMake(parent, 'p', 'ih-src');
+    p.append(`${study} · `);
+    const a = bmMake(p, 'a', null, `PMID ${pmid}`);
+    a.href = `https://pubmed.ncbi.nlm.nih.gov/${pmid}/`; a.target = '_blank'; a.rel = 'noopener';
+    p.setAttribute('data-i18n-skip', '');
+    return p;
+  };
+  // The person's scores, each with its trait's words and how the score was chosen
+  const feScores = () => {
+    const rs = gx.rows('fer_tests', 'fer_meta');
+    if (!rs) return null;
+    const [tests, meta] = rs;
+    const byId = Object.fromEntries(meta.map((m) => [m.id, m]));
+    const out = [];
+    for (const t of tests) {
+      const m = byId[t.id];
+      const mk = feJ(t.markers, [])[0];
+      if (!m || !mk || !mk.score || mk.score.percentile == null) continue;
+      out.push({ t, m, mk, sel: feJ(m.selected, {}) });
+    }
+    return out;
+  };
+
+  dash.draw('fe-hero', (el) => {
+    el.replaceChildren();
+    const who = gx.who();
+    const wrap = bmMake(el, 'div', 'ih-hero');
+    const art = feSvg(bmMake(wrap, 'div', 'ih-hero-baby'), 'svg', { viewBox: '0 0 200 200', class: 'fe-art', role: 'img', 'aria-label': 'A follicle with its egg' });
+    feSvg(art, 'circle', { cx: 100, cy: 100, r: 78, class: 'fe-follicle' });
+    feSvg(art, 'circle', { cx: 100, cy: 100, r: 56, class: 'fe-antrum' });
+    feSvg(art, 'circle', { cx: 118, cy: 86, r: 22, class: 'fe-egg' });
+    feSvg(art, 'circle', { cx: 118, cy: 86, r: 8, class: 'fe-nucleus' });
+    const mid = bmMake(wrap, 'div', 'ih-hero-text');
+    bmMake(mid, 'span', 'gx-label', 'Fertility');
+    bmMake(mid, 'h2', 'ih-hero-title', who).setAttribute('data-i18n-skip', '');
+    if (feSex(who) !== 'female') {
+      bmMake(mid, 'p', 'ih-hero-lede', `This tab reads the genetics of the female reproductive life: egg reserve, puberty, the cycle and the conditions that shape fertility. ${who}'s profile is male; male fertility is a theme under Clusters.`);
+      return;
+    }
+    const sc = feScores() || [];
+    const [vs] = gx.rows('fer_variants') || [];
+    bmMake(mid, 'p', 'ih-hero-lede', `Where ${who}'s genes sit on ${sc.length} reproductive traits, compared with Europeans, set on the age curves that large studies measured. ` +
+      `Egg reserve and egg quality are kept apart: they decline at different speeds and have different genetics. ` +
+      `Then the single variants ${who}'s file reads well, and what no DNA file of this kind can read.`);
+    const right = bmMake(wrap, 'div', 'ih-hero-cake fe-hero-list');
+    bmMake(right, 'span', 'gx-label', 'In this tab');
+    const ul = bmMake(right, 'ul', 'fe-toc');
+    for (const t of ['The age frame: chance, reserve, quality, treatment', `${sc.length} scores by track`, `${vs ? vs.length : 0} variant cards`, 'What a DNA file cannot read']) bmMake(ul, 'li', null, t);
+  });
+
+  // The age frame: one small bar chart per curve, grouped by track; the bars carry the study's own numbers
+  const feBars = (parent, pts, unit) => {
+    const longest = Math.max(...pts.map((p) => String(p.label).length));
+    const w = 300, rowH = 22, h = pts.length * rowH + 6, x0 = Math.min(150, Math.max(44, longest * 6 + 12)), x1 = w - 46;
+    const max = Math.max(...pts.map((p) => p.value)) || 1;
+    const svg = feSvg(parent, 'svg', { viewBox: `0 0 ${w} ${h}`, class: 'fe-bars', role: 'img' });
+    pts.forEach((p, i) => {
+      const y = 4 + i * rowH;
+      const t = feSvg(svg, 'text', { x: x0 - 8, y: y + 13, class: 'fe-bar-label', 'text-anchor': 'end' }); t.textContent = p.label;
+      feSvg(svg, 'rect', { x: x0, y, width: Math.max(2, (x1 - x0) * p.value / max), height: rowH - 8, rx: 3, class: 'fe-bar' });
+      const v = feSvg(svg, 'text', { x: x0 + Math.max(2, (x1 - x0) * p.value / max) + 6, y: y + 13, class: 'fe-bar-value' });
+      v.textContent = unit === '%' ? `${p.text}%` : p.text;
+    });
+    svg.setAttribute('aria-label', pts.map((p) => `${p.label}: ${p.text}${unit === '%' ? '%' : ' ' + unit}`).join('; '));
+    return svg;
+  };
+  dash.draw('fe-frame', (el) => {
+    el.replaceChildren();
+    const [rows] = gx.rows('fer_frame') || [];
+    if (!rows) return;
+    if (!rows.length) { gx.emptyLine(el); return; }
+    bmMake(el, 'h3', 'gx-h3', 'The age frame');
+    bmMake(el, 'p', 'ih-sub', 'Every genetic result below sits on these curves. They are averages from large studies, not predictions for one person; each number is taken from the study\'s own abstract, linked under the chart.');
+    const order = ['chance', 'quantity', 'quality', 'treatment'];
+    const grid = bmMake(el, 'div', 'fe-frame-grid');
+    for (const track of order) {
+      const rs = rows.filter((r) => r.track === track);
+      if (!rs.length) continue;
+      const col = bmMake(grid, 'div', 'fe-track fe-track-' + track);
+      bmMake(col, 'h4', 'fe-track-name', rs[0].track_name);
+      for (const r of rs) {
+        const box = bmMake(col, 'div', 'fe-curve');
+        bmMake(box, 'p', 'fe-curve-name', r.name);
+        feBars(box, feJ(r.points, []), r.unit);
+        const det = bmMake(box, 'details', 'fe-quote');
+        bmMake(det, 'summary', null, 'What the study says');
+        bmMake(det, 'p', null, r.sentence).setAttribute('data-i18n-skip', '');
+        feSource(box, r.study, r.pmid);
+      }
+    }
+  });
+
+  dash.draw('fe-scores', (el) => {
+    el.replaceChildren();
+    const who = gx.who();
+    if (feSex(who) !== 'female') { el.closest('.gx-card').hidden = true; return; }
+    el.closest('.gx-card').hidden = false;
+    const sc = feScores();
+    if (!sc) return;
+    bmMake(el, 'h3', 'gx-h3', 'Scores by track');
+    if (!sc.length) { gx.emptyLine(el); return; }
+    bmMake(el, 'p', 'ih-sub', `Each score places ${who} among 525 people of European ancestry in the 1000 Genomes Project. Beside it: how much of the trait the score explains in its own evaluation, or, where no strong enough score exists, the study whose lead variants make it.`);
+    const grid = bmMake(el, 'div', 'ih-fgrid fe-sgrid');
+    for (const [track, title] of FE_TRACKS) {
+      const these = sc.filter((s) => s.m.track === track);
+      for (const s of these) {
+        const sel = s.sel || {};
+        const explained = sel.kind === 'pgs'
+          ? `The score explains ${Math.round(sel.r2 * 1000) / 10}% of the trait (${(sel.publication || {}).author || ''} ${(sel.publication || {}).year || ''}; ${(sel.variants || 0).toLocaleString('en')} variants).`
+          : `Scored from ${sel.leads} lead variants of ${(sel.publication || {}).author || ''} ${(sel.publication || {}).year || ''}` +
+            (sel.best_catalog_r2 != null ? `; the best catalogued score explained only ${Math.round(sel.best_catalog_r2 * 1000) / 10}%.` : '; no catalogued score exists.');
+        const worse = s.m.higher === 'worse' ? 'higher' : s.m.higher === 'better' ? 'lower' : null;
+        const sco = s.mk.score;
+        bmCard(grid, { pct: sco.percentile, top: sco.top, variants: sco.variants, used: sco.used }, who,
+          { label: title, name: s.m.name, dirs: [s.m.more, s.m.less], worse, source: explained });
+      }
+    }
+  });
+
+  dash.draw('fe-variants', (el) => {
+    el.replaceChildren();
+    const who = gx.who();
+    if (feSex(who) !== 'female') { el.closest('.gx-card').hidden = true; return; }
+    el.closest('.gx-card').hidden = false;
+    const [rows] = gx.rows('fer_variants') || [];
+    if (!rows) return;
+    bmMake(el, 'h3', 'gx-h3', 'Single variants');
+    if (!rows.length) { gx.emptyLine(el); return; }
+    bmMake(el, 'p', 'ih-sub', `The variants with replicated reproductive findings that ${who}'s file reads well, by what they bear on. Each card gives ${who}'s two letters, how they were read, the studies' own sentences, and the effects the GWAS Catalog records for each letter, with ${who}'s copies of it.`);
+    const tracks = [...new Set(rows.map((r) => r.track_name))];
+    for (const tn of tracks) {
+      bmMake(el, 'h4', 'fe-group', tn);
+      const grid = bmMake(el, 'div', 'fe-vgrid');
+      for (const r of rows.filter((x) => x.track_name === tn)) {
+        const card = bmMake(grid, 'div', 'ih-fcard fe-vcard');
+        const head = bmMake(card, 'div', 'ih-fhead');
+        bmMake(head, 'span', 'gx-label fe-rsid', `${r.gene} · ${r.rsid}`).setAttribute('data-i18n-skip', '');
+        bmMake(head, 'h4', 'bm-name', r.name).setAttribute('data-i18n-skip', '');
+        const gt = bmMake(card, 'p', 'fe-gt');
+        if (r.genotype) {
+          gt.append(`${who}: `);
+          bmMake(gt, 'span', 'ih-gt', r.genotype.split('').join('/')).setAttribute('data-i18n-skip', '');
+          bmMake(gt, 'span', 'ih-sub', ` · ${r.read_text}`);
+        } else {
+          bmMake(gt, 'span', 'ih-unread', `Not in ${who}'s file`);
+        }
+        const assoc = feJ(r.gwas, []);
+        if (assoc.length) {
+          const tbl = bmMake(card, 'table', 'gx-table ih-vtable fe-assoc');
+          const hr = bmMake(bmMake(tbl, 'thead'), 'tr');
+          for (const h of ['Trait', 'Letter', 'Effect per copy', `${who}'s copies`]) bmMake(hr, 'th', null, h);
+          const tb = bmMake(tbl, 'tbody');
+          let scale = false;
+          for (const a of assoc) {
+            const tr = bmMake(tb, 'tr');
+            bmMake(tr, 'td', null, a.trait).setAttribute('data-i18n-skip', '');
+            bmMake(tr, 'td', 'ih-mono', a.allele);
+            const num = Number(a.effect.toPrecision(3));
+            const eff = a.kind === 'or' ? `odds ×${num}` : `${num > 0 ? '+' : ''}${num}${a.unit ? ' ' + a.unit : ''}`;
+            if (a.kind !== 'or' && !a.unit) scale = true;
+            const td = bmMake(tr, 'td', 'ih-mono', eff); td.title = `${a.study}, PMID ${a.pmid}`;
+            bmMake(tr, 'td', a.copies == null ? 'ih-unread' : 'ih-mono', a.copies == null ? 'not read' : String(a.copies));
+          }
+          if (scale) bmMake(card, 'p', 'ih-sub', "A number without a unit is on the study's own scale, as the GWAS Catalog records it. Hover a number for its study.");
+        } else {
+          bmMake(card, 'p', 'ih-sub', 'No genome-wide reproductive association in the GWAS Catalog; the studies below describe it.');
+        }
+        const det = bmMake(card, 'details', 'fe-quote');
+        bmMake(det, 'summary', null, `What the studies say (${feJ(r.studies, []).length})`);
+        for (const s of feJ(r.studies, [])) {
+          bmMake(det, 'p', null, s.sentence).setAttribute('data-i18n-skip', '');
+          feSource(det, s.study, s.pmid);
+        }
+      }
+    }
+  });
+
+  dash.draw('fe-outside', (el) => {
+    el.replaceChildren();
+    const [rows] = gx.rows('fer_outside') || [];
+    if (!rows) return;
+    if (!rows.length) { el.closest('.gx-card').hidden = true; return; }
+    bmMake(el, 'h3', 'gx-h3', 'What a DNA file of this kind cannot read');
+    bmMake(el, 'p', 'ih-sub', 'A consumer chip with imputation reads common variants well. Some of what matters for fertility is out of its reach, and the studies say how much that matters.');
+    const list = bmMake(el, 'div', 'fe-outside-list');
+    for (const r of rows) {
+      const item = bmMake(list, 'div', 'fe-outside-item');
+      bmMake(item, 'h4', 'fe-outside-name', r.name);
+      bmMake(item, 'p', null, r.sentence).setAttribute('data-i18n-skip', '');
+      feSource(item, r.study, r.pmid);
+    }
+  });

@@ -63,8 +63,9 @@ without touching the others. Details in [docs/architecture/](docs/architecture/R
 - The DNA file, the imputed calls and every result stay in the app's data folder on the person's computer.
 - Public sources are queried with public identifiers only (a gene symbol, an rsID, a drug name), never with a list that
   depends on the person's genotypes. With the bundled research cache, the analysis needs no network at all.
-- Ask's model is the user's own (their Anthropic API key or Claude login). What it receives is the user's choice: by
-  default, interpreted results for the items a question touches; never the DNA file.
+- Ask's model is the user's own (their Claude login or their own API key). What it receives is the user's choice: by
+  default (Restricted mode) only the question and public research; with external access turned on, also the
+  interpreted results for the items a question touches. Never the DNA file.
 - The app's menu deletes one person or everything personal; the installer asks before removing data on uninstall.
 
 ## Getting started

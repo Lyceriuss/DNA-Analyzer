@@ -2,7 +2,7 @@
 references carry their own versions (knowledge.py, genome/references.json)."""
 import os
 
-VERSION = "0.1.17"
+VERSION = "0.1.18"
 NAME = "DNA-Analyzer"   # until the product name is chosen
 
 

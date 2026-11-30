@@ -1,0 +1,261 @@
+{
+ "about": "Polygenic scores for the fertility module's reproductive traits, read by nutrition.py --config cluster_analysis/fertility/scores.json --prefix fer (profiles.py run --steps fertility). Written by cluster_analysis/fertility/scores.py by a fixed rule (see its docstring) for the traits score_traits.json chooses; don't edit by hand. A marker with pgs_ref is a PGS Catalog score placed by rank among the 1000 Genomes European founders (genome/pgs_reference.py, set 'fertility'); one without is scored from the lead variants of one GWAS Catalog study.",
+ "tests": [
+  {
+   "id": "menopause",
+   "name": "Age at natural menopause",
+   "group": "Fertility",
+   "track": "reserve",
+   "sex": "female",
+   "words": {
+    "more": "later menopause",
+    "less": "earlier menopause",
+    "average": "average age"
+   },
+   "markers": [
+    {
+     "id": "menopause",
+     "name": "Age at natural menopause",
+     "traits": [
+      "EFO_0004704"
+     ],
+     "higher": "better"
+    }
+   ],
+   "selected": {
+    "kind": "gwas",
+    "candidates": 5,
+    "in_catalog": 5,
+    "best_catalog_r2": 0.0032,
+    "study": "GCST90320256",
+    "leads": 52,
+    "publication": {
+     "author": "Ruth KS",
+     "year": "2021",
+     "pmid": "34349265"
+    }
+   }
+  },
+  {
+   "id": "menarche",
+   "name": "Age at first period",
+   "group": "Fertility",
+   "track": "timing",
+   "sex": "female",
+   "words": {
+    "more": "later first period",
+    "less": "earlier first period",
+    "average": "average age"
+   },
+   "markers": [
+    {
+     "id": "pgs002627",
+     "name": "Age at menarche",
+     "traits": [
+      "EFO_0004703"
+     ],
+     "higher": "neutral",
+     "pgs_ref": "PGS002627"
+    }
+   ],
+   "selected": {
+    "kind": "pgs",
+    "candidates": 16,
+    "in_catalog": 16,
+    "r2": 0.1008,
+    "metric": "Incremental R2 (full model when combined with BOLT-LMM vs. covariates alone)",
+    "evaluations": 4,
+    "variants": 831098,
+    "publication": {
+     "author": "Weissbrod O",
+     "year": "2022",
+     "pmid": 35393596
+    }
+   }
+  },
+  {
+   "id": "cycle",
+   "name": "Menstrual cycle length",
+   "group": "Fertility",
+   "track": "cycle",
+   "sex": "female",
+   "words": {
+    "more": "longer cycles",
+    "less": "shorter cycles",
+    "average": "average length"
+   },
+   "markers": [
+    {
+     "id": "pgs002128",
+     "name": "Length of menstrual cycle",
+     "traits": [
+      "OBA_2045215"
+     ],
+     "higher": "neutral",
+     "pgs_ref": "PGS002128"
+    }
+   ],
+   "selected": {
+    "kind": "pgs",
+    "candidates": 4,
+    "in_catalog": 5,
+    "r2": 0.0348,
+    "metric": "Partial Correlation (partial-r)",
+    "evaluations": 8,
+    "variants": 414081,
+    "publication": {
+     "author": "Privé F",
+     "year": "2022",
+     "pmid": 34995502
+    }
+   }
+  },
+  {
+   "id": "endometriosis",
+   "name": "Endometriosis",
+   "group": "Fertility",
+   "track": "conditions",
+   "sex": "female",
+   "words": {
+    "more": "higher risk",
+    "less": "lower risk",
+    "average": "average risk"
+   },
+   "markers": [
+    {
+     "id": "pgs002077",
+     "name": "Endometriosis",
+     "traits": [
+      "MONDO_0005133",
+      "EFO_0001065"
+     ],
+     "higher": "worse",
+     "pgs_ref": "PGS002077"
+    }
+   ],
+   "selected": {
+    "kind": "pgs",
+    "candidates": 2,
+    "in_catalog": 8,
+    "r2": 0.0087,
+    "metric": "Partial Correlation (partial-r)",
+    "evaluations": 8,
+    "variants": 534802,
+    "publication": {
+     "author": "Privé F",
+     "year": "2022",
+     "pmid": 34995502
+    }
+   }
+  },
+  {
+   "id": "fibroids",
+   "name": "Uterine fibroids",
+   "group": "Fertility",
+   "track": "conditions",
+   "sex": "female",
+   "words": {
+    "more": "higher risk",
+    "less": "lower risk",
+    "average": "average risk"
+   },
+   "markers": [
+    {
+     "id": "fibroids",
+     "name": "Uterine fibroids",
+     "traits": [
+      "MONDO_0007886",
+      "EFO_0000731"
+     ],
+     "higher": "worse"
+    }
+   ],
+   "selected": {
+    "kind": "gwas",
+    "candidates": 1,
+    "in_catalog": 7,
+    "best_catalog_r2": 0.0038,
+    "study": "GCST90461958",
+    "leads": 96,
+    "publication": {
+     "author": "Kim J",
+     "year": "2025",
+     "pmid": "40050615"
+    }
+   }
+  },
+  {
+   "id": "pcos",
+   "name": "Polycystic ovary syndrome",
+   "group": "Fertility",
+   "track": "conditions",
+   "sex": "female",
+   "words": {
+    "more": "higher risk",
+    "less": "lower risk",
+    "average": "average risk"
+   },
+   "markers": [
+    {
+     "id": "pcos",
+     "name": "Polycystic ovary syndrome",
+     "traits": [
+      "EFO_0000660",
+      "MONDO_0008487"
+     ],
+     "higher": "worse"
+    }
+   ],
+   "selected": {
+    "kind": "gwas",
+    "candidates": 0,
+    "in_catalog": 0,
+    "best_catalog_r2": null,
+    "study": "GCST007089",
+    "leads": 14,
+    "publication": {
+     "author": "Day F",
+     "year": "2018",
+     "pmid": "30566500"
+    }
+   }
+  },
+  {
+   "id": "testosterone",
+   "name": "Testosterone level in women",
+   "group": "Fertility",
+   "track": "hormones",
+   "sex": "female",
+   "words": {
+    "more": "higher testosterone",
+    "less": "lower testosterone",
+    "average": "average level"
+   },
+   "markers": [
+    {
+     "id": "pgs003507",
+     "name": "Testosterone (female only)",
+     "traits": [
+      "EFO_0004908"
+     ],
+     "higher": "neutral",
+     "pgs_ref": "PGS003507"
+    }
+   ],
+   "selected": {
+    "kind": "pgs",
+    "candidates": 4,
+    "in_catalog": 10,
+    "r2": 0.06,
+    "metric": "partial-R2",
+    "evaluations": 9,
+    "variants": 979739,
+    "publication": {
+     "author": "Ding Y",
+     "year": "2023",
+     "pmid": 37198491
+    }
+   }
+  }
+ ]
+}

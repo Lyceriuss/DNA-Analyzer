@@ -8,6 +8,7 @@ data, to the Gene Cluster Explorer.
 | [imputation.md](imputation.md) | From ~600k measured SNPs to tens of millions of calls: the 1000 Genomes high-coverage panel, the compact pack the app ships, lite mode, and the confidence tiers that say which calls to trust |
 | [sources.md](sources.md) | Every external source: what it gives, how we reach it (API or bulk download), and the keys that join them |
 | [themes.md](themes.md) | Theme graphs (cancer, fertility, muscle), the DNA cross-reference and what each gene colour means |
+| [fertility.md](fertility.md) | The fertility module (in progress): reproductive-trait scores chosen by a fixed rule, the age frame, egg reserve and quality as separate tracks |
 | [evidence.md](evidence.md) | Gene function calls from evidence (GoF / LoF), the library audit and its corrections |
 | [lifecycles.md](lifecycles.md) | A gene's chemical lifecycle: Reactome steps, cofactors, regulators and papers |
 | [medicines.md](medicines.md) | Drug genes, star alleles, ClinPGx annotations, guidelines, drug labels and ClinVar drug response |

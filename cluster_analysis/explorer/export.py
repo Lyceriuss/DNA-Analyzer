@@ -426,13 +426,14 @@ if __name__ == "__main__":
         # (profiles.py run): one dataset each, rows tagged with their person. The public ones are taken once.
         for name in ("med_genes", "med_drugs", "med_guidance", "nut_nutrients", "nut_findings", "lab_tests", "lab_findings",
                      "fit_tests", "fit_findings", "sport_snps", "can_tests", "can_findings", "fd_phases", "fd_impact",
-                     "trait_scores"):
+                     "trait_scores", "fer_tests", "fer_findings", "fer_variants"):
             merged[name] = []
             for p in people:
                 f = os.path.join(prof.PROFILE_DIR, p["id"], name + ".json")
                 if os.path.exists(f):
                     merged[name] += tag(json.load(open(f, encoding="utf-8")), p["id"])
-        for name in ("med_names", "nut_steps", "lab_steps", "fit_steps", "can_steps", "fd_genes", "fd_explain"):
+        for name in ("med_names", "nut_steps", "lab_steps", "fit_steps", "can_steps", "fd_genes", "fd_explain", "fer_steps",
+                     "fer_frame", "fer_outside"):
             f = next((os.path.join(prof.PROFILE_DIR, p["id"], name + ".json") for p in people
                       if os.path.exists(os.path.join(prof.PROFILE_DIR, p["id"], name + ".json"))), None)
             if f:  # public: the same for everyone, so no person (the page would show it to that person only)
@@ -442,6 +443,16 @@ if __name__ == "__main__":
         merged["lab_tests"], merged["lab_findings"] = trim_findings(merged.get("lab_tests", []), merged.get("lab_findings", []))
         merged["fit_tests"], merged["fit_findings"] = trim_findings(merged.get("fit_tests", []), merged.get("fit_findings", []))
         merged["can_tests"], merged["can_findings"] = trim_findings(merged.get("can_tests", []), merged.get("can_findings", []))
+        # The fertility tab (cluster_analysis/fertility): scores, variant cards, the age frame and the file's limits
+        merged["fer_tests"], merged["fer_findings"] = trim_findings(merged.get("fer_tests", []), merged.get("fer_findings", []))
+        for name in ("fer_frame", "fer_outside", "fer_steps"):
+            merged.setdefault(name, [])
+        # Which score each fertility trait uses and why (fertility/scores.json): public, the same for everyone
+        fmeta = os.path.join(CA, "fertility", "scores.json")
+        merged["fer_meta"] = [{"id": t["id"], "name": t["name"], "track": t["track"], "more": t["words"]["more"],
+                               "less": t["words"]["less"], "higher": t["markers"][0]["higher"],
+                               "selected": json.dumps(t["selected"], ensure_ascii=False)}
+                              for t in json.load(open(fmeta, encoding="utf-8"))["tests"]] if os.path.exists(fmeta) else []
         merged["profiles"] = [{"id": p["id"], "sex": p.get("sex"), **({"lite": True} if p.get("lite") else {}),
                                **({"scoring": p["scoring"]} if p.get("scoring") else {}),
                                **({"parents": p["parents"]} if p.get("parents") else {})} for p in people]
@@ -488,6 +499,7 @@ if __name__ == "__main__":
         for name, rows in merged.items():
             # Empty is still an answer for the datasets the page reads (the cancer scores have no Reactome steps)
             if not rows and name not in ("profiles", "nut_steps", "lab_steps", "fit_steps", "can_steps", "fd_phases", "fd_genes", "fd_explain", "fd_impact",
+                                             "fer_tests", "fer_findings", "fer_steps", "fer_variants", "fer_frame", "fer_outside", "fer_meta",
                                              "inh_meta", "inh_predictions", "inh_conditions", "inh_traits", "inh_drugs", "inh_checks"):
                 continue
             with open(os.path.join(out_dir, name + ".json"), "w", encoding="utf-8") as f:

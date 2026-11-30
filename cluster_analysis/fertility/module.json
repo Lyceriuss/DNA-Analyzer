@@ -1,0 +1,67 @@
+{
+ "about": "Choices for the fertility tab (module.py). Only choices: which study gives each age curve and the pattern that finds its numbers in the abstract, which variants get a card and which study sentences describe them (an anchor phrase locates the sentence), and which limits of a DNA file are named. Every number and sentence shown is read from the abstract (Europe PMC) or the GWAS Catalog at build time; a pattern or anchor that no longer matches stops the build. Why each choice: research/fertility (local notes).",
+ "gwas_traits": "menstru|menopaus|menarche|ovar|follic|estradiol|oestradiol|progesterone|endometri|fertil|polycystic|twin|pregnan|mullerian|leiomyom|fibroid|puberty|reproductive|miscarriage|follicle stimulating|luteinizing|testosterone|sex hormone|thrombo|venous",
+ "frame": [
+  {"id": "conceive", "track": "chance", "name": "Chance of a live birth from trying for a year", "pmid": "15205397", "unit": "%", "anchor": "75% of women starting to try to conceive at age 30", "pattern": "(\\d+)% of women starting to try to conceive at age (30) years will have a conception ending in a live birth within 1 year, (\\d+)% at age (35) years and (\\d+)% at age (40) years", "points": [["30", 1], ["35", 3], ["40", 5]]},
+  {"id": "infertile", "track": "chance", "name": "Couples not conceiving within a year", "pmid": "14704244", "unit": "%", "anchor": "The percentage infertility was estimated", "pattern": "estimated at (\\d+)% for women aged (19-26) years, (\\d+)-(\\d+)% for women aged (27-34) years and (\\d+)% for women aged (35-39) years", "points": [["19–26", 1], ["27–34", "3-4"], ["35–39", 6]]},
+  {"id": "pool", "track": "quantity", "name": "Share of the egg pool left", "pmid": "20111701", "unit": "%", "anchor": "by the age of 30 years only", "pattern": "by the age of (30) years only (\\d+)% of their maximum pre-birth NGF population is present and by the age of (40) years only (\\d+)% remains", "points": [["30", 2], ["40", 4]]},
+  {"id": "amh", "track": "quantity", "name": "Median AMH by age (ng/ml)", "pmid": "26763552", "unit": "ng/ml", "anchor": "The median AMH levels were", "pattern": "The median AMH levels were ([\\d.]+), ([\\d.]+), ([\\d.]+), ([\\d.]+), ([\\d.]+), and ([\\d.]+) ng/mL", "points": [["20–24", 1], ["25–29", 2], ["30–32", 3], ["33–36", 4], ["37–39", 5], ["40+", 6]]},
+  {"id": "euploid", "track": "quality", "name": "IVF patients with no chromosomally normal embryo", "pmid": "24355045", "unit": "%", "anchor": "The no euploid embryo rate", "pattern": "lowest \\((\\d+)% to (\\d+)%\\) in women aged (26 to 37), was (\\d+)% at age (42), and was (\\d+)% at age (44)", "points": [["26–37", "1-2"], ["42", 4], ["44", 6]]},
+  {"id": "miscarriage", "track": "quality", "name": "Pregnancies ending in miscarriage", "pmid": "30894356", "unit": "%", "anchor": "The risk of miscarriage was lowest", "pattern": "lowest in women aged (25-29) \\((\\d+)%\\), and rose rapidly after age 30, reaching (\\d+)% in women aged (45) and over", "points": [["25–29", 2], ["45+", 3]]},
+  {"id": "ivf15", "track": "treatment", "name": "IVF live birth with 15 eggs, per fresh cycle", "pmid": "21558332", "unit": "%", "anchor": "the predicted LBR for women with 15 eggs", "pattern": "age groups 18-34, 35-37, 38-39 and 40 years and over was (\\d+), (\\d+), (\\d+) and (\\d+)%", "points": [["18–34", 1], ["35–37", 2], ["38–39", 3], ["40+", 4]]},
+  {"id": "ivf38", "track": "treatment", "name": "Cumulative IVF live birth, own eggs, 38 and over", "pmid": "30272168", "unit": "%", "anchor": "25.9% at 38-39 years", "pattern": "\\(([\\d.]+)% at 38-39 years, ([\\d.]+)% at 40-41 years, ([\\d.]+)% at 42-43 years and ([\\d.]+)% from 44 years", "points": [["38–39", 1], ["40–41", 2], ["42–43", 3], ["44+", 4]]},
+  {"id": "frozen", "track": "treatment", "name": "Live birth from eggs frozen electively", "pmid": "38654466", "unit": "%", "anchor": "women who underwent cryopreservation at age", "pattern": "at age ≥40 achieved a live birth rate per patient of (\\d+)%.*?aged ≤35 years old or younger had a higher live birth rate per patient of (\\d+)%", "points": [["Frozen at 35 or younger", 2], ["Frozen at 40 or older", 1]]}
+ ],
+ "tracks": {
+  "chance": "The chance of conceiving",
+  "quantity": "Egg reserve: how many",
+  "quality": "Egg quality: how many are normal",
+  "treatment": "Treatment by age"
+ },
+ "variants": [
+  {"rsid": "rs10835638", "gene": "FSHB", "name": "FSHB −211G>T", "track": "cycle",
+   "studies": [["26732621", "a genetic variant that lowers FSH levels"], ["30202859", "confirmed the previously observed association with the FSHB locus"]]},
+  {"rsid": "rs11031006", "gene": "FSHB", "name": "FSHB region", "track": "conditions",
+   "studies": [["26284813", "strongly associates with PCOS diagnosis"], ["27132594", "the risk of a mother delivering twins increased"]]},
+  {"rsid": "rs6166", "gene": "FSHR", "name": "FSHR N680S", "track": "treatment",
+   "studies": [["24288354", "combination of FSHR and FSHB genotypes"]]},
+  {"rsid": "rs6165", "gene": "FSHR", "name": "FSHR A307T", "track": "treatment",
+   "studies": [["24288354", "combination of FSHR and FSHB genotypes"]]},
+  {"rsid": "rs1394205", "gene": "FSHR", "name": "FSHR −29G>A", "track": "treatment",
+   "studies": [["30406448", "is associated with poor ovarian response"]]},
+  {"rsid": "rs2293275", "gene": "LHCGR", "name": "LHCGR N312S", "track": "conditions",
+   "studies": [["39658874", "no significant connection was observed"]]},
+  {"rsid": "rs16991615", "gene": "MCM8", "name": "MCM8", "track": "reserve",
+   "studies": [["35274129", "the previously reported MCM8 locus"]]},
+  {"rsid": "rs10417628", "gene": "AMH", "name": "AMH missense", "track": "reserve",
+   "studies": [["35274129", "The strongest signal was a missense variant in the AMH gene"]]},
+  {"rsid": "rs314280", "gene": "LIN28B", "name": "LIN28B", "track": "timing",
+   "studies": [["19448622", "near the LIN28B gene"]]},
+  {"rsid": "rs555607708", "gene": "CHEK2", "name": "CHEK2 c.1100delC", "track": "reserve",
+   "studies": [["27269948", "The estimated OR for invasive breast cancer"], ["35493704", "Rare damaging variants in five genes"]]},
+  {"rsid": "rs2305957", "gene": "PLK4", "name": "PLK4", "track": "quality",
+   "studies": [["25859044", "PLK4"]]},
+  {"rsid": "rs17293443", "gene": "SMAD3", "name": "SMAD3", "track": "twinning",
+   "studies": [["27132594", "the risk of a mother delivering twins increased"]]},
+  {"rsid": "rs6025", "gene": "F5", "name": "Factor V Leiden", "track": "clotting",
+   "studies": [["7968118", "more than 30-fold"], ["39167180", "VTE risk was lowest for FVL heterozygosity"], ["37271152", "LMWH did not result in higher livebirth rates"]]},
+  {"rsid": "rs1799963", "gene": "F2", "name": "Prothrombin G20210A", "track": "clotting",
+   "studies": [["39167180", "VTE risk was lowest for FVL heterozygosity"], ["22283630", "Among the carriers of genetic mutations"]]},
+  {"rsid": "rs1801133", "gene": "MTHFR", "name": "MTHFR C677T", "track": "folate",
+   "studies": [["37334488", "methylenetetrahydrofolate reductase mutation is not recommended"]]},
+  {"rsid": "rs1801131", "gene": "MTHFR", "name": "MTHFR A1298C", "track": "folate",
+   "studies": [["37334488", "methylenetetrahydrofolate reductase mutation is not recommended"]]}
+ ],
+ "variant_tracks": {
+  "reserve": "Egg reserve", "quality": "Egg quality", "timing": "Puberty timing", "cycle": "The cycle",
+  "conditions": "Conditions", "treatment": "Response to treatment", "twinning": "Twinning", "clotting": "Clotting",
+  "folate": "Folate"
+ },
+ "outside": [
+  {"id": "fmr1", "name": "FMR1 repeat length (fragile X premutation)", "pmid": "42001465", "anchor": "only 6.9% reported POI"},
+  {"id": "karyotype", "name": "Chromosomes (Turner syndrome, triple X, translocations)", "pmid": "26243799", "anchor": "Chromosomal abnormalities have long been recognized"},
+  {"id": "poi_genes", "name": "Rare variants in POI and egg genes", "pmid": "37349538", "anchor": "we ruled out even modest penetrance"},
+  {"id": "sma", "name": "Spinal muscular atrophy carrier status (SMN1 copies)", "pmid": "38284446", "anchor": "were found to be SMA carriers"},
+  {"id": "rare_calls", "name": "Rare variants read from a consumer array", "pmid": "29565420", "anchor": "40% of variants in a variety of genes reported in DTC raw data were false positives"}
+ ]
+}

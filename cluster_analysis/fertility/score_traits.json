@@ -1,0 +1,19 @@
+{
+ "about": "Which reproductive traits the fertility module scores (cluster_analysis/fertility/scores.py). Only choices: the trait's ontology IDs (the PGS Catalog's and the GWAS Catalog's), a pattern the score's reported trait must match (to keep, say, cycle length and drop irregular bleeding), the words for each end of the scale. Which score is used is decided by the rule in scores.py, never here. higher: which end the fertility notes count as less favourable (menopause: the early end is the one linked to premature ovarian insufficiency, Ruth 2021), or neutral. Why each trait: research/fertility/genetics (local notes).",
+ "traits": [
+  {"id": "menopause", "name": "Age at natural menopause", "track": "reserve", "ids": ["EFO_0004704"],
+   "reported": "menopause", "more": "later menopause", "less": "earlier menopause", "average": "average age", "higher": "better"},
+  {"id": "menarche", "name": "Age at first period", "track": "timing", "ids": ["EFO_0004703"],
+   "reported": "menarche|periods started", "more": "later first period", "less": "earlier first period", "average": "average age", "higher": "neutral"},
+  {"id": "cycle", "name": "Menstrual cycle length", "track": "cycle", "ids": ["OBA_2045215"],
+   "reported": "^length of menstrual cycle", "more": "longer cycles", "less": "shorter cycles", "average": "average length", "higher": "neutral"},
+  {"id": "endometriosis", "name": "Endometriosis", "track": "conditions", "ids": ["MONDO_0005133", "EFO_0001065"],
+   "reported": "endometriosis", "more": "higher risk", "less": "lower risk", "average": "average risk", "higher": "worse"},
+  {"id": "fibroids", "name": "Uterine fibroids", "track": "conditions", "ids": ["MONDO_0007886", "EFO_0000731"],
+   "reported": "fibroid|leiomyoma", "more": "higher risk", "less": "lower risk", "average": "average risk", "higher": "worse"},
+  {"id": "pcos", "name": "Polycystic ovary syndrome", "track": "conditions", "ids": ["EFO_0000660", "MONDO_0008487"],
+   "reported": "polycystic", "more": "higher risk", "less": "lower risk", "average": "average risk", "higher": "worse"},
+  {"id": "testosterone", "name": "Testosterone level in women", "track": "hormones", "ids": ["EFO_0004908"],
+   "reported": "female", "more": "higher testosterone", "less": "lower testosterone", "average": "average level", "higher": "neutral"}
+ ]
+}
