@@ -33,6 +33,19 @@
      "author": "Ruth KS",
      "year": "2021",
      "pmid": "34349265"
+    },
+    "impact": {
+     "pct": 8.28,
+     "study": "GCST90320256",
+     "leads": 52,
+     "with_p": 52,
+     "n": 201323,
+     "case_control": false,
+     "author": "Ruth KS",
+     "year": "2021",
+     "pmid": "34349265",
+     "flag": null,
+     "rank_pct": 90.9
     }
    }
   },
@@ -70,6 +83,19 @@
      "author": "Weissbrod O",
      "year": "2022",
      "pmid": 35393596
+    },
+    "impact": {
+     "pct": 3.46,
+     "study": "GCST002541",
+     "leads": 109,
+     "with_p": 109,
+     "n": 182413,
+     "case_control": false,
+     "author": "Perry JR",
+     "year": "2014",
+     "pmid": "25231870",
+     "flag": null,
+     "rank_pct": 51.4
     }
    }
   },
@@ -107,6 +133,19 @@
      "author": "Privé F",
      "year": "2022",
      "pmid": 34995502
+    },
+    "impact": {
+     "pct": 0.69,
+     "study": "GCST006958",
+     "leads": 5,
+     "with_p": 5,
+     "n": 44871,
+     "case_control": false,
+     "author": "Laisk T",
+     "year": "2018",
+     "pmid": "30202859",
+     "flag": null,
+     "rank_pct": 13.6
     }
    }
   },
@@ -145,6 +184,19 @@
      "author": "Privé F",
      "year": "2022",
      "pmid": 34995502
+    },
+    "impact": {
+     "pct": 0.32,
+     "study": "GCST90841385",
+     "leads": 62,
+     "with_p": 62,
+     "n": 1192941,
+     "case_control": true,
+     "author": "Koller D",
+     "year": "2026",
+     "pmid": "42056605",
+     "flag": null,
+     "rank_pct": 8.9
     }
    }
   },
@@ -181,6 +233,19 @@
      "author": "Kim J",
      "year": "2025",
      "pmid": "40050615"
+    },
+    "impact": {
+     "pct": 1.61,
+     "study": "GCST90461958",
+     "leads": 96,
+     "with_p": 96,
+     "n": 434152,
+     "case_control": true,
+     "author": "Kim J",
+     "year": "2025",
+     "pmid": "40050615",
+     "flag": null,
+     "rank_pct": 27.8
     }
    }
   },
@@ -217,6 +282,19 @@
      "author": "Day F",
      "year": "2018",
      "pmid": "30566500"
+    },
+    "impact": {
+     "pct": 0.5,
+     "study": "GCST007089",
+     "leads": 14,
+     "with_p": 14,
+     "n": 113238,
+     "case_control": true,
+     "author": "Day F",
+     "year": "2018",
+     "pmid": "30566500",
+     "flag": null,
+     "rank_pct": 11.3
     }
    }
   },
@@ -254,6 +332,19 @@
      "author": "Ding Y",
      "year": "2023",
      "pmid": 37198491
+    },
+    "impact": {
+     "pct": 10.49,
+     "study": "GCST90483487",
+     "leads": 266,
+     "with_p": 266,
+     "n": 235096,
+     "case_control": false,
+     "author": "Venkatesh SS",
+     "year": "2025",
+     "pmid": "40229599",
+     "flag": null,
+     "rank_pct": 95.1
     }
    }
   }

@@ -1,0 +1,399 @@
+{
+ "about": "Choices for the egg reserve and menopause estimate (menopause.py). Only choices: which study gives each part, and the table, row and sentence each number is read from at build time (Europe PMC full text, or the authors' open copy for a paper with none). A pattern that no longer matches stops the build. Why each study: research/fertility/model (local notes).",
+ "pool": {
+  "pmid": "20111701",
+  "pmcid": "PMC2811725",
+  "params": "until age at menopause is described by an ADC model with parameters\\W*=\\s*([\\d.]+).*?=\\s*([\\d.]+).*?=\\s*([\\d.]+).*?=\\s*([\\d.]+).*?=\\s*([\\d.]+)",
+  "threshold": "defined as a population of less than (one thousand)",
+  "threshold_value": 1000,
+  "predicted": "the model predicts age of menopause as ([\\d.]+)",
+  "checks": {
+   "pattern": "by the age of (30) years only (\\d+)% of their maximum pre-birth NGF population is present and by the age of (40) years only (\\d+)% remains",
+   "points": [
+    [
+     1,
+     2
+    ],
+    [
+     3,
+     4
+    ]
+   ]
+  },
+  "hypothesis": "a variation by, for example, one standard deviation in the initial peak population results in a one standard deviation from the average age at menopause"
+ },
+ "population": {
+  "pmid": "28119483",
+  "pmcid": "PMC5850221",
+  "table": "Table III",
+  "header": "\\(n\\s*=\\s*([\\d ,]+)\\)",
+  "bands": [
+   40,
+   45,
+   50,
+   52,
+   54
+  ],
+  "mean": "Mean age at FMP \\(Table III\\) was ([\\d.]+) years",
+  "premature": "premature menopause had a mean age at FMP of ([\\d.]+) years \\(SD: ([\\d.]+)\\)",
+  "whole_years": "Age at FMP was confirmed by at least 12 months of cessation of menses"
+ },
+ "factors": [
+  {
+   "id": "smoking",
+   "name": "Smoking",
+   "pmid": "30481189",
+   "pmcid": "PMC6258514",
+   "table": "Table 3",
+   "bands": [
+    40,
+    45,
+    50,
+    52
+   ],
+   "reference_band": 3,
+   "cells": [
+    -4,
+    -3,
+    -2,
+    -1
+   ],
+   "insert_reference": 3,
+   "shares_pattern": "with ([\\d.]+)% of participants being never smokers, ([\\d.]+)% former, and ([\\d.]+)% current smokers",
+   "shares_of": [
+    "never",
+    "former",
+    "current"
+   ],
+   "categories": {
+    "never": {
+     "label": "Never smoked",
+     "reference": true
+    },
+    "former": {
+     "label": "Former smoker",
+     "row": "^Former smoker \\|"
+    },
+    "current": {
+     "label": "Smokes now",
+     "row": "^Current smoker \\|"
+    },
+    "former_1": {
+     "label": "Former smoker, 1–9 a day",
+     "row": "^Former smokers \\+ 1–9 cigs/day \\|",
+     "of": "former"
+    },
+    "former_10": {
+     "label": "Former smoker, 10–19 a day",
+     "row": "^Former smokers \\+ 10–19 cigs/day \\|",
+     "of": "former"
+    },
+    "former_20": {
+     "label": "Former smoker, 20 or more a day",
+     "row": "^Former smokers \\+ 20 or more cigs/day \\|",
+     "of": "former"
+    },
+    "current_1": {
+     "label": "Smokes now, 1–9 a day",
+     "row": "^Current smokers \\+ 1–9 cigs/day \\|",
+     "of": "current"
+    },
+    "current_10": {
+     "label": "Smokes now, 10–19 a day",
+     "row": "^Current smokers \\+ 10–19 cigs/day \\|",
+     "of": "current"
+    },
+    "current_20": {
+     "label": "Smokes now, 20 or more a day",
+     "row": "^Current smokers \\+ 20 or more cigs/day \\|",
+     "of": "current"
+    },
+    "quit_1": {
+     "label": "Quit 1–5 years before menopause",
+     "row": "^1–5 \\|",
+     "after": "^Years since quitting",
+     "of": "former"
+    },
+    "quit_6": {
+     "label": "Quit 6–10 years before menopause",
+     "row": "^6–10 \\|",
+     "after": "^Years since quitting",
+     "of": "former"
+    },
+    "quit_11": {
+     "label": "Quit 11–15 years before menopause",
+     "row": "^11–15 \\|",
+     "after": "^Years since quitting",
+     "of": "former"
+    }
+   },
+   "sentence": "current smokers had around twice the risk of experiencing premature",
+   "recovery_sentence": "Smokers who had quit smoking for more than 10 years had similar risk as never smokers"
+  },
+  {
+   "id": "bmi",
+   "name": "BMI",
+   "pmid": "29460096",
+   "pdf": "https://eprints.whiterose.ac.uk/127543/1/BMI%20and%20age%20at%20menopause%20%28Clean%20Copy%29-Feb06-2018%20-Complete%20version.pdf",
+   "bands": [
+    45,
+    50,
+    52,
+    54,
+    56
+   ],
+   "reference_band": 2,
+   "shares_pattern": "with ([\\d.]+)%, ([\\d.]+)%, and ([\\d.]+)%\\s+(?:\\d+\\s+)*of the women underweight, overweight, and obese",
+   "shares_of": [
+    "under",
+    "over",
+    "obese"
+   ],
+   "rest": "normal",
+   "categories": {
+    "normal": {
+     "label": "18.5 to 24.9",
+     "reference": true,
+     "range": [
+      18.5,
+      25
+     ]
+    },
+    "under": {
+     "label": "under 18.5",
+     "block": "Underweight, <18.5",
+     "range": [
+      0,
+      18.5
+     ]
+    },
+    "over": {
+     "label": "25 to 29.9",
+     "block": "Overweight, 25.0-29.9",
+     "range": [
+      25,
+      30
+     ]
+    },
+    "obese": {
+     "label": "30 or more",
+     "block": "Obese, ≥30.0",
+     "range": [
+      30,
+      100
+     ]
+    }
+   },
+   "rows": [
+    "<45",
+    "45-49",
+    "50-51",
+    "52-53",
+    "54-55",
+    "≥56"
+   ],
+   "sentence": "underweight women were at a higher risk of early menopause"
+  },
+  {
+   "id": "menarche",
+   "name": "Age at first period",
+   "pmid": "28119483",
+   "pmcid": "PMC5850221",
+   "table": "Table IV",
+   "bands": [
+    40,
+    45,
+    50,
+    52,
+    54
+   ],
+   "reference_band": 3,
+   "cells": [
+    -5,
+    -4,
+    -3,
+    -2,
+    -1
+   ],
+   "insert_reference": 3,
+   "shares_pattern": "with ([\\d.]+)% of the women having early menarche \\(age 11 or less\\)",
+   "shares_of": [
+    "early"
+   ],
+   "rest": "13",
+   "categories": {
+    "early": {
+     "label": "11 or younger",
+     "row": "^Age at menarche \\| ≤11 \\|"
+    },
+    "12": {
+     "label": "12",
+     "row": "^12 \\|",
+     "after": "^Age at menarche"
+    },
+    "13": {
+     "label": "13",
+     "reference": true
+    },
+    "14": {
+     "label": "14",
+     "row": "^14 \\|",
+     "after": "^Age at menarche"
+    },
+    "15": {
+     "label": "15 or older",
+     "row": "^≥15 \\|",
+     "after": "^Age at menarche"
+    }
+   },
+   "sentence": "Women with early menarche"
+  },
+  {
+   "id": "parity",
+   "name": "Children",
+   "pmid": "28119483",
+   "pmcid": "PMC5850221",
+   "table": "Table IV",
+   "bands": [
+    40,
+    45,
+    50,
+    52,
+    54
+   ],
+   "reference_band": 3,
+   "cells": [
+    -5,
+    -4,
+    -3,
+    -2,
+    -1
+   ],
+   "insert_reference": 3,
+   "shares_pattern": "while ([\\d.]+)% had one child and ([\\d.]+)% remained nulliparous",
+   "shares_of": [
+    "1",
+    "0"
+   ],
+   "rest": "2",
+   "categories": {
+    "0": {
+     "label": "None",
+     "row": "^Parity \\| 0 \\|"
+    },
+    "1": {
+     "label": "One",
+     "row": "^1 \\|",
+     "after": "^Parity"
+    },
+    "2": {
+     "label": "Two or more",
+     "reference": true
+    }
+   },
+   "sentence": "Nulliparity was associated with increased risk of premature menopause"
+  }
+ ],
+ "fertility_end": {
+  "pmid": "12099629",
+  "anchor": "occurs on average 10 years earlier"
+ },
+ "menarche_genetics": {
+  "early_share_from": "menarche",
+  "category": "early"
+ },
+ "conception": {
+  "model": {
+   "pmid": "26185187",
+   "pmcid": "PMC4542717",
+   "fecundability": "average natural per cycle conception rate \\(fecundability\\) of (\\d+)% between age (20) and (30) years",
+   "loss": "fetal loss rate of the model is (\\d+)% at age (20) years, (\\d+)% at age (25) years, (\\d+)% at age (30) years, (\\d+)% at age (35) years, (\\d+)% at age (40) years and almost (\\d+)% at age (45) years",
+   "loss_points": [
+    [
+     1,
+     2
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     9,
+     10
+    ],
+    [
+     11,
+     12
+    ]
+   ],
+   "sterility": "age-dependent chance of sterility of the model is (\\d+)% at age (25) years, increasing to (\\d+)% at age (30) years, (\\d+)% at age (35) years, (\\d+)% at age (40) years and (\\d+)% at age (45) years",
+   "sterility_points": [
+    [
+     1,
+     2
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     5,
+     6
+    ],
+    [
+     7,
+     8
+    ],
+    [
+     9,
+     10
+    ]
+   ],
+   "anchor": "The model accounts for three age-dependent variables"
+  },
+  "decline": {
+   "pmid": "26953733",
+   "ratios": "(\\d+)-(\\d+) years of age \\((?:fecundability ratio \\[FR\\] |FR )([\\d.]+)",
+   "reference": "Compared to women aged (30)-(31) years",
+   "same": "Fecundability did not differ between women aged 30-31 years and (32)-(33) years",
+   "anchor": "Compared to women aged 30-31 years, fecundability was reduced"
+  },
+  "targets": {
+   "pmid": "15205397",
+   "one_year": "(\\d+)% of women starting to try to conceive at age (30) years will have a conception ending in a live birth within 1 year, (\\d+)% at age (35) years and (\\d+)% at age (40) years",
+   "one_year_points": [
+    [
+     1,
+     2
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     5,
+     6
+    ]
+   ],
+   "four_years": "Within 4 years the success rates will be respectively (\\d+), (\\d+) and (\\d+)%",
+   "anchor": "75% of women starting to try to conceive at age 30"
+  },
+  "smoking": {
+   "pmid": "30576495",
+   "current": "current regular smoking \\(FR = ([\\d.]+)",
+   "occasional": "current occasional smoking \\(FR = ([\\d.]+)",
+   "former": "former smoking \\(FR = ([\\d.]+)",
+   "heavy": "smoked ≥(\\d+) cigarettes/day for ≥(\\d+) years \\(FR = ([\\d.]+)",
+   "anchor": "Female current regular smoking",
+   "more": "Results were stronger among women who smoked"
+  }
+ }
+}

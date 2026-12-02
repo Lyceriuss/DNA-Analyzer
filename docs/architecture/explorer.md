@@ -15,9 +15,9 @@ flowchart LR
         M["Medicines<br/>md.*"]
         N["Nutrition<br/>nt.*"]
         I["Inheritance<br/>ih.*"]
-        F["Fertility<br/>fe.*"]
+        F["Fertility<br/>fe.*, fm.*"]
     end
-    FE["fer_tests, fer_meta, fer_variants (per person),<br/>fer_frame, fer_outside"] --> F
+    FE["fer_tests, fer_meta, fer_variants, fer_meno_person (per person),<br/>fer_frame, fer_outside, fer_meno"] --> F
     IH["inh_meta, inh_conditions,<br/>inh_traits, inh_drugs (per pair)"] --> I
     HM["hp_modules, hp_links,<br/>hp_bridges, hp_tilts, kpis"] --> P
     BS["biomarker_snps, bio_reach,<br/>module_biomarker"] --> B

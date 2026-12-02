@@ -6,6 +6,8 @@ module.json chooses; this reads the facts at build time:
   fer_frame.json    public: the age curves (chance, egg reserve, egg quality, treatment), each number found in its
                     study's abstract (Europe PMC) by the configured pattern, with the sentence it came from
   fer_outside.json  public: what a consumer DNA file cannot read, each with its study's sentence
+  fer_meno.json     public: the parts of the egg reserve and menopause estimate (menopause.py)
+  fer_meno_person   personal: the person's menopause and menarche scores for it
   fer_variants.json personal: per chosen variant, the person's genotype and how it was read, the study sentences
                     (located by an anchor phrase), and the GWAS Catalog's reproductive associations for that variant
                     with the person's copies of each associated allele
@@ -213,6 +215,10 @@ def main():
     write(a.out_dir, "fer_frame", frame(cfg))
     write(a.out_dir, "fer_outside", outside(cfg))
     write(a.out_dir, "fer_variants", variants(cfg, a.dna))
+    # the egg reserve and menopause estimate's parts (menopause.py; needs fer_tests and fer_findings, written before)
+    from cluster_analysis.fertility import menopause
+    write(a.out_dir, "fer_meno", menopause.build())
+    write(a.out_dir, "fer_meno_person", menopause.person(a.out_dir))
 
 
 if __name__ == "__main__":

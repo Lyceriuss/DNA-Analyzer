@@ -63,6 +63,26 @@ same variants for the person and the 525 founders ([nutrition.md](nutrition.md),
 
 Female infertility and AMH have neither a Catalog score nor a GWAS study with signed leads, and are left out.
 
+### Impact
+
+Each trait also carries its GWAS impact (`selected.impact` in `scores.json`), worked out as for every other trait
+([gwas_impact.py](../../cluster_analysis/inheritance/gwas_impact.py)): the sum of chi²/N over the lead variants of the
+study `nutrition.anchor_study` picks for the trait, with its rank among all scored traits. It is taken from that
+study also when the trait is scored from a PGS Catalog score: it says how much the trait's strongest variants
+explain, and the card reports the score's own share beside it (the two come from different studies and measures).
+`python -m cluster_analysis.fertility.scores --impact` refreshes it alone. For a condition the share is on the scale
+of the study's own mix of cases and controls.
+
+| Trait | Impact (2026-12-01) | Study |
+|---|---|---|
+| Testosterone in women | 10.5%, high | Venkatesh 2025, 266 leads |
+| Age at natural menopause | 8.3%, high | Ruth 2021, 52 leads |
+| Age at first period | 3.5%, modest | Perry 2014, 109 leads |
+| Uterine fibroids | 1.6%, little | Kim 2025, 96 leads |
+| Menstrual cycle length | 0.7%, little | Laisk 2018, 5 leads |
+| Polycystic ovary syndrome | 0.5%, little | Day 2018, 14 leads |
+| Endometriosis | 0.3%, little | Koller 2026, 62 leads |
+
 ## The tab's data (`module.py`)
 
 ```mermaid
@@ -97,14 +117,107 @@ that no longer matches stops the build, so no number is shown without its source
 
 The export adds `fer_meta` (the traits' names, words and tracks from `scores.json`) for the score cards.
 
+## Egg reserve and menopause (`menopause.py`, `explorer/fm.*`)
+
+The estimate at the top of the tab: when the person's egg pool runs out, from DNA and four boxes, on the curves the
+studies give. `menopause.json` only chooses the studies and where each number sits (a table row in the open full text,
+a sentence); `menopause.py` reads them at build time and stops the build when one no longer matches. It runs in the
+`fertility` step after the scores, and writes `fer_meno` (public: the parts, each with its study's sentence) and
+`fer_meno_person` (the person's menopause and menarche scores). The tab (`fm.js`) computes the estimate in the page,
+so it follows the boxes as they change; the answers stay in the viewer's browser.
+
+```mermaid
+flowchart LR
+    POP["Population: ages at natural menopause<br/>Mishra 2017, 51,450 women, six bands"] --> G["+ menopause score<br/>Gaussian copula, r² of the read leads"]
+    G --> M["+ first period<br/>answered, or the chance of 11 or younger from the menarche score"]
+    M --> F["+ smoking, BMI, children<br/>relative risk ratios per age band"]
+    F --> D["The person's distribution of<br/>age at natural menopause"]
+    D --> E["Egg pool by age<br/>Wallace & Kelsey 2010, 1,000 left at menopause"]
+    D --> K["Chance of a baby within 1 and 4 years<br/>Habbema 2015 model, Steiner 2016, fitted to Leridon 2004;<br/>sterility ages moved by te Velde 2002;<br/>smoking's monthly ratio, Wesselink 2019"]
+    D --> C["Share with menopause by each age"]
+```
+
+1. **Population.** Mishra 2017 (InterLACE): the share of women in each band (<40, 40–44, 45–49, 50–51, 52–53, 54+).
+   Ages were reported in whole years, so a reported 45–49 is the true ages 45 to 50 and half a year is added to the
+   means. A smooth curve through the study's own totals: the share with menopause by each band edge is the study's
+   exactly; below 40 two more points from the premature group (its mean 36.5 and SD 2.5: the mean and two SDs
+   below), above 54 two from an exponential tail whose mean gives the study's overall mean (49.9); between them a
+   monotone cubic on the log-odds, so there are no steps at the band edges.
+2. **Menopause score.** A Gaussian copula: each age has a liability L = Φ⁻¹(F(age)); given the score's z,
+   L ~ N(r·z, 1 − r²). r² is the share of differences the person's read lead variants explain (the sum of χ²/N over
+   them, as for the impact score), not all 52: a test profile reads 33 (6.3%). Check: the same variants' effects in
+   years, added up against the average European (Σ β·(copies − 2·frequency)), give about the shift the copula gives
+   the median (−0.76 against −0.6 to −0.7 years on the test profile).
+3. **Answers.** Each study's relative risk ratios for its own age bands (each band against 50–51), divided by the mix
+   of answers among its women, then multiplied by the answer given: an unanswered box leaves the population unchanged.
+   Smoking (Zhu 2018, 207,231 women): status and cigarettes a day; duration is not offered, because for current
+   smokers the study counts the years up to menopause, so a later menopause means more years by definition. BMI
+   (Zhu 2018, 24,196 women, read from the authors' open copy). Age at first period and children (Mishra 2017;
+   children as counted over life). The ratios come from models adjusted for the other factors and are combined as if
+   independent.
+4. **First period from DNA**, when not answered: P(11 or younger) = Φ((Φ⁻¹(14.1%) − r·z)/√(1 − r²)), r² the menarche
+   score's R² in its own evaluation (10.1%); the two answers' ratios mixed by that chance.
+5. **Egg pool.** Wallace & Kelsey 2010: log10(eggs) = a/4 · [1 + erf((age − b + c/2)/(d√2))] ·
+   [1 − erf((age − b − c/2)/(e√2))], a 5.56, b 25.6, c 52.7, d 0.074, e 24.5 (the paper's equation image prints
+   "+ b"; only "age − b" reproduces its checks: about 300,000 at the peak, 11.5% left at 30 against its 12%, 2.2% at
+   40 against 3%, 1,000 at 49.5 against 49.6). Under the paper's hypothesis (one SD in the peak population is one SD in
+   age at menopause) a woman's curve has the height a = 3 / shape(age at menopause), drawn for the median and the 10th
+   and 90th percentiles.
+
+The numbers (median, 10th and 90th percentiles, before 45, before 40) come from the estimate itself; the lines are
+drawn smoothed (a Gaussian of 0.9 years) so the bands' edges don't show as steps. Checked against an independent
+Python calculation for the test profile with all four boxes answered: the same to the decimal at every step.
+
+6. **The chance of a baby.** The monthly model Habbema 2015 uses (Leridon's), read from its full text: a couple's
+   monthly chance of conceiving, 23% on average before 30, falling with age by Steiner & Jukic 2016's fecundability
+   ratios (34–35 0.86, 36–37 0.81, 38–39 0.70, 40–41 0.47, 42–44 0.39 against 30–31); a conception ends in a live birth
+   unless lost (12% at 20 to about 35% at 45); none once permanently sterile (1% at 25 to 55% at 45, on the log-odds
+   between). Couples differ: their monthly chances follow a Beta distribution with that mean, whose concentration is
+   the one number fitted at build time to Leridon 2004's chances of a live birth within one and four years from 30, 35
+   and 40 (75, 66, 44 and 91, 84, 64%). The fit (kappa about 4.4) matches all six within 2 points; worse than 3 stops
+   the build. P(live birth within n months from age a) = mean over couples of Σₖ (1 − sterile(a + k/12)) ·
+   ∏ⱼ₍<ₖ₎ (1 − hⱼ) · hₖ, with hₖ = p · decline(age) · (1 − loss(age)). A woman's own sterility ages follow her
+   menopause estimate: te Velde 2002 found the end of fertility as variable as menopause and about ten years earlier,
+   read as keeping the same rank, so her share sterile at age t is her chance of menopause by the age at which the
+   same share of the menopause study's women had reached it. `menopause.py chance()` and `fm.js` compute the same
+   model (a 2,000-point grid over couples).
+7. **Smoking** uses one row of Zhu 2018's table, never two (each measure was its own model against never smokers):
+   smoking now by cigarettes a day; used to smoke by the years between quitting and the estimated menopause (1–5,
+   6–10, 11–15; more than 15 as never smoking, as the study found for more than 10), or by cigarettes a day without
+   an age at quitting.
+8. **Smoking and conceiving.** Smoking also lowers the monthly chance itself, apart from bringing the end of fertility
+   earlier: Wesselink 2019 (PRESTO, 5,473 women trying for a child) gives fecundability ratios against never smokers,
+   read from its abstract: current regular smokers 0.90, former 0.89, 10 or more a day for 10 years or more 0.77
+   (occasional 0.88, read but not offered). A proportional probabilities ratio, so it multiplies every couple's
+   monthly chance, in every month of trying. The 0.77 row is used when "Cigarettes a day" and "Years smoked" both
+   reach it; "Years smoked" is used only here (in Zhu 2018 duration is counted up to menopause, so it can't be used
+   for the menopause estimate). The ratios are against never smokers while the model's women include smokers, so the
+   change is slightly overstated; smoking's effect on pregnancy loss is not included. The full tables (by intensity
+   and duration separately) are behind a bot check at PubMed Central and not open at Europe PMC, so only the abstract's
+   rows are used.
+
+The card reads top to bottom: the estimate (age at menopause, the likely range, the comparison, the chance before 45
+and 40); when menopause is likely to come (the curve of ages, 38 to 62, both medians labelled, 8 in 10 of the
+estimate shaded); "Why": what each step moved the median, in years, and the chance of menopause before 45 and
+before 40 (where smoking, an early first period and the genes act most: smoking 20 a day moves the median about 1.4
+years but nearly doubles the chance before 40), and the genes behind the menopause score with
+the person's copies and what each adds against the average European (β · (copies − 2·frequency), from
+`fer_meno_person`); the egg reserve (20 to 55); and the chance of a baby within one and within four years by the age
+trying starts (30 to 45, 35 to 45 marked, with a table), with what moved it at 38: the menopause estimate, then
+smoking's monthly ratio. Each chart has a line that follows the pointer, can be dragged
+and moves with the arrow keys, with its value at the line; the difference from women in the studies is shaded.
+
+Next: the Swedish strings, the archetypes, and carrier status.
+
 ## The tab (`explorer/fe.*`)
 
 The Fertility tab, after Biomarkers, is drawn from scratch by `fe.js` and reuses the Biomarkers score card (`bmCard`).
 A male profile gets a line saying the tab is for female profiles.
 
 1. The hero: what the tab shows for this person.
-2. The age frame: one bar chart per curve, a column per track, each with the study's sentence and link.
-3. Scores by track: the seven scores as "Top N% · direction" on the shared scale, with what each score explains or,
-   for lead-variant scores, the study it comes from.
-4. Single variants by what they bear on: genotype, how it was read, the association table, the study sentences.
-5. What a DNA file of this kind cannot read.
+2. Egg reserve and menopause (above).
+3. The age frame: one bar chart per curve, a column per track, each with the study's sentence and link.
+4. Scores by track: the seven scores as "Top N% · direction" on the shared scale, with what each score explains or,
+   for lead-variant scores, the study it comes from, and the GWAS impact (chip, and "How much this score says").
+5. Single variants by what they bear on: genotype, how it was read, the association table, the study sentences.
+6. What a DNA file of this kind cannot read.

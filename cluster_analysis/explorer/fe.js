@@ -103,6 +103,40 @@
     }
   });
 
+  // The GWAS impact, worked out the same way as every other trait's (scores.py impact(), inheritance/gwas_impact.py):
+  // a chip beside the result, and "How much this score says" first under "See the genes"
+  const feImpact = (card, sel) => {
+    const gi = sel.impact && sel.impact.pct;
+    if (gi == null || typeof ihImpactLevel !== 'function') return;
+    const imp = sel.impact, pub = sel.publication || {};
+    ihImpactChip(card.querySelector('.ih-fbigrow'), gi);
+    const open = card.querySelector('.ih-fopen');
+    const box = document.createElement('div');
+    box.className = 'ih-impact';
+    open.querySelector('summary').after(box);
+    bmMake(box, 'h5', null, 'How much this score says');
+    const head = bmMake(box, 'div', 'ih-impact-head');
+    const [level, cls] = ihImpactLevel(gi);
+    bmMake(head, 'span', 'ih-impact-level ih-impact-' + cls, level);
+    bmMake(head, 'span', 'ih-impact-big', `${gi < 0.1 ? '<0.1' : Math.round(gi * 10) / 10}%`);
+    bmMake(head, 'span', null, `GWAS impact: the share of the differences between people that the ${imp.leads} strongest variants of ${imp.author} ${imp.year} explain. Worked out from each variant's strength in the study and the study's size, the same way for every trait. High impact is 8% and over, modest 3 to 8%, little under 3%.`);
+    const sum = ((window.GX_SOURCES || {}).impact || {}).all;
+    if (sum) {
+      const cmp = bmMake(box, 'p', 'ih-impact-rep');
+      if (imp.rank_pct != null) bmMake(cmp, 'b', null, `Higher than ${Math.min(99, Math.round(imp.rank_pct))}% of the ${Number(sum.traits).toLocaleString('en')} traits scored. `);
+      cmp.append(`A typical trait's strongest variants explain ${sum.median}% (the median); half of all traits fall between ${sum.p25}% and ${sum.p75}%.`);
+    }
+    if (sel.kind === 'pgs') {
+      const p = bmMake(box, 'p', 'ih-impact-rep');
+      bmMake(p, 'b', null, 'The score used here: ');
+      p.append(`${(sel.variants || 0).toLocaleString('en')} variants, which explained ${Math.round(sel.r2 * 1000) / 10}% of the trait in its own evaluation (${pub.author} ${pub.year}). The two figures come from different studies and measures, so they don't add up.`);
+    }
+    bmMake(box, 'p', 'ih-sub', (imp.case_control ? 'For a condition, the share is on the scale of the study’s own mix of cases and controls. ' : '') +
+      (gi < 3 ? 'At this strength the scale says little about one person: many people at the low end are above average on the trait, and the other way round.'
+        : gi < 8 ? 'At this strength the scale shifts the odds for one person, but people at the same place on it still differ a lot.'
+          : 'At this strength the scale says a fair amount about one person, though people at the same place still differ.'));
+  };
+
   dash.draw('fe-scores', (el) => {
     el.replaceChildren();
     const who = gx.who();
@@ -124,8 +158,9 @@
             (sel.best_catalog_r2 != null ? `; the best catalogued score explained only ${Math.round(sel.best_catalog_r2 * 1000) / 10}%.` : '; no catalogued score exists.');
         const worse = s.m.higher === 'worse' ? 'higher' : s.m.higher === 'better' ? 'lower' : null;
         const sco = s.mk.score;
-        bmCard(grid, { pct: sco.percentile, top: sco.top, variants: sco.variants, used: sco.used }, who,
+        const card = bmCard(grid, { pct: sco.percentile, top: sco.top, variants: sco.variants, used: sco.used }, who,
           { label: title, name: s.m.name, dirs: [s.m.more, s.m.less], worse, source: explained });
+        feImpact(card, sel);
       }
     }
   });

@@ -1,6 +1,7 @@
 """Polygenic scores for the fertility module's reproductive traits, chosen by a fixed rule.
 
     python -m cluster_analysis.fertility.scores                      # select -> cluster_analysis/fertility/scores.json
+    python -m cluster_analysis.fertility.scores --impact             # only the GWAS impact, into the scores.json written
     python -m genome.pgs_reference fetch <ids>                       # the scoring files (ids printed by select)
     python -m genome.pgs_reference build --set fertility <ids>       # once: the European reference for them (D:)
     python -m cluster_analysis.profiles run --steps fertility        # score each female profile -> fer_* files
@@ -134,7 +135,50 @@ def lead_study(trait):
     return study, leads
 
 
+def impact(trait):
+    """The trait's GWAS impact, the same way as every trait model's (inheritance/gwas_impact.py): the share of the
+    differences between people the lead variants of its GWAS study explain, the sum of chi2/N over them, with the
+    trait's place among all scored traits. Taken from the study nutrition.py would score the trait from (anchor_study),
+    also for a trait scored from a PGS Catalog score: it says how much the trait's strongest variants explain, and the
+    score's own share is reported beside it."""
+    sys.path.insert(0, ROOT)
+    import bisect
+    from cluster_analysis.inheritance import gwas_impact
+    study, leads = lead_study(trait)
+    if not leads:
+        return None
+    ml = gwas_impact.mlogs({study})
+    chis = [gwas_impact.chi2_of(ml[(study, l["rsid"])]) for l in leads if (study, l["rsid"]) in ml]
+    n = gwas_impact.sample_size(leads[0].get("sample"))
+    if not chis or not n:
+        return None
+    r2 = sum(chis) / n
+    out = {"pct": round(100 * min(r2, 1.0), 2), "study": study, "leads": len(leads), "with_p": len(chis), "n": n,
+           "case_control": bool(re.search(r"\bcases?\b", leads[0].get("sample") or "")),
+           "author": leads[0].get("author"), "year": leads[0].get("year"), "pmid": leads[0].get("pmid"),
+           "flag": "the strongest variants sum past half the variance, so the study's statistics don't fit this sum" if r2 >= 0.5 else None}
+    ranked = sorted(v["r2_lead"] for v in gwas_impact.load().values() if not v.get("flag"))
+    if ranked and not out["flag"]:
+        out["rank_pct"] = round(100 * bisect.bisect_left(ranked, r2) / len(ranked), 1)
+    return out
+
+
+def add_impact():
+    """--impact: the GWAS impact into the scores.json already written, without asking the PGS Catalog again."""
+    conf = {t["id"]: t for t in json.load(open(TRAITS, encoding="utf-8"))["traits"]}
+    data = json.load(open(OUT, encoding="utf-8"))
+    for t in data["tests"]:
+        t["selected"]["impact"] = impact(conf[t["id"]])
+        i = t["selected"]["impact"] or {}
+        print(f"{t['name']}: {i.get('pct')}% from {i.get('leads')} leads of {i.get('study')} ({i.get('author')} {i.get('year')}), higher than {i.get('rank_pct')}% of traits")
+    with open(OUT, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+        f.write("\n")
+
+
 def main():
+    if "--impact" in sys.argv:
+        return add_impact()
     conf = json.load(open(TRAITS, encoding="utf-8"))
     tests, ids = [], []
     for tr in conf["traits"]:
@@ -169,6 +213,7 @@ def main():
                                 "publication": {"author": l0.get("author"), "year": l0.get("year"), "pmid": l0.get("pmid")}}
             why = f"best Catalog score R² {best['r2']:.4f} < {MIN_R2}" if best else "no Catalog score qualifies"
             print(f"{tr['name']}: lead variants of {study} ({l0.get('author')} {l0.get('year')}, {len(leads)} leads); {why}\n")
+        test["selected"]["impact"] = impact(tr)
         tests.append(test)
     data = {"about": "Polygenic scores for the fertility module's reproductive traits, read by nutrition.py --config "
                      "cluster_analysis/fertility/scores.json --prefix fer (profiles.py run --steps fertility). Written by "
