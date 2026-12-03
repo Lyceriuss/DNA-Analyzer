@@ -1,0 +1,127 @@
+{
+ "about": "Choices only for cycle.py (the Fertility tab's cycle and period pain card): which study, and where each number sits in it (a table, the row under a heading, a sentence). Every number is read from the paper at build time. Row patterns match the cells joined with ' | '.",
+ "pain": {
+  "pmid": "26218569",
+  "pmcid": "PMC4517870",
+  "outcome": "The outcome of interest, presence of dysmenorrhea",
+  "table": "Table 1",
+  "overall": "Prevalence of dysmenorrhea \\(([\\d.]+)%\\)",
+  "sample": "\\(N = ([\\d,]+)\\)",
+  "ages": {
+   "heading": "^Age \\(years\\)",
+   "rows": {
+    "22–23": "^22–23 \\|",
+    "24–25": "^24–25 \\|",
+    "26–27": "^26–27 \\|"
+   }
+  },
+  "factors": [
+   {
+    "id": "smoking",
+    "heading": "^Smoking status",
+    "rows": {
+     "never": "^Never-smoker \\|",
+     "former": "^Ex-smoker \\|",
+     "current_1": "^Smoke <10",
+     "current_10": "^Smoke 10–19",
+     "current_20": "^Smoke ≥ ?20"
+    }
+   },
+   {
+    "id": "parity",
+    "heading": "^Number of births",
+    "rows": {
+     "0": "^0 \\|",
+     "1": "^1 \\|",
+     "2": "^≥ ?2 \\|"
+    }
+   },
+   {
+    "id": "menarche",
+    "heading": "^Age at menarche",
+    "rows": {
+     "early": "^8–11 \\|",
+     "mid": "^12–14 \\|",
+     "late": "^≥ ?15 \\|"
+    }
+   },
+   {
+    "id": "pill",
+    "heading": "^Oral contraceptive",
+    "rows": {
+     "no": "^Not use \\|",
+     "yes": "^Used \\|"
+    }
+   },
+   {
+    "id": "endometriosis",
+    "heading": "^Endometriosis",
+    "rows": {
+     "no": "^No \\|",
+     "yes": "^Yes \\|"
+    }
+   },
+   {
+    "id": "bmi",
+    "heading": "^Body mass index",
+    "rows": {
+     "under": "^Underweight",
+     "normal": "^Normal",
+     "over": "^Overweight",
+     "obese": "^Obese"
+    },
+    "ranges": {
+     "under": [
+      0,
+      18.5
+     ],
+     "normal": [
+      18.5,
+      25
+     ],
+     "over": [
+      25,
+      30
+     ],
+     "obese": [
+      30,
+      100
+     ]
+    },
+    "adjusted": {
+     "table": "Table 3",
+     "column": 3,
+     "heading": "^BMI category",
+     "rows": {
+      "under": "^Underweight",
+      "normal": "^Normal weight",
+      "over": "^Overweight",
+      "obese": "^Obese"
+     }
+    }
+   }
+  ],
+  "adjusted_sentence": "Multivariable-adjusted analysis estimates the effect"
+ },
+ "endometriosis": {
+  "trait": "endometriosis"
+ },
+ "variant": {
+  "trait": "period_pain",
+  "scale": "([\\d,]+) European ancestry individuals with (no|little|moderate|extreme) pain",
+  "levels": [
+   "no",
+   "little",
+   "moderate",
+   "extreme"
+  ],
+  "anchors": [
+   "The presence of one risk allele corresponds",
+   "Participants reporting extreme dysmenorrhea pain"
+  ]
+ },
+ "review": {
+  "pmid": "24284871",
+  "anchor": "This review confirms that dysmenorrhea improves"
+ }
+}

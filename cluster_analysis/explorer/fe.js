@@ -52,13 +52,13 @@
     }
     const sc = feScores() || [];
     const [vs] = gx.rows('fer_variants') || [];
-    bmMake(mid, 'p', 'ih-hero-lede', `Where ${who}'s genes sit on ${sc.length} reproductive traits, compared with Europeans, set on the age curves that large studies measured. ` +
-      `Egg reserve and egg quality are kept apart: they decline at different speeds and have different genetics. ` +
-      `Then the single variants ${who}'s file reads well, and what no DNA file of this kind can read.`);
+    bmMake(mid, 'p', 'ih-hero-lede', `Estimates that combine large studies with ${who}'s DNA and answers: period pain, the chance of a baby, menopause and the egg reserve. ` +
+      `Then where ${who}'s genes sit on ${sc.length} reproductive traits compared with Europeans, the age curves the studies measured, ` +
+      `the single variants ${who}'s file reads well, and what no DNA file of this kind can read.`);
     const right = bmMake(wrap, 'div', 'ih-hero-cake fe-hero-list');
     bmMake(right, 'span', 'gx-label', 'In this tab');
     const ul = bmMake(right, 'ul', 'fe-toc');
-    for (const t of ['The age frame: chance, reserve, quality, treatment', `${sc.length} scores by track`, `${vs ? vs.length : 0} variant cards`, 'What a DNA file cannot read']) bmMake(ul, 'li', null, t);
+    for (const t of ['At a glance, and the answers the estimates use', 'Period pain and the cycle', 'Menopause, egg reserve and the chance of a baby', 'The age frame: chance, reserve, quality, treatment', `${sc.length} scores by track`, `${vs ? vs.length : 0} variant cards`, 'What a DNA file cannot read', 'The cycle, gene by gene: each phase with the genes that run it']) bmMake(ul, 'li', null, t);
   });
 
   // The age frame: one small bar chart per curve, grouped by track; the bars carry the study's own numbers
@@ -144,6 +144,7 @@
     el.closest('.gx-card').hidden = false;
     const sc = feScores();
     if (!sc) return;
+    el.id = 'fe-scores-card';
     bmMake(el, 'h3', 'gx-h3', 'Scores by track');
     if (!sc.length) { gx.emptyLine(el); return; }
     bmMake(el, 'p', 'ih-sub', `Each score places ${who} among 525 people of European ancestry in the 1000 Genomes Project. Beside it: how much of the trait the score explains in its own evaluation, or, where no strong enough score exists, the study whose lead variants make it.`);

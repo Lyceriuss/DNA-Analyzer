@@ -148,12 +148,15 @@
     }
   };
 
+  // The person's sex from the profiles (fe.js has its own: each script part runs in its own scope)
+  const fdSex = (who) => { const d = dash.data('profiles'); const p = d && d.status === 'ok' ? d.data.find((x) => x.id === who) : null; return p ? p.sex : null; };
   const FD_PHASE_NAMES = { menses: 'Menstruation', follicular: 'Follicular phase', ovulation: 'Ovulation', luteal: 'Luteal phase and implantation', ageing: 'Across a reproductive life' };
   const FD_GRADE = { A: 'Measured', B: 'Associated', C: 'Predicted' };
   const FD_TISSUE = { Ovary: 'ovary', Uterus: 'uterus', Pituitary: 'pituitary', Brain_Hypothalamus: 'hypothalamus', Vagina: 'vagina' };
   const fdGo = (sec, part, step) => {
     dash.setParams({ fd_sec: sec, fd_part: part, fd_step: step == null ? null : String(step) });
-    setTimeout(() => { const c = document.getElementById('fd-view'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+    // The view on the page in sight: the Themes tab's or the Fertility tab's
+    setTimeout(() => { const v = document.querySelector('.gx-page:not([hidden]) .fd-view'), c = v && v.closest('.gx-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
   };
   const FD_FROM_PHASE = { menses: 'menstruation', follicular: 'follicle', ovulation: 'ovulation', luteal: 'luteal', ageing: 'ageing' };
   window.gxFertility = { open(phase) { fdGo(FD_FROM_PHASE[phase] || phase, 'how', null); } };
@@ -446,7 +449,9 @@
   dash.draw('fd-view', (el) => {
     el.replaceChildren();
     const card = el.closest('.gx-card');
-    const on = gx.theme() === 'fertility_female';
+    // On the Fertility tab for female profiles; on the Themes tab when female fertility is the theme
+    const onFe = !!el.closest('#fertility');
+    const on = onFe ? fdSex(gx.who()) === 'female' : gx.theme() === 'fertility_female';
     if (card) card.classList.toggle('th-off', !on);
     if (!on) return;
     const r = gx.rows('fd_phases', 'fd_genes', 'theme_genes', 'fd_explain', 'fd_impact');
@@ -477,4 +482,31 @@
       for (const s of explain) { const b = fdMake(tabs, 'button', 'fd-pick-btn', s.name); b.type = 'button'; b.setAttribute('aria-pressed', String(s === sec)); b.addEventListener('click', () => fdGo(s.section, 'you', null)); }
       fdPartYou(el, ctx, sec);
     }
+  });
+
+  // The Fertility tab's cycle: the 28-day schematic from the female fertility theme (th.js drawCycle), with the person's
+  // genes on the days and phases they act. A phase opens how it works below; a gene opens what the person's variants
+  // change in the section it works in.
+  dash.draw('fe-cycle-genes', (el) => {
+    el.replaceChildren();
+    const card = el.closest('.gx-card');
+    const female = fdSex(gx.who()) === 'female';
+    if (card) card.hidden = !female;
+    if (!female) return;
+    const r = gx.rows('theme_meta', 'theme_genes', 'fd_explain');
+    if (!r) { if (gx.failed('theme_meta', 'theme_genes', 'fd_explain')) gx.failLine(el); return; }
+    const s = thSel('fertility_female');
+    if (!s) { gx.emptyLine(el); return; }
+    const who = gx.who();
+    fdMake(el, 'h3', 'gx-h3', 'The cycle, gene by gene');
+    fdMake(el, 'p', 'ih-sub', fdFill('The genes that run each part of the cycle, from the female fertility theme of the cluster analysis (Gene Ontology, ' +
+      "Reactome, UniProt, Open Targets), coloured by what {}'s own variants do to them. Select a phase for how it works step by step, or a gene " +
+      "for the evidence that {}'s variants change it.", who, who));
+    // A gene opens the section it works in, on the part about the person's variants
+    const secs = [...r[2]].sort((a, b) => a.order - b.order);
+    const secOf = (gene) => (secs.find((x) => JSON.parse(x.genes).includes(gene)) || {}).section;
+    drawCycle(el, s, {
+      onGene: (n) => { const sec = secOf(n); if (sec) fdGo(sec, 'you', null); },
+      onPhase: (id) => gxFertility.open(id),
+    });
   });

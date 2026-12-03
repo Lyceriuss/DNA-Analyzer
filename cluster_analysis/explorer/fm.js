@@ -222,14 +222,26 @@
     const j = (id) => by[id] && feJ(by[id].data, null);
     return { pool: j('pool'), population: j('population'), conception: j('conception'), factors, rows: by };
   };
-  const fmKey = (who) => 'fm.answers.' + who;
-  const fmLoad = (who) => {
-    let a = {};
-    try { a = JSON.parse(localStorage.getItem(fmKey(who))) || {}; } catch (e) { /* none kept */ }
-    if (a.smoking && a.smoking.includes('_')) { const [s, n] = a.smoking.split('_'); a.smoking = s; a.perday = n; }   // 0.1.19 drafts
-    return a;
+  // The shared answers (fb.js) in the menopause studies' categories: first period 11 or younger, 12, 13, 14, 15 or
+  // older (Mishra 2017); children none, one, two or more
+  const fmMap = (a) => ({ ...a,
+    menarche: a.menarche == null ? null : a.menarche <= 11 ? 'early' : a.menarche >= 15 ? '15' : String(Math.round(a.menarche)),
+    parity: a.children == null ? null : a.children >= 2 ? '2' : String(Math.round(a.children)) });
+
+  // The headline numbers for the overview (fo.js): the menopause estimate, and the chance of a baby within one and four
+  // years starting to try at an age, computed as on this card
+  const fmSummary = (rows, mine, raw, age) => {
+    const parts = fmParts(rows), me = Object.fromEntries(mine.map((r) => [r.trait, r])), answers = fmMap(raw);
+    const steps = fmEstimate(parts, me, answers), pop = steps[0], est = steps[steps.length - 1];
+    const out = { pop, est };
+    const C = parts.conception;
+    if (C) {
+      const ch = fmChanceOf(C), fs = fmFecSmoking(C, answers), ratio = fs ? fs.ratio : 1;
+      const stPop = fmSterile(C), stMe = fmSterile(C, pop.cdf, est.cdf);
+      out.baby = { age, me1: ch(age, 12, stMe, ratio), pop1: ch(age, 12, stPop), me4: ch(age, 48, stMe, ratio), pop4: ch(age, 48, stPop) };
+    }
+    return out;
   };
-  const fmSave = (who, a) => { try { localStorage.setItem(fmKey(who), JSON.stringify(a)); } catch (e) { /* private window: not kept */ } };
 
   // One chart: its own age range, and a line that follows the pointer (or is dragged, or moved with the arrow keys)
   // with the values at it. series: [{at(t), cls, fill}] (fill: shaded down to the axis); gap: [low(t), high(t)]
@@ -328,46 +340,14 @@
     const rs = gx.rows('fer_meno', 'fer_meno_person');
     if (!rs) return;
     const [rows, mine] = rs;
+    el.id = 'fe-meno-card';
     bmMake(el, 'h3', 'gx-h3', 'Menopause, egg reserve and the chance of a baby');
     if (!rows.length) { gx.emptyLine(el); return; }
     const parts = fmParts(rows);
     const me = Object.fromEntries(mine.map((r) => [r.trait, r]));
-    bmMake(el, 'p', 'ih-sub', `For women in the studies, and estimated for ${who} from DNA and the boxes below. Move along a chart to read it at each age.`);
+    bmMake(el, 'p', 'ih-sub', `For women in the studies, and estimated for ${who} from DNA and the answers above. Move along a chart to read it at each age.`);
 
-    // The boxes
-    const answers = fmLoad(who);
-    const form = bmMake(el, 'div', 'fm-form');
-    const field = (label, ctl, note) => { const l = bmMake(form, 'label', 'fm-field'); bmMake(l, 'span', 'fm-label', label); l.append(ctl); if (note) bmMake(l, 'span', 'fm-note', note); return l; };
-    const changed = () => { fmSave(who, answers); redraw(); };
-    const select = (key, opts) => {
-      const s = document.createElement('select');
-      for (const [v, t] of opts) { const o = document.createElement('option'); o.value = v; o.textContent = t; s.append(o); }
-      s.value = answers[key] != null ? String(answers[key]) : '';
-      s.addEventListener('change', () => { if (s.value) answers[key] = s.value; else delete answers[key]; changed(); });
-      return s;
-    };
-    const number = (key, min, max, step, placeholder) => {
-      const inp = document.createElement('input');
-      inp.type = 'number'; inp.min = min; inp.max = max; inp.step = step; inp.placeholder = placeholder; inp.inputMode = 'decimal';
-      if (answers[key] != null) inp.value = answers[key];
-      inp.addEventListener('change', () => { const v = parseFloat(String(inp.value).replace(',', '.')); if (v >= min && v <= max) answers[key] = v; else delete answers[key]; changed(); });
-      return inp;
-    };
-    const f = parts.factors;
-    let perField, quitField, yearsField;
-    if (f.smoking) {
-      const st = select('smoking', [['', 'Not answered'], ['never', 'Never smoked'], ['current', 'Smokes now'], ['former', 'Used to smoke']]);
-      field('Smoking', st);
-      perField = field('Cigarettes a day', select('perday', [['', 'Not given'], ['1', '1–9'], ['10', '10–19'], ['20', '20 or more']]), 'when smoking');
-      yearsField = field('Years smoked', number('years', 0, 60, 1, 'Not given'), 'for the chance of a baby');
-      quitField = field('Age when you quit', number('quit', 10, 70, 1, 'Not given'), 'the study counts the years before menopause');
-      const vis = () => { perField.hidden = !['current', 'former'].includes(answers.smoking); yearsField.hidden = answers.smoking !== 'current'; quitField.hidden = answers.smoking !== 'former'; };
-      st.addEventListener('change', vis); vis();
-    }
-    if (f.bmi) field('BMI', number('bmi', 12, 60, 0.1, 'Not answered'), 'kg/m²');
-    if (f.menarche) field('Age at first period', select('menarche', [['', me.menarche ? 'Not answered: estimated from DNA' : 'Not answered'], ...Object.entries(f.menarche.categories).map(([k, c]) => [k, c.label])]));
-    if (f.parity) field('Children born', select('parity', [['', 'Not answered'], ...Object.entries(f.parity.categories).map(([k, c]) => [k, c.label])]), 'counted over life in the study');
-
+    const answers = fmMap(fbAnswers(who));
     const out = bmMake(el, 'div', 'fm-out');
     const redraw = () => {
       out.replaceChildren();

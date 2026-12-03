@@ -1,0 +1,46 @@
+  /* The Fertility tab's overview (fo.js), shared boxes (fb.js) and period pain (fc.js) */
+  .fo-head { margin: 14px 0 6px; font-size: 0.95rem; opacity: 0.85; }
+  .fo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+  .fo-tile { display: grid; gap: 3px; align-content: start; text-align: left; font: inherit; color: inherit; cursor: pointer;
+    padding: 12px 14px; border-radius: 10px; border: 1px solid var(--color-border-line);
+    background: color-mix(in srgb, #7a9e5f 9%, transparent); }
+  .fo-tile:hover, .fo-tile:focus-visible { border-color: #7a9e5f; outline: none; }
+  .fo-tile-dna { background: color-mix(in srgb, currentColor 4%, transparent); }
+  .fo-label { font-size: 0.82em; font-weight: 600; opacity: 0.85; }
+  .fo-big { font-size: 1.7rem; font-weight: 700; line-height: 1.1; color: #9cc27f; font-variant-numeric: tabular-nums; }
+  .fo-tile-dna .fo-big { font-size: 1.3rem; color: inherit; }
+  .fo-sub { font-size: 0.8em; opacity: 0.75; }
+
+  .fb-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 18px; }
+  .fb-group { display: grid; gap: 8px; align-content: start; margin: 0; padding: 10px 12px 12px; border-radius: 10px;
+    border: 1px solid var(--color-border-line); }
+  .fb-legend { padding: 0 6px; font-weight: 600; font-size: 0.9em; }
+  .fb-group .fm-field { min-width: 0; }
+
+  .fc-estimate { gap: 14px 28px; }
+  .fc-dots-pair { display: flex; gap: 18px; flex-wrap: wrap; }
+  .fc-dots { display: grid; gap: 4px; justify-items: center; width: 116px; }
+  .fc-dots-svg { width: 100px; height: 100px; }
+  .fc-dot-on { fill: #c27b4a; }
+  .fc-dot-off { fill: currentColor; opacity: 0.14; }
+  .fc-dots-label { font-size: 0.75em; text-align: center; opacity: 0.8; }
+
+  .fc-found, .fc-genes, .fc-rest { margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--color-border-line); }
+  .fc-fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px 22px; margin-top: 8px; }
+  .fc-factor-title { margin: 0 0 4px; font-size: 0.9rem; }
+  .fc-frow { display: grid; grid-template-columns: minmax(120px, 1.3fr) 1fr 38px; grid-template-rows: auto auto; column-gap: 8px;
+    align-items: center; font-size: 0.85em; padding: 2px 4px; border-radius: 6px; }
+  .fc-frow-me { background: color-mix(in srgb, #7a9e5f 16%, transparent); font-weight: 600; }
+  .fc-ftrack { height: 8px; border-radius: 4px; background: color-mix(in srgb, currentColor 6%, transparent); position: relative; }
+  .fc-fbar { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: #c27b4a; opacity: 0.8; }
+  .fc-fval { text-align: right; font-variant-numeric: tabular-nums; }
+  .fc-fshare { grid-column: 1 / -1; font-size: 0.85em; opacity: 0.6; font-weight: 400; }
+  .fc-gene { margin-top: 10px; max-width: 820px; }
+  .fc-gene h5 { margin: 0 0 2px; font-size: 0.92rem; }
+  .fc-gene-line { margin: 2px 0; }
+  .fc-rest-list { display: grid; gap: 4px; max-width: 820px; }
+  .fc-rest-item { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(160px, 1fr) auto; gap: 10px; align-items: baseline;
+    padding: 4px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); font-size: 0.9em; }
+  .fc-rest-name { font-weight: 600; }
+  .fc-rest-impact { font-size: 0.85em; opacity: 0.7; }
+  @media (max-width: 640px) { .fc-rest-item { grid-template-columns: 1fr; gap: 2px; } .fo-big { font-size: 1.4rem; } }

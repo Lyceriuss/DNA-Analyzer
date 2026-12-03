@@ -89,7 +89,9 @@ Two things to keep in mind when reading the colours:
 ## Female fertility in depth
 
 The female fertility theme has a card in two parts under its 28-day cycle; a phase band or heading in the cycle chart
-opens it at that phase's section. `cluster_analysis/themes/fertility_deep.py` builds it for each female profile in the
+opens it at that phase's section. Since 0.1.21 the cycle and the card are also drawn at the bottom of the Fertility tab
+(`fe-cycle-genes` and a second `fd-view` element; `thSel('fertility_female')` builds the theme there whatever the
+Themes tab has picked, and a gene opens the section it works in rather than the gene panel). `cluster_analysis/themes/fertility_deep.py` builds it for each female profile in the
 `genes` step of `profiles.py run` (after the gene calls, which it reads), into `profiles/<id>/`: `fd_explain.json` and
 `fd_genes.json` (public), `fd_impact.json` and `fd_phases.json` (personal). The export makes them datasets of the same
 names; `explorer/fd.js` draws them. `themes/fertility_deep.json` only chooses: sections, their GO processes and Reactome

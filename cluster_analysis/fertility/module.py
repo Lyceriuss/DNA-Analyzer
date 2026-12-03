@@ -219,6 +219,10 @@ def main():
     from cluster_analysis.fertility import menopause
     write(a.out_dir, "fer_meno", menopause.build())
     write(a.out_dir, "fer_meno_person", menopause.person(a.out_dir))
+    # the cycle and period pain estimate's parts (cycle.py; also reads fer_tests and fer_findings)
+    from cluster_analysis.fertility import cycle
+    write(a.out_dir, "fer_cycle", cycle.build())
+    write(a.out_dir, "fer_cycle_person", cycle.person(a.out_dir, json.load(open(cycle.CONFIG, encoding="utf-8")), a.dna))
 
 
 if __name__ == "__main__":

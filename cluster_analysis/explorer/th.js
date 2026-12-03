@@ -69,20 +69,22 @@
     return (themes.find((t) => t.theme === p) || themes[0] || {}).theme || p;
   };
 
-  const thSel = () => {
+  // themeId: a theme drawn outside the Themes tab (the Fertility tab's cycle), whatever is picked there and with no organ focus
+  const thSel = (themeId) => {
     const r = gx.rows('theme_meta', 'theme_genes');
     if (!r) return null;
     const [meta, rows] = r;
     const themes = [...new Map(meta.map((m) => [m.theme, m])).values()].sort((a, b) => a.theme_order - b.theme_order);
     const p = dash.params();
-    const theme = themes.find((t) => t.theme === p.theme) || themes[0];
+    const theme = themes.find((t) => t.theme === (themeId || p.theme)) || (themeId ? null : themes[0]);
+    if (!theme) return null;
     const facets = meta.filter((m) => m.theme === theme.theme).sort((a, b) => a.facet_order - b.facet_order);
     const genes = rows.filter((g) => g.theme === theme.theme).map((g) => ({ ...g, fl: JSON.parse(g.facets), ev: JSON.parse(g.evidence) }));
     const api = theme.source === 'api';
     const stats = api && theme.stats ? JSON.parse(theme.stats) : null;
     // Organ focus (themes with a body map): the page narrows to genes acting in the selected organ
     const organs = (stats && stats.organs) || [];
-    const organ = organs.find((o) => o.id === p.th_organ) || null;
+    const organ = themeId ? null : organs.find((o) => o.id === p.th_organ) || null;
     const inOrgan = (g) => !organ || (g.ev.organs || []).includes(organ.id);
     // An API theme lists every gene but draws the notable ones: a call with an effect or a library call, a carried finding or a strong disease link
     const shown = (api ? genes.filter((g) => g.notable) : genes).filter(inOrgan);
@@ -414,7 +416,10 @@
   const MECH_PHASES = { eggs: ['follicular'], axis: ['follicular', 'ovulation'], hormones: ['follicular', 'luteal'], cycle: ['ovulation', 'luteal'],
                         implantation: ['luteal'], uterus: ['menses'], ovary: ['follicular'] };
 
-  const drawCycle = (parent, s) => {
+  // opts.onGene(name) and opts.onPhase(id): what a gene or phase opens (on the Themes tab: the gene panel and the fertility views)
+  const drawCycle = (parent, s, opts = {}) => {
+    const pickGene = opts.onGene || thPick;
+    const openPhase = opts.onPhase || ((id) => window.gxFertility && gxFertility.open(id));
     const who = thWho(s);
     const sec = thMake(parent, 'div', 'th-cycle');
     thMake(sec, 'h3', null, 'The 28-day cycle');
@@ -449,7 +454,7 @@
         .attr('class', 'th-cy-band th-cy-' + p.id)
         .on('mousemove', (event) => tip.show(event, `${p.name} · days ${p.from}–${p.to}`, [p.what]))
         .on('mouseleave', () => tip.hide())
-        .on('click', () => window.gxFertility && gxFertility.open(p.id));
+        .on('click', () => openPhase(p.id));
     }
     svg.append('text').attr('x', (x(19) + x(24)) / 2).attr('y', LT - 4).attr('text-anchor', 'middle').attr('class', 'th-cap').text('implantation window');
     svg.append('rect').attr('x', x(19)).attr('width', x(24) - x(19)).attr('y', LT).attr('height', LH).attr('class', 'th-cy-window')
@@ -493,7 +498,7 @@
         .attr('aria-label', `${n}: ${effect(n).map((x) => x.replace(/\.$/, '')).join('. ')}.`)
         .on('mousemove', (event) => tip.show(event, `${n} · day ${d}`, effect(n)))
         .on('mouseleave', () => tip.hide())
-        .on('click', () => thPick(n));
+        .on('click', () => pickGene(n));
       g.append('circle').attr('r', 5.5).style('fill', TH_FILL[fn]).style('stroke', 'var(--color-bg)').attr('stroke-width', 1.5);
       g.append('text').attr('x', 8).attr('y', 4).attr('class', 'th-cy-glabel').text(n);
     }
@@ -504,7 +509,7 @@
       const col = thMake(cols, 'div', 'th-cycle-col th-cy-col-' + p.id);
       const open = thMake(col, 'button', 'th-cy-open', `${p.name} · days ${p.from}–${p.to}`);
       open.type = 'button';
-      open.addEventListener('click', () => window.gxFertility && gxFertility.open(p.id));
+      open.addEventListener('click', () => openPhase(p.id));
       thMake(col, 'p', 'gx-note', p.what);
       const key = Object.keys(CYCLE_GENES).filter((n) => CYCLE_GENES[n].phases.includes(p.id));
       const fromMech = s.shown.filter((g) => !CYCLE_GENES[g.gene] && (g.ev.organs || []).some((o) => o === 'ovaries' || o === 'endometrium' || o === 'uterus' || o === 'pituitary')
@@ -517,12 +522,12 @@
         b.type = 'button';
         b.addEventListener('mousemove', (event) => tip.show(event, n, CYCLE_GENES[n] ? effect(n) : [fns.get(n) || '', thNote(g) ? `${who}: ${thNote(g)}` : `No ${who} call here`].filter(Boolean)));
         b.addEventListener('mouseleave', () => tip.hide());
-        b.addEventListener('click', () => thPick(n));
+        b.addEventListener('click', () => pickGene(n));
       }
     }
     const life = thMake(sec, 'button', 'th-cy-open th-cy-life', 'Across a reproductive life: egg reserve, first period and menopause');
     life.type = 'button';
-    life.addEventListener('click', () => window.gxFertility && gxFertility.open('ageing'));
+    life.addEventListener('click', () => openPhase('ageing'));
   };
 
   // Body map: where a theme's genes act, shaded by the person's calls. Female (XX) layout: a body outline with brain and

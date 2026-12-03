@@ -80,9 +80,12 @@ def sample_size(text):
 
 # --- Sources ----------------------------------------------------------------------------------------------------------
 
-def gwas_rows(trait_ids):
+def gwas_rows(trait_ids, odds=False):
     """GWAS Catalog associations of the given traits at genome-wide significance, one per SNP and study, with the
-    effect allele and a signed beta when the study gives one."""
+    effect allele and a signed beta when the study gives one. The Catalog signs a beta with "increase" or "decrease"
+    in its CI text; an odds ratio carries no such word. odds=True (the fertility module, whose conditions are mostly
+    case-control studies) also reads an odds ratio as the signed effect ln(OR) when the CI text is only the interval
+    and the sample has cases; the default leaves such rows unsigned, as before."""
     out = []
     with zipfile.ZipFile(GWAS) as z:
         name = next(n for n in z.namelist() if n.endswith((".tsv", ".txt")))
@@ -105,6 +108,9 @@ def gwas_rows(trait_ids):
             except ValueError:
                 size = None
             sign = 1 if "increase" in ci else -1 if "decrease" in ci else None
+            if (odds and sign is None and size is not None and size > 0 and re.fullmatch(r"\[[\d.]+\s*-\s*[\d.]+\]", ci.strip())
+                    and re.search(r"\bcases?\b", r["INITIAL SAMPLE SIZE"] or "")):
+                size, sign = math.log(size), 1
             try:
                 raf = float(r["RISK ALLELE FREQUENCY"])
             except ValueError:
@@ -341,7 +347,7 @@ def build(dna, sex, age, activity, config=CONFIG):
     nnr = json.load(open(NNR, encoding="utf-8"))
     trait_ids = {t for n in cfg for m in n["markers"] for t in m["traits"]}
     print("GWAS Catalog associations...")
-    gwas = gwas_rows(trait_ids)
+    gwas = gwas_rows(trait_ids, odds=bool(data.get("odds_ratios")))
     pgs = {m["pgs"]: pgs_rows(m["pgs"]) for n in cfg for m in n["markers"] if m.get("pgs")}
     print("Reactome pathways...")
     pathways = reactome_genes({p for n in cfg for p in n["reactome"]})

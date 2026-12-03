@@ -60,8 +60,16 @@ same variants for the person and the 525 founders ([nutrition.md](nutrition.md),
 | Uterine fibroids | lead variants, Kim 2025 (GCST90461958, 96 leads) | Catalog's best 0.4%, below the bar |
 | Polycystic ovary syndrome | lead variants, Day 2018 (GCST007089, 14 leads) | no Catalog score |
 | Testosterone in women | PGS003507 (Ding 2023, 979,739 variants) | 6.0% |
+| Period pain (0.1.20) | lead variant, Jones 2016 (GCST003927, 1 lead, near NGF) | no Catalog score |
+| Heavy periods (0.1.20) | lead variants, Pujol Gualdo 2025 (GCST90454221, 10 leads) | no Catalog score |
 
 Female infertility and AMH have neither a Catalog score nor a GWAS study with signed leads, and are left out.
+
+Most of these traits are case-control studies, which the GWAS Catalog reports as odds ratios. It signs a beta with
+"increase" or "decrease" in the CI text, and an odds ratio carries neither, so until 0.1.20 those rows had no signed
+effect and their studies were passed over. The fertility module reads them as ln(OR) (`nutrition.gwas_rows(odds=True)`,
+`scores.json` `odds_ratios`) when the CI text is only the interval and the sample has cases. Period pain has one lead
+variant, too few to score (three placed are needed), so `cycle.py` reads the person's copies of it directly.
 
 ### Impact
 
@@ -209,15 +217,68 @@ and moves with the arrow keys, with its value at the line; the difference from w
 
 Next: the Swedish strings, the archetypes, and carrier status.
 
+## Period pain and the cycle (`cycle.py`, `explorer/fc.*`)
+
+```mermaid
+flowchart LR
+    POP["Ju 2015: severe period pain<br/>24.5% of 9,688 women aged 22–27"] --> NGF["+ variant near NGF<br/>Jones 2016, per copy 0.1 of a 0–3 scale"]
+    NGF --> EN["+ endometriosis<br/>answered, or the chance of it from its score"]
+    EN --> MN["+ first period<br/>answered, or the chance of 11 or younger from its score"]
+    MN --> ANS["+ smoking, children, the pill, BMI<br/>Ju 2015's shares; BMI adjusted odds ratios"]
+    ANS --> EST["The person's chance of<br/>severe period pain in a year"]
+```
+
+`cycle.json` only chooses where each number sits; `cycle.py` reads them at build time into `fer_cycle` (public) and
+`fer_cycle_person`:
+
+1. **Population.** Ju 2015 (Australian Longitudinal Study on Women's Health, 1973–78 cohort, aged 22–27 in 2000):
+   24.5% answered "sometimes" or "often" to severe period pain in the last 12 months. Table 1 gives the share of
+   women in each group and the share with pain in it: age, smoking (never, ex, under 10, 10–19, 20 or more a day),
+   children, age at first period, the pill, endometriosis, BMI; Table 3 the odds ratios for BMI adjusted for the
+   others.
+2. **Each answer**: the share with pain in the woman's group as odds against the study's whole mix (so an empty box
+   changes nothing), multiplied in as if independent. BMI: the adjusted ratios turned into shares that keep the
+   study's mix (the normal-weight share solved so the weighted mix is the study's). Age only inside 22–27; outside,
+   Ju 2014's sentence on what eases pain with age is shown instead of a number.
+3. **The variant near NGF.** Jones 2016 (11,891 European women, pain rated none 1,785, little 3,478, moderate 4,208,
+   extreme 2,420): 0.1 points per copy. The scale's SD from those counts (0.97) puts it at 0.10 SD per copy; the
+   person's copies against twice the allele's frequency shift the liability, share = Φ((Φ⁻¹(p) + shift)/√(1 − r²)),
+   r² the variant's χ²/N (0.48%).
+4. **Endometriosis**, when not answered: the chance of it by the study's ages from the score,
+   Φ((Φ⁻¹(3.1%) + r·z)/√(1 − r²)) with r² the score's own share (0.87%); the shares with pain of women with (61.3%) and
+   without (24.0%) it, mixed by that chance, against the same mix at 3.1%.
+5. **First period**, when not answered: the chance it came at 11 or younger from the first period score (as on the
+   menopause card), mixing the study's groups the same way.
+
+The card: the estimate with 100 dots for the study's women and for the person; "Why", in percentage points, the DNA's
+steps and the answers' apart; "What the study found", each factor's shares with the person's group marked; the DNA
+(the NGF variant with the study's sentences, the endometriosis and first period scores and what they move); the rest
+of the cycle's scores (cycle length, heavy periods, first period, fibroids, PCOS); sources and formulas.
+
+## The overview and the shared answers (`explorer/fo.js`, `fb.js`)
+
+The tab opens with "at a glance": tiles for the estimates, each computed by its card's own functions
+(`fcEstimate`, `fmSummary`: the menopause estimate and the chance of a baby within one and four years starting at the
+person's age, or 35 when no age is given), then a tile per condition and cycle trait the DNA alone places. A tile
+scrolls to its card. Under it, "About" the person: the shared boxes (age, BMI, smoking with cigarettes a day, years
+smoked and age at quitting, first period and children as numbers, the pill, endometriosis), kept in the browser
+(`fm.answers.<person>`, answers from 0.1.19 migrated). A change redraws the overview, period pain and menopause cards,
+not the boxes, so typing isn't interrupted; each card maps the numbers to its studies' categories (`fmMap`, `fcMap`).
+
 ## The tab (`explorer/fe.*`)
 
 The Fertility tab, after Biomarkers, is drawn from scratch by `fe.js` and reuses the Biomarkers score card (`bmCard`).
 A male profile gets a line saying the tab is for female profiles.
 
 1. The hero: what the tab shows for this person.
-2. Egg reserve and menopause (above).
-3. The age frame: one bar chart per curve, a column per track, each with the study's sentence and link.
-4. Scores by track: the seven scores as "Top N% · direction" on the shared scale, with what each score explains or,
+2. At a glance, then the shared answers (above).
+3. Period pain and the cycle (above).
+4. Egg reserve and menopause (above).
+5. The age frame: one bar chart per curve, a column per track, each with the study's sentence and link.
+6. Scores by track: the nine scores as "Top N% · direction" on the shared scale, with what each score explains or,
    for lead-variant scores, the study it comes from, and the GWAS impact (chip, and "How much this score says").
-5. Single variants by what they bear on: genotype, how it was read, the association table, the study sentences.
-6. What a DNA file of this kind cannot read.
+7. Single variants by what they bear on: genotype, how it was read, the association table, the study sentences.
+8. What a DNA file of this kind cannot read.
+9. The cycle, gene by gene (0.1.21): the female fertility theme's 28-day cycle and its in-depth view
+   (`docs/architecture/themes.md`, "Female fertility in depth"), drawn here for female profiles. A phase opens how it
+   works; a gene opens what the person's variants change in the section it works in.

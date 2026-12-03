@@ -18,7 +18,9 @@ score_traits.json chooses the traits. The rule picks the score, per trait:
      evaluations, then the larger development sample, then the lower PGS id.
   3. If the best explains less than MIN_R2 of the trait (or no score qualifies), the trait is scored from the lead
      variants of one GWAS Catalog study instead (nutrition.py: anchor_study, European, the most lead variants with a
-     signed effect, then the largest), so a weak score never stands in for a strong GWAS.
+     signed effect, then the largest), so a weak score never stands in for a strong GWAS. An odds ratio counts as a
+     signed effect (ln OR): most of these traits are case-control studies, which report odds ratios without the
+     "increase"/"decrease" the Catalog gives a beta.
 Unlike the cancer rule there is no cap on the number of variants: the reference (genome/pgs_reference.py) scores
 genome-wide scores on the same variants for the person and the 525 European founders, and a genome-wide score is often
 the stronger one (signal over size). No score is chosen by hand: running this again picks the same ones until the
@@ -130,7 +132,7 @@ def lead_study(trait):
     """The GWAS Catalog study nutrition.py would score the trait from (the same rule), for the printout."""
     sys.path.insert(0, ROOT)
     from cluster_analysis.nutrition import nutrition
-    rows = nutrition.gwas_rows(set(trait["ids"]))
+    rows = nutrition.gwas_rows(set(trait["ids"]), odds=True)
     study, leads = nutrition.anchor_study(rows) if rows else (None, [])
     return study, leads
 
@@ -220,7 +222,9 @@ def main():
                      "cluster_analysis/fertility/scores.py by a fixed rule (see its docstring) for the traits score_traits.json "
                      "chooses; don't edit by hand. A marker with pgs_ref is a PGS Catalog score placed by rank among the 1000 "
                      "Genomes European founders (genome/pgs_reference.py, set 'fertility'); one without is scored from the lead "
-                     "variants of one GWAS Catalog study.",
+                     "variants of one GWAS Catalog study. odds_ratios: the GWAS Catalog's odds ratios count as signed "
+                     "effects (ln OR), as most of these traits are case-control studies (nutrition.gwas_rows).",
+            "odds_ratios": True,
             "tests": tests}
     with open(OUT, "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)

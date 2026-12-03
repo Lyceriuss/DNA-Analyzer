@@ -1,5 +1,6 @@
 {
- "about": "Polygenic scores for the fertility module's reproductive traits, read by nutrition.py --config cluster_analysis/fertility/scores.json --prefix fer (profiles.py run --steps fertility). Written by cluster_analysis/fertility/scores.py by a fixed rule (see its docstring) for the traits score_traits.json chooses; don't edit by hand. A marker with pgs_ref is a PGS Catalog score placed by rank among the 1000 Genomes European founders (genome/pgs_reference.py, set 'fertility'); one without is scored from the lead variants of one GWAS Catalog study.",
+ "about": "Polygenic scores for the fertility module's reproductive traits, read by nutrition.py --config cluster_analysis/fertility/scores.json --prefix fer (profiles.py run --steps fertility). Written by cluster_analysis/fertility/scores.py by a fixed rule (see its docstring) for the traits score_traits.json chooses; don't edit by hand. A marker with pgs_ref is a PGS Catalog score placed by rank among the 1000 Genomes European founders (genome/pgs_reference.py, set 'fertility'); one without is scored from the lead variants of one GWAS Catalog study. odds_ratios: the GWAS Catalog's odds ratios count as signed effects (ln OR), as most of these traits are case-control studies (nutrition.gwas_rows).",
+ "odds_ratios": true,
  "tests": [
   {
    "id": "menopause",
@@ -146,6 +147,103 @@
      "pmid": "30202859",
      "flag": null,
      "rank_pct": 13.6
+    }
+   }
+  },
+  {
+   "id": "period_pain",
+   "name": "Period pain",
+   "group": "Fertility",
+   "track": "cycle",
+   "sex": "female",
+   "words": {
+    "more": "more period pain",
+    "less": "less period pain",
+    "average": "average"
+   },
+   "markers": [
+    {
+     "id": "period_pain",
+     "name": "Period pain",
+     "traits": [
+      "EFO_0007889",
+      "HP_0100607"
+     ],
+     "higher": "worse"
+    }
+   ],
+   "selected": {
+    "kind": "gwas",
+    "candidates": 0,
+    "in_catalog": 0,
+    "best_catalog_r2": null,
+    "study": "GCST003927",
+    "leads": 1,
+    "publication": {
+     "author": "Jones AV",
+     "year": "2016",
+     "pmid": "27454463"
+    },
+    "impact": {
+     "pct": 0.48,
+     "study": "GCST003927",
+     "leads": 1,
+     "with_p": 1,
+     "n": 11891,
+     "case_control": false,
+     "author": "Jones AV",
+     "year": "2016",
+     "pmid": "27454463",
+     "flag": null,
+     "rank_pct": 11.1
+    }
+   }
+  },
+  {
+   "id": "heavy_bleeding",
+   "name": "Heavy periods",
+   "group": "Fertility",
+   "track": "cycle",
+   "sex": "female",
+   "words": {
+    "more": "more likely",
+    "less": "less likely",
+    "average": "average"
+   },
+   "markers": [
+    {
+     "id": "heavy_bleeding",
+     "name": "Heavy periods",
+     "traits": [
+      "HP_0000132"
+     ],
+     "higher": "worse"
+    }
+   ],
+   "selected": {
+    "kind": "gwas",
+    "candidates": 0,
+    "in_catalog": 0,
+    "best_catalog_r2": null,
+    "study": "GCST90454221",
+    "leads": 10,
+    "publication": {
+     "author": "Pujol Gualdo N",
+     "year": "2025",
+     "pmid": "40069456"
+    },
+    "impact": {
+     "pct": 0.2,
+     "study": "GCST90454221",
+     "leads": 10,
+     "with_p": 10,
+     "n": 249874,
+     "case_control": true,
+     "author": "Pujol Gualdo N",
+     "year": "2025",
+     "pmid": "40069456",
+     "flag": null,
+     "rank_pct": 6.8
     }
    }
   },
