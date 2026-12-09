@@ -1,0 +1,126 @@
+{
+ "about": "Numbers the report computes from a study's own figures, which therefore do not appear verbatim in its abstract. One row per (PMID, number), with how it was derived. 'prose' lists numbers the written text may give without a source because they define a term or count days, not report a finding: each with a piece of the text it stands in and why.",
+ "numbers": [
+  {
+   "pmid": "26763552",
+   "number": "24",
+   "why": "Du 2016 age band 20 ≤ age < 25, printed as 20–24"
+  },
+  {
+   "pmid": "26763552",
+   "number": "29",
+   "why": "Du 2016 age band 25 ≤ age < 30, printed as 25–29"
+  },
+  {
+   "pmid": "26763552",
+   "number": "32",
+   "why": "Du 2016 age band 30 ≤ age < 33, printed as 30–32"
+  },
+  {
+   "pmid": "26763552",
+   "number": "36",
+   "why": "Du 2016 age band 33 ≤ age < 37, printed as 33–36"
+  },
+  {
+   "pmid": "26763552",
+   "number": "39",
+   "why": "Du 2016 age band 37 ≤ age < 40, printed as 37–39"
+  },
+  {
+   "pmid": "10202882",
+   "number": "50",
+   "why": "Treloar/Saha: the 51% heritability, rounded to about half"
+  },
+  {
+   "pmid": "35061039",
+   "number": "28",
+   "why": "Thombre Kulkarni: HR 1.28, written as 28% higher"
+  },
+  {
+   "pmid": "24518590",
+   "number": "35",
+   "why": "Kim 2014: 20 + 15 studies in the two analyses"
+  },
+  {
+   "pmid": "10999835",
+   "number": "15",
+   "why": "Perez Mayorga 2000: 46.8 − 31.8 ampoules of FSH, the difference"
+  },
+  {
+   "pmid": "3393170",
+   "number": "69",
+   "why": "Wilcox 1988: 100 − 31% lost, the share carried on"
+  },
+  {
+   "pmid": "3393170",
+   "number": "9",
+   "why": "Wilcox 1988: 31% − 22%, the losses that were recognised"
+  },
+  {
+   "pmid": "9418699",
+   "number": "24",
+   "why": "Sutton 1997: 7 + 7 + 10 women across the arms"
+  },
+  {
+   "pmid": "29460096",
+   "number": "30",
+   "why": "Zhu 2018: the BMI category bound, 30 kg/m²"
+  },
+  {
+   "pmid": "31482137",
+   "number": "15",
+   "why": "Cycle figure: the ovulation day from the mean cycle and luteal phase"
+  },
+  {
+   "pmid": "7477165",
+   "number": "15",
+   "why": "Cycle figure: the ovulation day from the mean cycle and luteal phase"
+  },
+  {
+   "pmid": "10362823",
+   "number": "15",
+   "why": "Cycle figure: the ovulation day from the mean cycle and luteal phase"
+  },
+  {
+   "pmid": "28119483",
+   "number": "14.1",
+   "why": "Mishra 2017 (InterLACE): from the full text, read by menopause.json"
+  },
+  {
+   "pmid": "10999835",
+   "number": "8.9",
+   "why": "Perez Mayorga 2000: Asn/Ser against Asn/Asn ampoules of FSH, the difference"
+  }
+ ],
+ "prose": [
+  {
+   "text": "day 1 of the new one",
+   "numbers": [
+    "1"
+   ],
+   "why": "the convention that counts the cycle from day 1"
+  },
+  {
+   "text": "0.80 means 20% lower",
+   "numbers": [
+    "0.80",
+    "20"
+   ],
+   "why": "an example explaining what a ratio means"
+  },
+  {
+   "text": "1 is no change",
+   "numbers": [
+    "1"
+   ],
+   "why": "the definition of an odds ratio"
+  },
+  {
+   "text": "1 is perfect",
+   "numbers": [
+    "1"
+   ],
+   "why": "the definition of imputation r²"
+  }
+ ]
+}

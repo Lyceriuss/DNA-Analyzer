@@ -239,3 +239,81 @@
       feSource(item, r.study, r.pmid);
     }
   });
+
+  // The fertility report: a PDF of the person's fertility, written on this machine by the local server
+  // (explorer/server.py, /api/fertility/report; cluster_analysis/fertility/report). Only for women's profiles and only
+  // when the page is served by `explorer serve`: opened from disk there is no API and the card stays hidden.
+  let feReportTimer = null;
+  dash.draw('fe-report', (el) => {
+    const card = el.closest('.gx-card');
+    const who = gx.who();
+    clearTimeout(feReportTimer);
+    if (feSex(who) !== 'female' || location.protocol === 'file:') { card.hidden = true; return; }
+    const when = (t) => new Date(t * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const secs = (s) => (s < 90 ? `${Math.max(1, Math.round(s))} s` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`);
+    const draw = (st, msg) => {
+      if (gx.who() !== who) return;
+      el.replaceChildren();
+      if (st.refused) { card.hidden = true; return; }
+      card.hidden = false;
+      bmMake(el, 'span', 'gx-label', 'Report');
+      bmMake(el, 'h2', null, 'The fertility report');
+      bmMake(el, 'p', 'gx-note', `A PDF of about a hundred pages: the cycle, the genes that run it, ${who}'s scores and archetypes, ` +
+        'getting older and the chance of a baby, outside factors, endometriosis and IVF, with the technical appendix and the references. ' +
+        'Every number about the research is checked against the abstract of the study it cites before the PDF is written. ' +
+        'It is written on this computer and stays here.');
+      const job = st.job;
+      const running = job && job.state === 'running';
+      const row = bmMake(el, 'div', 'fr-row fe-report-row');
+      if (st.built && !running) {
+        const a = bmMake(row, 'a', 'fr-go fe-report-open', 'Open the report');
+        a.href = `/api/fertility/report.pdf?id=${encodeURIComponent(who)}&t=${st.built}`;
+        a.target = '_blank'; a.rel = 'noopener';
+      }
+      const b = bmMake(row, 'button', st.built ? 'fr-ghost' : 'fr-go', running ? 'Writing the report…' : st.built ? 'Write it again' : 'Write the report');
+      b.type = 'button';
+      b.disabled = running || st.busy;
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        try {
+          const r = await fetch('/api/fertility/report', { method: 'POST', headers: { 'X-GX': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ id: who }) });
+          const j = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(j.error || `The server answered ${r.status}.`);
+          draw(j); poll();
+        } catch (e) { draw(st, e.message); }
+      });
+      const info = bmMake(el, 'p', 'gx-note fe-report-info');
+      if (running) {
+        const last = (job.log || []).filter((x) => !/^\s/.test(x)).slice(-1)[0];
+        info.textContent = `Writing: ${secs(Date.now() / 1000 - job.started)} so far; it usually takes under a minute.` + (last ? ` ${last}` : '');
+      } else if (job && job.state === 'failed') {
+        info.classList.add('fr-bad');
+        info.textContent = `The report was not written: ${job.error || 'the build stopped.'}`;
+        const lines = (job.log || []).filter((x) => /^\s+\S/.test(x));
+        if (lines.length) {
+          const d = bmMake(el, 'details', 'fe-quote');
+          bmMake(d, 'summary', null, 'The numbers the check did not find in their studies');
+          bmMake(d, 'pre', 'fe-report-log', lines.join('\n')).setAttribute('data-i18n-skip', '');
+        }
+      } else if (st.built) {
+        const c = st.check;
+        info.textContent = `Written ${when(st.built)}, ${(st.size / 1048576).toFixed(1)} MB.` +
+          (c ? ` ${Number(c.found).toLocaleString('en-US')} numbers found in the studies they cite, ${c.problems} not found.` : '');
+      } else if (st.busy) {
+        info.textContent = 'Another report is being written; this one can start when it is done.';
+      } else {
+        info.textContent = `${who} has no report yet. Writing it takes about a minute.`;
+      }
+      if (msg) { const m = bmMake(el, 'p', 'gx-note fr-bad', msg); m.setAttribute('role', 'alert'); }
+      if (running || st.busy) poll();
+    };
+    const load = async () => {
+      try {
+        const r = await fetch(`/api/fertility/report?id=${encodeURIComponent(who)}`, { cache: 'no-store' });
+        if (!r.ok) throw new Error(String(r.status));
+        draw(await r.json());
+      } catch (e) { if (gx.who() === who) card.hidden = true; }   // no local server: no card
+    };
+    const poll = () => { clearTimeout(feReportTimer); feReportTimer = setTimeout(load, 2000); };
+    load();
+  });

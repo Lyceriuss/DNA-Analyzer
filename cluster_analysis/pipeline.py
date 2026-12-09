@@ -626,6 +626,13 @@ def add(src, pid, sex=None, lite=False, parents=None, exclude=None):
             st["done_parts"], st["detail"] = 1, "Rebuilding the page"
             run.save()
             stream(run, sid, [sys.executable, "-m", "cluster_analysis.explorer", "site"])
+            if sex == "female":   # the fertility report reads the exported theme calls: after the export
+                st["detail"] = "Writing the fertility report"
+                run.save()
+                try:
+                    stream(run, sid, [sys.executable, "-m", "cluster_analysis.fertility.report", pid])
+                except Exception as e:   # noqa: BLE001  (the person is added all the same; the log says why)
+                    run.log(f"!!! fertility report: {e}")
             run.finish(sid, "Done")
         register(pid, sex, os.path.relpath(dest, ROOT).replace(os.sep, "/"), lite, pending=False, parents=run.s.get("parents"))
         run.s.update(state="done", ended=now())

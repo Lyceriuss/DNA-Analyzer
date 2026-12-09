@@ -150,6 +150,8 @@ def run(pids, steps):
             cmds.append(py + ["cluster_analysis.nutrition.nutrition", "--config", "cluster_analysis/fertility/scores.json", "--prefix", "fer",
                               "--dna", p["dna"], "--out-dir", od, "--sex", "women"])
             cmds.append(py + ["cluster_analysis.fertility.module", "--dna", p["dna"], "--out-dir", od])
+        if "fertility" in steps:   # endometriosis risk variants: hers for chapter 6, a father's for a daughter's range
+            cmds.append(py + ["cluster_analysis.fertility.endometriosis", "--dna", p["dna"], "--out-dir", od])
         if "inheritance" in steps:
             cmds.append(py + ["cluster_analysis.inheritance", "--person", p["id"]])
             # The person's own place on every trait (Biomarkers tab) -> profiles/<id>/trait_scores.json

@@ -265,12 +265,65 @@ smoked and age at quitting, first period and children as numbers, the pill, endo
 (`fm.answers.<person>`, answers from 0.1.19 migrated). A change redraws the overview, period pain and menopause cards,
 not the boxes, so typing isn't interrupted; each card maps the numbers to its studies' categories (`fmMap`, `fcMap`).
 
+## The fertility report (`report/`)
+
+A PDF for one female profile: the cycle and age, the genetics, the person's scores and archetypes, getting older and
+the chance of a baby, hormones, and endometriosis as chapter 6, with a technical appendix and the references. Built by
+`python -m cluster_analysis.fertility.report <profile> [--age N] [--no-strict]`; "Add a person" runs it for female
+profiles after the explorer (`pipeline.py`, not fatal), and the Fertility tab's report card builds it for a profile
+already loaded (below). `report.refuse()` turns away male profiles and any profile
+marked `"minor": true` in `profiles.json`. It reads the module's outputs and the explorer's exported `theme_genes.json`,
+so it runs after both. It writes into the profile's `reports/` folder (git-ignored with the rest of `data/output`;
+`.gitignore` also ignores the report file names anywhere). The whole process, from the research notes to the checked
+PDF, and how to change the report: `cluster_analysis/fertility/report/report_fertility.md`.
+
+| File | What it holds |
+|---|---|
+| `report.py` | the document: chapters, the person's parts, the number check's hooks |
+| `endometriosis.py` | chapter 6 (`fertility_chapter`) and the same text as a report of its own |
+| `book.py` | typesetting: fonts (Segoe UI, else reportlab's Vera on Linux), styles, Markdown blocks, figures, contents |
+| `charts.py` | the drawn charts, and the study values of the fixed ones, each label naming its study |
+| `estimates.py` | the menopause, egg-pool and chance-of-a-baby estimates, as in `menopause.py` |
+| `text/*.md` | the written text, with `{{chart:...}}` places for the charts |
+| `citations.json` | which PMID each "(Author Year)" means; the `endometriosis` map applies while chapter 6 is written |
+| `pubmed.py` | PubMed records (efetch) through the lookup cache, namespace `pubmed_record` |
+| `verify.py`, `derived.json` | the number check and the numbers it accepts without finding them |
+| `report_fertility.md` | the process, end to end: sources, build steps, the check, outputs, how to change it |
+
+### The number check
+
+The baseline of the report is that every number about the research is in the study it cites. `verify.check` splits
+the text that went into the PDF into units (a paragraph, a list item, a table row; a figure with its caption and the
+labels drawn in it), finds the studies a unit cites (bracketed or bare "Author Year", `PMID n`, the numbered markers),
+and looks for each number in their titles and abstracts. Matching allows rounding to the printed precision, ×100 and
+÷100 (0.51 and 51%), number words, "million" and the thousands separators PubMed and the report use.
+
+Not data: axis ticks (four or more rising labels, an evenly spaced run, a log run), years and author-years, chapter
+references, "in 100" and "of 100", variant and gene names, licence versions, scientific notation and formula constants.
+
+Values computed from the person are written through `you()` (`\x03…\x04`, stripped before typesetting) and
+counted, not looked up: percentiles, copies, estimates, the model's chances, gene descriptions from UniProt or NCBI
+Gene, GTEx evidence, the axes of charts drawn on the person's own range.
+
+`derived.json` lists, per PMID, the numbers the report works out from a study's figures, each with its reason, and
+under `prose` the numbers the written text may give without a source (definitions, the day count). Written text is
+marked by `render()` (`verify.PROSE`): a number in it with no citation fails the check.
+
+A build fails while any number is unaccounted for (`--no-strict` writes the PDF anyway). The details go to
+`reports/fertility_report_check.json` in the profile's folder (`endometriosis_report_check.json` for the chapter on its own):
+the counts, the problems, and the units with numbers and no citation, which are generated text about the person.
+
+The check is the baseline a language model would build on: anything a model adds to the report later has to pass it.
+
 ## The tab (`explorer/fe.*`)
 
 The Fertility tab, after Biomarkers, is drawn from scratch by `fe.js` and reuses the Biomarkers score card (`bmCard`).
 A male profile gets a line saying the tab is for female profiles.
 
-1. The hero: what the tab shows for this person.
+1. The hero: what the tab shows for this person. Under it, for women's profiles when the page is served by
+   `explorer serve`, the report card (0.1.23): "Write the report" builds the PDF in the background through the
+   local server (`/api/fertility/report`, `server.py` `FertilityReport`, one at a time), "Open the report" opens it
+   from `reports/`, and the card says when it was written and what the number check found, or why a build stopped.
 2. At a glance, then the shared answers (above).
 3. Period pain and the cycle (above).
 4. Egg reserve and menopause (above).

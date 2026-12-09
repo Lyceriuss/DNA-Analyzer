@@ -1,0 +1,688 @@
+{
+ "_about": "Chapter 2 of the personal fertility report: the steps of chapter 1 with the genes that run them. This file only chooses the steps, genes and the tissue where each step happens; what a gene does is UniProt's function text (fd_genes / uniprot_card), and each sign (+1: more of the gene pushes the step up, -1: holds it back) quotes its source in 'why'. A reading counts for a step only if the person's variant changes the gene in that step's tissue (GTEx, fd_impact) or a study measured the form she carries (fd_impact study items).",
+ "steps": [
+  {
+   "id": "loop",
+   "title": "The control loop: brain and pituitary",
+   "recap": "GnRH leaves the hypothalamus in pulses set by the KNDy cells, and the pituitary answers with FSH and LH; inhibin from the follicles holds FSH back (Moore 2023, PMID 38170643; Mihm 2011, PMID 20869180).",
+   "attributes": [
+    {
+     "id": "pulse",
+     "name": "GnRH pulse drive",
+     "where": "hypothalamus",
+     "tissues": [
+      "Brain_Hypothalamus"
+     ],
+     "words": [
+      "stronger",
+      "weaker"
+     ],
+     "genes": [
+      {
+       "gene": "KISS1",
+       "sign": 1,
+       "why": "kisspeptin modulates the secretion of GnRH from GnRH neurons (UniProt); it drives each pulse (Moore 2023, PMID 38170643)"
+      },
+      {
+       "gene": "KISS1R",
+       "sign": 1,
+       "why": "the receptor for kisspeptin on GnRH neurons (UniProt)"
+      },
+      {
+       "gene": "GNRH1",
+       "sign": 1,
+       "why": "the master regulator of the axis, released in pulses (UniProt)"
+      },
+      {
+       "gene": "TACR3",
+       "sign": 1,
+       "why": "the receptor for neurokinin B (UniProt), which starts each synchronised burst (Moore 2023, PMID 38170643)"
+      },
+      {
+       "gene": "OPRK1",
+       "sign": -1,
+       "why": "the receptor for dynorphins (UniProt); dynorphin ends each burst (Moore 2023, PMID 38170643)"
+      }
+     ]
+    },
+    {
+     "id": "release",
+     "name": "FSH and LH release",
+     "where": "pituitary",
+     "tissues": [
+      "Pituitary"
+     ],
+     "words": [
+      "more",
+      "less"
+     ],
+     "genes": [
+      {
+       "gene": "GNRHR",
+       "sign": 1,
+       "why": "mediates GnRH's action to stimulate the secretion of LH and FSH (UniProt)"
+      },
+      {
+       "gene": "CGA",
+       "sign": 1,
+       "why": "the shared alpha chain of FSH, LH and hCG (UniProt)"
+      },
+      {
+       "gene": "FSHB",
+       "sign": 1,
+       "why": "the beta chain specific to FSH (UniProt)"
+      },
+      {
+       "gene": "LHB",
+       "sign": 1,
+       "why": "the beta chain specific to LH (UniProt)"
+      }
+     ],
+     "cards": [
+      {
+       "name": "LHB W8R (variant LH)",
+       "sign": 0
+      }
+     ]
+    },
+    {
+     "id": "brake",
+     "name": "Inhibin brake on FSH",
+     "where": "ovary",
+     "tissues": [
+      "Ovary"
+     ],
+     "words": [
+      "stronger",
+      "weaker"
+     ],
+     "genes": [
+      {
+       "gene": "INHA",
+       "sign": 1,
+       "why": "inhibins inhibit the secretion of FSH by the pituitary (UniProt)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "follicle",
+   "title": "The follicular phase: one follicle wins",
+   "recap": "FSH grows a group of follicles; one is selected and the rest die back. AMH holds back new follicles and lowers their sensitivity to FSH; signals from the egg drive the follicle's growth (Mihm 2011, PMID 20869180; Chen 2023, PMID 37410375).",
+   "attributes": [
+    {
+     "id": "fsh_response",
+     "name": "Follicle response to FSH",
+     "where": "ovary",
+     "tissues": [
+      "Ovary"
+     ],
+     "words": [
+      "stronger",
+      "weaker"
+     ],
+     "genes": [
+      {
+       "gene": "FSHR",
+       "sign": 1,
+       "why": "the receptor for FSH, regulating follicle development and steroid making (UniProt)"
+      },
+      {
+       "gene": "AMH",
+       "sign": -1,
+       "why": "AMH lowers the sensitivity of growing follicles to FSH (Chen 2023, PMID 37410375)"
+      },
+      {
+       "gene": "AMHR2",
+       "sign": -1,
+       "why": "AMH's own receptor, through which it acts (UniProt)"
+      }
+     ],
+     "cards": [
+      {
+       "name": "FSHR N680S",
+       "sign": -1,
+       "why": "Ser680/Ser680 'is associated with higher ovarian threshold to FSH' (Greb 2005, PMID 15886248)"
+      }
+     ]
+    },
+    {
+     "id": "growth",
+     "name": "Egg-to-follicle growth signals",
+     "where": "ovary",
+     "tissues": [
+      "Ovary"
+     ],
+     "words": [
+      "stronger",
+      "weaker"
+     ],
+     "genes": [
+      {
+       "gene": "GDF9",
+       "sign": 1,
+       "why": "required for follicle growth; promotes primordial follicle development (UniProt)"
+      },
+      {
+       "gene": "BMP15",
+       "sign": 1,
+       "why": "the egg's own growth factor that stimulates follicle and granulosa cell growth (UniProt)"
+      },
+      {
+       "gene": "BMPR1B",
+       "sign": 1,
+       "why": "a receptor of the BMP family in antral follicle growth (Gene Ontology GO:0001547)"
+      },
+      {
+       "gene": "KITLG",
+       "sign": 1,
+       "why": "the kit ligand, essential for cell survival and gametogenesis (UniProt); the kit system controls the start of growth (Gougeon 2010, PMID 20362973)"
+      },
+      {
+       "gene": "FOXL2",
+       "sign": 1,
+       "why": "essential for the differentiation and maintenance of the ovary (UniProt)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "oestradiol",
+   "title": "Making oestradiol",
+   "recap": "Theca cells turn cholesterol into androgens under LH, and granulosa cells turn those androgens into oestradiol under FSH (Wu 2026, PMID 42477782).",
+   "attributes": [
+    {
+     "id": "e2",
+     "name": "Oestradiol making",
+     "where": "ovary",
+     "tissues": [
+      "Ovary"
+     ],
+     "words": [
+      "more",
+      "less"
+     ],
+     "genes": [
+      {
+       "gene": "STAR",
+       "sign": 1,
+       "why": "brings cholesterol into the mitochondria, the first step of every steroid hormone (UniProt)"
+      },
+      {
+       "gene": "CYP11A1",
+       "sign": 1,
+       "why": "cuts cholesterol to pregnenolone, the precursor of most steroid hormones (UniProt)"
+      },
+      {
+       "gene": "CYP17A1",
+       "sign": 1,
+       "why": "a step in androgen making, the raw material for oestradiol (UniProt)"
+      },
+      {
+       "gene": "HSD3B2",
+       "sign": 1,
+       "why": "plays a crucial role in the making of all classes of steroid hormones (UniProt)"
+      },
+      {
+       "gene": "CYP19A1",
+       "sign": 1,
+       "why": "aromatase: turns androgens into the oestrogens estrone and estradiol (UniProt)"
+      },
+      {
+       "gene": "HSD17B1",
+       "sign": 1,
+       "why": "converts estrone to the more potent estradiol (UniProt)"
+      },
+      {
+       "gene": "HSD17B7",
+       "sign": 1,
+       "why": "reduces oestrogens and androgens, regulating their potency (UniProt)"
+      },
+      {
+       "gene": "HSD17B2",
+       "sign": -1,
+       "why": "oxidises estradiol to the less active estrone (UniProt)"
+      },
+      {
+       "gene": "HSD17B11",
+       "sign": 0,
+       "why": "listed in oestrogen making (Gene Ontology GO:0006703); UniProt gives it a role in androgen metabolism, with no direction for oestradiol"
+      },
+      {
+       "gene": "HSD17B8",
+       "sign": 0,
+       "why": "listed in oestrogen making (Gene Ontology GO:0006703); UniProt describes its role in mitochondrial fatty acid synthesis, with no direction for oestradiol"
+      }
+     ],
+     "cards": [
+      {
+       "name": "AMH I49S",
+       "sign": 1,
+       "why": "carriers of Ser49 'had higher serum estradiol (E(2)) levels on menstrual cycle day 3' (Kevenaar 2007, PMID 17337470)"
+      },
+      {
+       "name": "AMHR2 -482A>G",
+       "sign": 1,
+       "why": "carriers of -482G 'also had higher follicular phase E(2) levels' (Kevenaar 2007, PMID 17337470)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "ovulation",
+   "title": "Ovulation",
+   "recap": "The LH surge ruptures the follicle wall, completes the egg's maturation and releases it from its pause in meiosis; the follicle's cumulus cells expand around the egg (Kerin 1982, PMID 6821195; Liu 2013, PMID 23217677).",
+   "attributes": [
+    {
+     "id": "trigger",
+     "name": "Ovulation trigger response",
+     "where": "ovary",
+     "tissues": [
+      "Ovary"
+     ],
+     "words": [
+      "stronger",
+      "weaker"
+     ],
+     "genes": [
+      {
+       "gene": "LHCGR",
+       "sign": 1,
+       "why": "the receptor for LH and hCG (UniProt)"
+      },
+      {
+       "gene": "PGR",
+       "sign": 1,
+       "why": "the progesterone receptor, a step of the ovulation pathway (Reactome R-HSA-9725885)"
+      },
+      {
+       "gene": "PTGS2",
+       "sign": 1,
+       "why": "makes the prostaglandins of the inflammatory response (UniProt) that ovulation resembles (Chen 2025, PMID 41180501)"
+      },
+      {
+       "gene": "PTGES",
+       "sign": 1,
+       "why": "the last enzyme in making prostaglandin E2 (UniProt)"
+      },
+      {
+       "gene": "EREG",
+       "sign": 1,
+       "why": "epiregulin, a signal of ovulation and cumulus expansion (Gene Ontology GO:0030728, GO:0001550)"
+      },
+      {
+       "gene": "TNFAIP6",
+       "sign": 1,
+       "why": "organises the matrix of the expanding cumulus (UniProt; Gene Ontology GO:0001550)"
+      },
+      {
+       "gene": "HAS2",
+       "sign": 1,
+       "why": "makes hyaluronan, the main matrix of the cumulus (UniProt)"
+      },
+      {
+       "gene": "PTX3",
+       "sign": 1,
+       "why": "plays a role in female fertility (UniProt)"
+      },
+      {
+       "gene": "HSP90AA1",
+       "sign": 0,
+       "why": "a chaperone of the progesterone receptor before it binds progesterone (Reactome R-HSA-9725885); no direction for ovulation"
+      }
+     ],
+     "cards": [
+      {
+       "name": "LHCGR N312S",
+       "sign": 0
+      }
+     ]
+    },
+    {
+     "id": "release_egg",
+     "name": "Egg maturation",
+     "where": "ovary",
+     "tissues": [
+      "Ovary"
+     ],
+     "words": [
+      "more",
+      "less"
+     ],
+     "genes": [
+      {
+       "gene": "PABPC1L",
+       "sign": 1,
+       "why": "involved in egg maturation and early embryo development (UniProt)"
+      },
+      {
+       "gene": "NPPC",
+       "sign": -1,
+       "why": "the signal that keeps the egg paused in meiosis until the surge (Liu 2013, PMID 23217677)"
+      },
+      {
+       "gene": "NPR2",
+       "sign": -1,
+       "why": "the receptor for NPPC that makes the pausing cGMP (UniProt; Liu 2013, PMID 23217677)"
+      },
+      {
+       "gene": "TUBB8",
+       "sign": 0,
+       "why": "a tubulin, the building block of the spindle (UniProt), listed in egg maturation (Gene Ontology GO:0001556); no direction for the step"
+      },
+      {
+       "gene": "RAB24",
+       "sign": 0,
+       "why": "a regulator of membrane traffic (UniProt), listed in egg maturation (Gene Ontology GO:0001556); no direction for the step"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "luteal",
+   "title": "The luteal phase: the corpus luteum",
+   "recap": "The corpus luteum makes progesterone in answer to LH, from cholesterol carried in by StAR; without a pregnancy, prostaglandin F2α helps end it (Devoto 2002, PMID 11900886; Mihm 2011, PMID 20869180).",
+   "attributes": [
+    {
+     "id": "p4",
+     "name": "Progesterone making",
+     "where": "ovary",
+     "tissues": [
+      "Ovary"
+     ],
+     "words": [
+      "more",
+      "less"
+     ],
+     "genes": [
+      {
+       "gene": "LHCGR",
+       "sign": 1,
+       "why": "the corpus luteum's progesterone depends entirely on LH (Devoto 2002, PMID 11900886), through this receptor (UniProt)"
+      },
+      {
+       "gene": "STAR",
+       "sign": 1,
+       "why": "carries cholesterol into the mitochondria; it falls as the corpus luteum ends (Devoto 2002, PMID 11900886)"
+      },
+      {
+       "gene": "STARD3",
+       "sign": 1,
+       "why": "moves cholesterol within the cell, a step before StAR (Reactome R-HSA-196126)"
+      },
+      {
+       "gene": "STARD4",
+       "sign": 1,
+       "why": "moves cholesterol within the cell, a step before StAR (Reactome R-HSA-196126)"
+      },
+      {
+       "gene": "CYP11A1",
+       "sign": 1,
+       "why": "cuts cholesterol to pregnenolone (UniProt)"
+      },
+      {
+       "gene": "HSD3B2",
+       "sign": 1,
+       "why": "turns pregnenolone into progesterone (Reactome R-HSA-196350)"
+      }
+     ]
+    },
+    {
+     "id": "luteolysis",
+     "name": "The signal that ends the corpus luteum",
+     "where": "ovary",
+     "tissues": [
+      "Ovary"
+     ],
+     "words": [
+      "stronger",
+      "weaker"
+     ],
+     "genes": [
+      {
+       "gene": "AKR1C3",
+       "sign": 1,
+       "why": "makes prostaglandin F2α (Reactome R-HSA-2161549)"
+      },
+      {
+       "gene": "PTGFR",
+       "sign": 1,
+       "why": "the receptor for prostaglandin F2α (UniProt)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lining",
+   "title": "The lining and implantation",
+   "recap": "Oestradiol grows the lining; progesterone, through its receptor, turns it receptive for a window of about days 20 to 24 (Raine-Fenning 2004, PMID 15327609; Achache 2006, PMID 16982667).",
+   "attributes": [
+    {
+     "id": "growth_e2",
+     "name": "Lining growth on oestradiol",
+     "where": "womb",
+     "tissues": [
+      "Uterus"
+     ],
+     "words": [
+      "stronger",
+      "weaker"
+     ],
+     "genes": [
+      {
+       "gene": "ESR1",
+       "sign": 1,
+       "why": "the oestrogen receptor, affecting cell growth and differentiation in target tissues (UniProt)"
+      },
+      {
+       "gene": "HSD17B1",
+       "sign": 1,
+       "why": "converts estrone to the more potent estradiol (UniProt), here in the womb itself"
+      }
+     ]
+    },
+    {
+     "id": "receptive",
+     "name": "Lining response to progesterone",
+     "where": "womb",
+     "tissues": [
+      "Uterus"
+     ],
+     "words": [
+      "stronger",
+      "weaker"
+     ],
+     "genes": [
+      {
+       "gene": "PGR",
+       "sign": 1,
+       "why": "the progesterone receptor (UniProt)"
+      },
+      {
+       "gene": "HOXA10",
+       "sign": 0,
+       "why": "a transcription factor the fertility cluster lists for the receptive lining; UniProt gives no direction for this step"
+      },
+      {
+       "gene": "HAND2",
+       "sign": 0,
+       "why": "a transcription factor the fertility cluster lists for the receptive lining; UniProt gives no direction for this step"
+      },
+      {
+       "gene": "PPID",
+       "sign": 0,
+       "why": "a co-chaperone in the complex that holds steroid receptors before their hormone binds (UniProt; Reactome R-HSA-9725885); no direction for the step"
+      }
+     ],
+     "cards": [
+      {
+       "name": "PGR V660L (PROGINS)",
+       "sign": -1,
+       "why": "the PROGINS receptor 'is less responsive to progestin compared with the most common PR' (Romano 2007, PMID 17293450)"
+      }
+     ]
+    },
+    {
+     "id": "attach",
+     "name": "Embryo attachment",
+     "where": "womb",
+     "tissues": [
+      "Uterus"
+     ],
+     "words": [
+      "stronger",
+      "weaker"
+     ],
+     "genes": [
+      {
+       "gene": "LIF",
+       "sign": 1,
+       "why": "a cytokine of the receptive lining (Gene Ontology GO:0007566, embryo implantation)"
+      },
+      {
+       "gene": "ITGB3",
+       "sign": 1,
+       "why": "integrin αVβ3, a receptor for adhesion proteins such as osteopontin (UniProt)"
+      },
+      {
+       "gene": "IL11RA",
+       "sign": 1,
+       "why": "the receptor for interleukin-11 (UniProt), in embryo implantation (Gene Ontology GO:0007566)"
+      },
+      {
+       "gene": "TRO",
+       "sign": 1,
+       "why": "may mediate the first attachment of the embryo to the lining (UniProt)"
+      },
+      {
+       "gene": "BSG",
+       "sign": 0,
+       "why": "basigin, listed in decidualisation and embryo implantation (Gene Ontology GO:0046697, GO:0007566); no direction for the step"
+      },
+      {
+       "gene": "DCAF13",
+       "sign": 0,
+       "why": "listed in decidualisation (Gene Ontology GO:0046697); UniProt describes its role in making ribosomes, with no direction for the step"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shedding",
+   "title": "The period: shedding and cramps",
+   "recap": "When progesterone falls, prostaglandins contract the womb and matrix metalloproteases break the lining down (Mihm 2011, PMID 20869180; Ferries-Rowe 2020, PMID 33030880).",
+   "attributes": [
+    {
+     "id": "cramps",
+     "name": "Prostaglandin cramp signal",
+     "where": "womb",
+     "tissues": [
+      "Uterus"
+     ],
+     "words": [
+      "stronger",
+      "weaker"
+     ],
+     "genes": [
+      {
+       "gene": "PTGS2",
+       "sign": 1,
+       "why": "the enzyme that starts prostaglandin making (UniProt)"
+      },
+      {
+       "gene": "AKR1C3",
+       "sign": 1,
+       "why": "makes prostaglandin F2α (Reactome R-HSA-2161549)"
+      },
+      {
+       "gene": "PTGFR",
+       "sign": 1,
+       "why": "the receptor for prostaglandin F2α (UniProt)"
+      },
+      {
+       "gene": "OXTR",
+       "sign": 1,
+       "why": "the receptor for oxytocin (UniProt), a contraction signal of the womb (Reactome R-HSA-388503)"
+      }
+     ]
+    },
+    {
+     "id": "breakdown",
+     "name": "Lining breakdown",
+     "where": "womb",
+     "tissues": [
+      "Uterus"
+     ],
+     "words": [
+      "stronger",
+      "weaker"
+     ],
+     "genes": [
+      {
+       "gene": "MMP1",
+       "sign": 1,
+       "why": "cuts collagens (UniProt)"
+      },
+      {
+       "gene": "MMP3",
+       "sign": 1,
+       "why": "degrades fibronectin, laminin and collagens (UniProt)"
+      },
+      {
+       "gene": "MMP7",
+       "sign": 1,
+       "why": "degrades gelatins and fibronectin (UniProt)"
+      },
+      {
+       "gene": "MMP10",
+       "sign": 1,
+       "why": "degrades fibronectin and gelatins (UniProt)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lifetime",
+   "title": "Across a lifetime: the egg pool",
+   "recap": "The pool of resting follicles shrinks from birth; DNA repair in the eggs is one of the processes that set its pace (Wallace 2010, PMID 20111701).",
+   "attributes": [
+    {
+     "id": "repair",
+     "name": "DNA repair in the egg pool",
+     "where": "ovary",
+     "tissues": [
+      "Ovary"
+     ],
+     "words": [
+      "more",
+      "less"
+     ],
+     "genes": [
+      {
+       "gene": "MCM8",
+       "sign": 1,
+       "why": "part of the MCM8-MCM9 complex that repairs double-strand DNA breaks (UniProt)"
+      },
+      {
+       "gene": "MCM9",
+       "sign": 1,
+       "why": "part of the MCM8-MCM9 complex that repairs double-strand DNA breaks (UniProt)"
+      },
+      {
+       "gene": "BRCA2",
+       "sign": 1,
+       "why": "maintains genome stability by repairing damaged DNA (UniProt)"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

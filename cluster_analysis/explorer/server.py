@@ -47,6 +47,9 @@ The app's life and the person's data:
     GET  /api/profile/scoring?id=P   {"scoring": "calls" | "second", "lite", "job"}: P's trait scoring and its last change
     POST /api/profile/scoring  {"id", "scoring"}: turns the second tier of imputed calls on or off for P's trait scores
                                 (pipeline set_scoring: rescored in the background)
+    GET  /api/fertility/report?id=P   {"built", "size", "check", "job", "refused", "busy"}: P's fertility report PDF
+    GET  /api/fertility/report.pdf?id=P   the PDF, opened in the browser (data/output/.../profiles/P/reports/)
+    POST /api/fertility/report  {"id"}: builds P's report in the background (cluster_analysis/fertility/report), one at a time
     GET  /api/updates           what is installed, what the signed feed offers, and the update job (cluster_analysis/updates.py)
     POST /api/updates           {"action": "check" | "install" | "rollback" | "recompute", "kind"}: one at a time, in the background
     POST /api/delete-all        {"confirm": "delete everything"}: every person, the Ask folder with the saved key,
@@ -372,6 +375,64 @@ class Agent:
                 "quick": state.get("quick"), "turn": state.get("turn") if state["done"] else None}
 
 
+class FertilityReport:
+    """The fertility report PDF of a profile already loaded (cluster_analysis/fertility/report): built on request in
+    the background, one at a time, by the same command "Add a person" runs; the job's last lines are its progress."""
+    job = {"state": "idle", "id": None, "log": [], "error": None, "started": None, "ended": None}
+    lock = threading.Lock()
+
+    @classmethod
+    def status(cls, pid):
+        from cluster_analysis.fertility import report
+        folder = report.reports_dir(pid)
+        pdf = os.path.join(folder, report.PDF)
+        check = None
+        try:
+            with open(os.path.join(folder, report.CHECK), encoding="utf-8") as f:
+                c = json.load(f)
+            check = {"found": c["stats"].get("found"), "derived": c["stats"].get("derived"),
+                     "problems": len(c.get("problems") or [])}
+        except (OSError, ValueError, KeyError):
+            pass
+        st = os.stat(pdf) if os.path.exists(pdf) else None
+        job = dict(cls.job) if cls.job.get("id") == pid else None
+        return {"id": pid, "refused": report.refuse(pid), "built": st and int(st.st_mtime), "size": st and st.st_size,
+                "check": check, "job": job, "busy": cls.job["state"] == "running" and cls.job.get("id") != pid}
+
+    @classmethod
+    def start(cls, pid):
+        from cluster_analysis.fertility import report
+        why = report.refuse(pid)
+        if why:
+            raise ValueError(f"{pid}: {why}.")
+        with cls.lock:
+            if cls.job["state"] == "running":
+                raise RuntimeError(f"The report of {cls.job['id']} is being written; try again when it is done.")
+            cls.job = {"state": "running", "id": pid, "log": [], "error": None, "started": int(time.time()), "ended": None}
+        job = cls.job
+
+        def work():
+            try:
+                p = subprocess.Popen([sys.executable, "-m", "cluster_analysis.fertility.report", pid], cwd=ROOT,
+                                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                                     errors="replace", env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+                                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                for line in p.stdout:
+                    if line.strip():
+                        job["log"] = (job["log"] + [line.rstrip()])[-40:]
+                code = p.wait()
+                if code:
+                    last = [x for x in job["log"] if x.strip()]
+                    job["error"] = last[-1] if last else f"The build stopped (exit {code})."
+                    job["state"] = "failed"
+                else:
+                    job["state"] = "done"
+            except Exception as e:  # noqa: BLE001
+                job.update(state="failed", error=f"{type(e).__name__}: {e}")
+            job["ended"] = int(time.time())
+        threading.Thread(target=work, daemon=True).start()
+
+
 class Lifetime:
     """When the app stops by itself (DNA_AUTOSTOP=1, set by the desktop launcher; never for `explorer serve` run by
     hand). Each open window checks in every 20 s (POST /api/ping) and says goodbye when it closes (/api/bye), so a
@@ -401,7 +462,7 @@ class Lifetime:
     @classmethod
     def working(cls):
         return bool(busy() or Agent.running or Setup.job.get("state") == "running"
-                    or Updates.job.get("state") == "running"
+                    or Updates.job.get("state") == "running" or FertilityReport.job.get("state") == "running"
                     or any(not j.get("done") for j in list(Agent.jobs.values())))
 
     @classmethod
@@ -671,6 +732,29 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             except (OSError, ValueError):
                 job = None
             return self._json(200, {"id": pid, "scoring": predict.scoring_of(p), "lite": bool(p.get("lite")), "job": job})
+        if url.path in ("/api/fertility/report", "/api/fertility/report.pdf"):
+            # The report's state, or the PDF itself (inline: the browser opens it in a tab). GET, so a link can open it;
+            # the Host check keeps other sites out
+            if not self._local():
+                return self._json(403, {"error": "local only"})
+            pid = urllib.parse.parse_qs(url.query).get("id", [""])[0]
+            if not pipeline.ID_RE.match(pid):
+                return self._json(400, {"error": "no such person"})
+            if url.path == "/api/fertility/report":
+                return self._json(200, FertilityReport.status(pid))
+            from cluster_analysis.fertility import report
+            path = os.path.join(report.reports_dir(pid), report.PDF)
+            if report.refuse(pid) or not os.path.exists(path):
+                return self._json(404, {"error": "No report yet."})
+            data = open(path, "rb").read()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/pdf")
+            self.send_header("Content-Disposition", f'inline; filename="fertility_report_{pid}.pdf"')
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if url.path == "/api/updates":
             if not self._local():
                 return self._json(403, {"error": "local only"})
@@ -792,6 +876,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 except ValueError as e:
                     return self._json(400, {"error": str(e)})
                 return self._json(200, Updates.status())
+            if url.path == "/api/fertility/report":
+                pid = str(req.get("id") or "")
+                if not pipeline.ID_RE.match(pid):
+                    return self._json(400, {"error": "No such person."})
+                if busy():
+                    return self._json(409, {"error": "A person is being added; try again when that is done."})
+                try:
+                    FertilityReport.start(pid)
+                except ValueError as e:
+                    return self._json(400, {"error": str(e)})
+                except RuntimeError as e:
+                    return self._json(409, {"error": str(e)})
+                return self._json(200, FertilityReport.status(pid))
             if url.path == "/api/setup/knowledge":
                 Setup.start()
                 return self._json(200, Setup.status())

@@ -89,8 +89,8 @@ sequenceDiagram
 ```
 
 `python -m cluster_analysis.explorer export` writes the datasets, `site` rebuilds the page from its parts, and `serve`
-runs both as needed and serves the result with the API behind "Add a person", Ask and the App menu
-(`explorer/server.py`). The desktop app's launcher starts `serve` and opens the page in its own window. After an update,
+runs both as needed and serves the result with the API behind "Add a person", Ask, the App menu and the Fertility
+tab's report card (`explorer/server.py`; the routes are listed at its top). The desktop app's launcher starts `serve` and opens the page in its own window. After an update,
 the datasets are exported again once, because `version.txt` names an older app.
 
 The old claude.ai artifact is no longer updated; `python -m cluster_analysis.explorer publish` still writes its
