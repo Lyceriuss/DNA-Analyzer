@@ -102,5 +102,29 @@
   "author": "Nephron",
   "licence": "CC BY-SA 3.0",
   "changed": "scaled, converted to PNG"
+ },
+ {
+  "file": "body_slender.jpg",
+  "title": "File:Duval La Naissance de Venus.jpg",
+  "url": "https://commons.wikimedia.org/wiki/File:Duval_La_Naissance_de_Venus.jpg",
+  "author": "Eugène Emmanuel Amaury-Duval (The Birth of Venus, 1862)",
+  "licence": "Public domain",
+  "changed": "cropped to the torso, scaled"
+ },
+ {
+  "file": "body_middle.jpg",
+  "title": "File:La Vérité, par Jules Joseph Lefebvre.jpg",
+  "url": "https://commons.wikimedia.org/wiki/File:La_V%C3%A9rit%C3%A9,_par_Jules_Joseph_Lefebvre.jpg",
+  "author": "Jules Joseph Lefebvre (La Vérité, 1870)",
+  "licence": "Public domain",
+  "changed": "cropped to the torso, scaled"
+ },
+ {
+  "file": "body_full.jpg",
+  "title": "File:Pierre-Auguste Renoir, French - The Large Bathers - Google Art Project.jpg",
+  "url": "https://commons.wikimedia.org/wiki/File:Pierre-Auguste_Renoir,_French_-_The_Large_Bathers_-_Google_Art_Project.jpg",
+  "author": "Pierre-Auguste Renoir (The Large Bathers, 1884–87)",
+  "licence": "Public domain",
+  "changed": "cropped to the torso, scaled"
  }
 ]

@@ -3,7 +3,75 @@
 What changed in each version and why, newest first. Every iteration adds its entry here (the version is in
 `cluster_analysis/version.py`); the design behind each change is in `docs/architecture/`.
 
-## 0.1.23 (in progress, branch `fertility`)
+## 0.1.31 (in progress, branch `fertility`)
+
+**The cover's body types are three real-looking torsos, unlabelled** (the user: the drawn figures were ugly; don't call people petite, average and voluptuous, or any build at all: show three realistic torsos, breasts, waist and hips, at different BMIs, and let the pictures tell it).
+
+- The drawn women (`figure`, `FIGURES`) are gone. `body_types` now shows three torsos cropped from public-domain paintings, shoulders to upper thigh, side by side, picked by the user from 30 cropped candidates (`research/bodytypes/candidates/`, git-ignored): Amaury-Duval's Birth of Venus (1862), Lefebvre's La Vérité (1870) and the centre bather of Renoir's Large Bathers (1884–87), in `fertility/report/images/body_*.jpg` with their entries in `credits.json` (so they appear in the image credits). Earlier rounds put Cranach, Ingres and two Rubens figures there; the user found the choice is easier by eye from a folder.
+- No labels under the pictures (`BODIES` is just the three files); the caption carries the studies' lines (lean: too little energy can stop ovulation, Gordon 2017; heavier: obesity lowered the monthly chance, Boxem 2024) and names the painters.
+- The cycle ring on the cover no longer names genes (`cover_genes` is gone): only "your cycle" in the middle. The gene names meant little before chapter 2 explains them (the user).
+- Tried and dropped: openly licensed photographs (Wikimedia Commons, Openverse) gave no matched set across weights, and a 3D render (Blender with the MakeHuman add-on) did not look real enough.
+
+## 0.1.30 (in progress, branch `fertility`)
+
+**The cover's body types are women, petite to voluptuous** (the user: readers want to see bodies, breasts, torso and below, from petite to voluptuous, to picture themselves and pick the type they are).
+
+- The dress forms are replaced by three standing women in a two-piece swimsuit, drawn front-on from smooth outlines (`figure`, `body_types`, `FIGURES`): Petite, Average and Voluptuous, each with her own bust, waist, hip, thigh and arm widths and a different skin tone. They keep the studies' lines (lean: too little energy can stop ovulation, Gordon 2017; a higher weight: obesity lowered the monthly chance, Boxem 2024), and the caption still says the DNA does not read a body type.
+- The figures are sized so the cover stays one page.
+
+## 0.1.29 (in progress, branch `fertility`)
+
+**A new cover, and the report is the "Reproductive report"** (the user: the figures on page one were awful and not flattering; revamp it completely, and find a better headline than "Your fertility, read from your DNA").
+
+- The cover is redrawn: a dark colour field across the top of the page (`cover_field`, drawn by `Doc.cover_page`) with the title "Reproductive report", the subline "Fertility, hormones and the reproductive years, read from your DNA", the profile and the date, and the cycle as a large ring of arcs at the measured mean phase lengths with ovulation marked and the person's genes in the middle. The ring is drawn without numbers, so nothing on it escapes the number check.
+- The three body types are no longer drawn as people: they are three tailor's dress forms, lean, average and heavier, with a tape at the waist (`dress_forms`), and keep their cited lines (Gordon 2017; Boxem 2024) in the figure and caption.
+- The page header, the PDF's title and the endometriosis report's pointer say "Reproductive report" (`TITLE`); the file keeps its name, fertility_report.pdf, so the Fertility tab's card and the server routes are unchanged.
+
+## 0.1.28 (in progress, branch `fertility`)
+
+**Outside factors and sex life are separate chapters, both in depth; the cover shows three body types** (the user: separate outside factors from sex life; outside factors in depth on diet, stress, lifestyle and toxins; sex life on oestrogen, testosterone, the waist-to-hip ratio, oxytocin and what drives desire and mating behaviour; the cover with three female body types, not only the cycle).
+
+- Chapter 4 is "Outside factors: diet, stress, lifestyle and toxins", from a new notes file `text/outside.md` (25 studies fetched from PubMed, every number checked against its abstract) with the cycle notes' sections placed beside it: a fertility-diet pattern, trans fats, sugar-sweetened drinks, folate, seafood, diet and vitamin D in IVF; stress measured (alpha-amylase) and asked, in IVF too; exercise, sleep and shift work, caffeine, cannabis; smoking in depth, chemicals in consumer products (phthalates, bisphenol A, PFAS), cadmium and lead, pesticide residues, air pollution and road noise. A new chart sets 13 of these fecundability ratios side by side (`charts.FORESTS["outside.md"]`).
+- Chapter 6 is "Sex life and hormonal health" (`ch_sex`), from a new notes file `text/sex.md` (13 studies): oestradiol and progesterone across the cycle, testosterone between women and in trials, oxytocin at orgasm and in new couples, prolactin after orgasm, kisspeptin, low desire and depression, and body shape (the waist-to-hip ratio, conception and oestradiol). The genetics of testosterone, the mating-behaviour section (moved from the archetypes of chapter 3) and pain during sex follow. The "In your DNA" box adds the PCOS and first-period scores where shown.
+- Endometriosis is now chapter 7 (`ENDO`, `SEX_CH`); the summary, front-page findings and the standalone report's note follow.
+- The cover: three schematic figures, lean, average and heavier, each with what the studies tie to it (Gordon 2017; Boxem 2024), above a smaller cycle ring (`cover_bodies`). The user chose these three and no mark for her: no DNA score reads a body type.
+- The language check turned away three amounts that read as doses (µg, g, mg a day); the text gives the studies' bands in words.
+
+## 0.1.27 (in progress, branch `fertility`)
+
+**Outside factors before the chance of a baby, and what a lower egg reserve means** (the user: chapter 5 before chapter 4, with chapters 3 and 4 as the background that chapter 5 brings home; explain what a lower egg reserve means and why it lowers the chance of conception).
+
+- Outside factors, sex life and hormonal health is now chapter 4 and explains what each factor does. Getting older, the chance of a baby, and IVF is chapter 5 and applies it: it opens with what it builds on (the archetype lean of chapter 3, the outside factors of chapter 4, the endometriosis chance of chapter 6), the menopause score line names chapter 3, and the table and chart of what each outside factor does to the menopause estimate moved here from the old chapter 5, under "Your DNA against the outside factors of chapter 4". Chapter numbers in the summary, the front page's findings and the endometriosis chapter follow (`OUT_CH`, `AGE_CH`).
+- New section "What a lower egg reserve means" (`reserve_part`): what the reserve is, the notes' sections on measuring it, egg quality and DNA repair (moved from the age section), then why a lower reserve lowers the chance of a baby: not the monthly chance (Steiner 2017 found none with a low AMH), but a shorter span before fertility ends (Broekmans 2009, te Velde 2002), ovarian ageing that also wears the eggs (Titus 2013, Ruth 2021), and fewer eggs in IVF (Sunkara 2011, Lebovitz 2022); and how the model uses it. "Your reserve" gives her estimated pool at 35 against the studies' women (moved from the IVF box).
+- "te Velde 2002" now prints as a reference number: a study name from the module's rows is also registered by its surname.
+
+## 0.1.26 (in progress, branch `fertility`)
+
+**Chapters 4 and 7 of the fertility report are one chapter, without the repeats** (the user: merge chapters 4 and 7, keep all the detail, cut the overlap).
+
+- Chapter 4 is now "Getting older, the chance of a baby, and IVF": the menopause and egg reserve, then the chance of a baby and the age to start, what moves the age, pregnancy, and IVF. Outside factors (5) and endometriosis (6) keep their numbers; the one-line-per-chapter summary is its own page before the appendices.
+- Repeats removed: Leridon's and Habbema's figures were written out in chapter 7 and again in the notes' section of chapter 4; they now come once, from the notes. The two charts of the chance by starting age (one year in chapter 4, four years in chapter 7) are one chart, with the 90%, 75% and 50% starting ages marked; the two "In your DNA" boxes are one. Chapter 5's table of the chance at 38 for smokers is gone: the factor table gives smoking in starting ages, and gains its heavy-smoking row (10 to 19 a day for 10 or more years, monthly chance 0.77, Wesselink 2019; `estimates.Plan` takes `smoking_heavy`). The second pregnancy section sits under the first and no longer repeats Magnus 2019's miscarriage figures.
+- The endometriosis line in the factor box reads the lifetime chance with `endometriosis.lifetime()`, since chapter 4 now comes before chapter 6.
+- A citation that writes out its PMID no longer also cites another paper by the same first author and year (`_cite_part`): "Zhu 2018, PMID 30481189" printed two reference numbers.
+
+## 0.1.25 (in progress, branch `fertility`)
+
+**Chapter 7 of the fertility report: when to start a family, and IVF** (the user: merge IVF with the motherhood chapter, and estimate the age to start, from endometriosis, conception, menopause and outside factors, so that answers can later combine the outside factors with the genes).
+
+- The old chapters 7 (IVF) and 8 (the joy of motherhood) are one chapter. It opens with the age to start: Leridon 2004's and Habbema 2015's figures, then the person's latest starting ages for a 90%, 75% and 50% chance of a live birth within four years without IVF (Leridon's window), against the studies' women, with a chart. "What moves the age" runs the same model with one factor at a time added to her DNA: endometriosis, overweight, obesity, smoking now, 14 or more servings of alcohol a week, each row with its studies' numbers. IVF follows as before; the motherhood text, picture and chart are gone, and the one-line summary of the report closes the chapter with the new starting age.
+- `estimates.Plan` is the model: the menopause estimate with the answers it already takes (smoking, BMI, parity), plus effects on the monthly chance (smoking: Wesselink 2019 from the module; overweight 0.88 and obesity 0.72: Boxem 2024; alcohol 0.82: Mikkelsen 2016), on miscarriage (odds 1.49 and 1.44: Boxem 2024; 1.75 with endometriosis: Zullo 2017) and on menopause (endometriosis, hazard 1.28 before 45: Thombre Kulkarni 2022). Endometriosis's 1.77-fold infertility under 35 (Prescott 2016) becomes a monthly-chance ratio set at 30 and applied at every age, so its relative risk fades with age (1.56 at 37) as the cohort found, with no cliff at 35. The effects are in `report.py` `PLAN_EFFECTS` and printed beside their studies, so the number check holds them to the abstracts. The app's questions will pass a woman's answers to the same `Plan`.
+- The language check caught "start by about 31.7" as an instruction; the text says "latest starting age".
+- `tests/test_fertility_plan.py`: the odds and hazard helpers, the chance falling with age, the endometriosis ratio reproducing its relative risk.
+
+## 0.1.24 (branch `fertility`)
+
+**Chapter 2 of the fertility report opens with the cycle at a glance** (the user: the gene pages need a summary up front of how each part of the cycle reads).
+
+- "Your cycle at a glance" (`report.py`, `cycle_glance`): first the steps in words, phase by phase ("The follicular phase: follicle response to FSH weaker; egg-to-follicle growth signals stronger"), then one table per phase with a row per step of chapter 1: which way the person's genes push it (the step's own words, mixed, changed with the direction not known, or no change found) and what that rests on (the gene, the variant and the tissue GTEx measured it in, or the studied form she carries). Under each table: how many of the phase's genes are more active, less active or typical in any tissue, and her least common genotype there.
+- It reads the chapter's own step readings (`attribute_reading`): a step counts as pushed only by a change in the tissue where the step happens or a measured form, each gene's sign quoting its source in `text/cycle_steps.json`.
+- Directions, not grades: no source says which way is better for a step, and the text says so. A Top N% per step against European women was tried and dropped: GTEx has at most one signed eQTL per step in the step's own tissue (its ovary and uterus samples are small), so the percentile would only restate one genotype.
+
+## 0.1.23 (branch `fertility`)
 
 **The fertility report from the Fertility tab** (the user: the people already loaded need the report too, not only a person added after it existed).
 

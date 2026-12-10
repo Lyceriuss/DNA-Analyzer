@@ -282,6 +282,20 @@ GEN_CHARTS = {
 }
 
 FORESTS = {
+    "outside.md": ([("Sugar-sweetened drinks, 7+ a week (Hatch 2018)", 0.81, 0.70, 0.94),
+                    ("Fried shellfish, most vs none (Wise 2020)", 0.77, 0.61, 0.98),
+                    ("Lowest food folate, Danish (Cueto 2022)", 0.80, 0.68, 0.94),
+                    ("Stress marker, top third, FOR (Lynch 2014)", 0.71, 0.51, 1.00),
+                    ("Perceived stress 25+ vs under 10 (Wesselink 2018)", 0.87, 0.74, 1.02),
+                    ("Vigorous exercise 5+ h a week (Wise 2012)", 0.68, 0.54, 0.85),
+                    ("Moderate exercise 5+ h a week (Wise 2012)", 1.18, 0.98, 1.43),
+                    ("Trouble sleeping most nights (Willis 2019)", 0.87, 0.79, 0.95),
+                    ("Cannabis before conception, FOR (Mumford 2021)", 0.59, 0.38, 0.92),
+                    ("Smoking 10+ years (Radin 2014)", 0.85, 0.72, 1.00),
+                    ("Passive smoking as an adult (Radin 2014)", 0.92, 0.82, 1.03),
+                    ("Cadmium in the blood, FOR (Buck Louis 2012)", 0.78, 0.63, 0.97),
+                    ("PFOA, top vs bottom quarter (Bach 2015)", 1.10, 0.93, 1.30)],
+                   0.35, 1.5, "fecundability ratio (log scale): below 1, fewer conceptions per cycle"),
     "cycle_and_age.md": ([("Overweight vs normal weight", 0.88, 0.80, 0.98), ("Obesity vs normal weight", 0.72, 0.63, 0.82),
                           ("Alcohol 1–3 servings a week", 0.97, 0.91, 1.03), ("Alcohol 4–7", 1.01, 0.93, 1.10),
                           ("Alcohol 8–13", 1.01, 0.87, 1.16), ("Alcohol 14 or more", 0.82, 0.60, 1.12)],

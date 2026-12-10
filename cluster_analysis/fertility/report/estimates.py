@@ -207,10 +207,14 @@ class Chance:
         w = np.exp((a - 1) * np.log(self.ps) + (b - 1) * np.log(1 - self.ps))
         self.w = w / w.sum()
 
-    def __call__(self, age, months, sterile, ratio=1.0):
+    def __call__(self, age, months, sterile, ratio=1.0, loss_or=1.0, losses=True):
+        """ratio: the monthly chance against the studies' women (a number, or a function of age); loss_or: an odds
+        ratio on pregnancy loss; losses=False counts conceptions instead of live births."""
         ts = age + np.arange(months) / 12
         fert = np.array([1 - sterile(t) for t in ts])
-        rate = np.array([ratio * lin(self.m["decline"], t) * (1 - lin(self.m["loss"], t)) for t in ts])
+        r = ratio if callable(ratio) else (lambda t: ratio)
+        lose = lambda t: odds_times(lin(self.m["loss"], t), loss_or) if losses else 0.0
+        rate = np.array([r(t) * lin(self.m["decline"], t) * (1 - lose(t)) for t in ts])
         h = self.ps[:, None] * rate[None, :]
         alive = np.cumprod(np.hstack([np.ones((len(self.ps), 1)), 1 - h[:, :-1]]), axis=1)
         got = (fert[None, :] * alive * h).sum(axis=1)
@@ -261,3 +265,98 @@ def pain(cyc_rows, me, menarche):
         p = expit(logit(p) + logit(mine) - logit(theirs))
         steps.append({"id": "menarche", "label": f"First period score: {round(pe * 100)}% chance it came at 11 or younger, against {round(share * 100)}%", "p": p, "pe": pe})
     return steps
+
+
+def odds_times(p, oratio):
+    """A probability with its odds multiplied by an odds ratio."""
+    if oratio == 1.0 or p <= 0 or p >= 1:
+        return p
+    o = p / (1 - p) * oratio
+    return o / (1 + o)
+
+
+def hr_before(d, hr, age):
+    """Proportional hazards on a menopause distribution, before an age only: S(t)^hr up to it, the usual hazard after
+    (a study's hazard ratio for menopause before that age)."""
+    c = np.cumsum(d)
+    S = np.clip(1 - c, 1e-12, 1)
+    i = int(round((age - LO) / STEP))
+    S2 = S ** hr
+    S2[i:] = S[i:] * S[i] ** (hr - 1)
+    return norm_(np.maximum(0, -np.diff(np.concatenate([[1.0], S2]))))
+
+
+class Plan:
+    """The chance of a baby and the latest starting ages for one woman, from her DNA and whatever answers are known:
+    the same steps as the menopause estimate (smoking, bmi, parity as menopause.py's categories), plus the effects on
+    the monthly chance, on pregnancy loss and on menopause that the report cites (effects, see report.py PLAN_EFFECTS).
+    answers: {"smoking": key, "smoking_heavy": True (10+ a day for 10+ years), "bmi": key, "parity": key,
+    "alcohol": "14plus", "endometriosis": True}. With no DNA
+    (me={}) and no answers it is the studies' women. The report reads one factor at a time; the app will pass a
+    woman's own answers."""
+
+    def __init__(self, P, me, answers=None, effects=None):
+        self.answers, eff = dict(answers or {}), effects or {}
+        C = P["conception"]
+        self.chance = Chance(C)
+        steps = menopause(P, me, {k: v for k, v in self.answers.items() if k in ("smoking", "bmi", "parity")})
+        d = steps[-1]["d"]
+        if self.answers.get("endometriosis"):
+            d = hr_before(d, eff["endometriosis"]["menopause_hr"], eff["endometriosis"]["menopause_before"])
+        self.meno = stats(d)
+        self.sterile = sterile(C, steps[0]["cdf"], self.meno["cdf"])
+        ratio, self.loss_or = 1.0, 1.0
+        sm = self.answers.get("smoking") or ""
+        if sm.startswith("current") and self.answers.get("smoking_heavy"):
+            ratio *= C["smoking"]["heavy"]["ratio"]     # 10 or more a day for 10 or more years
+        elif sm.startswith("current"):
+            ratio *= C["smoking"]["current"]
+        elif sm.startswith(("former", "quit")):
+            ratio *= C["smoking"]["former"]
+        b = self.answers.get("bmi")
+        if b in eff.get("bmi", {}):
+            ratio *= eff["bmi"][b]["fecundability"]
+            self.loss_or *= eff["bmi"][b].get("loss_or", 1.0)
+        if self.answers.get("alcohol") in eff.get("alcohol", {}):
+            ratio *= eff["alcohol"][self.answers["alcohol"]]["fecundability"]
+        if self.answers.get("endometriosis"):
+            # one ratio at every age, set where the cohort measured it (under 35); as infertility becomes common
+            # with age, the same ratio gives a smaller relative risk, as the cohort found at 35 to 39
+            e = eff["endometriosis"]
+            self.endo_ratio = endo_ratio(self.chance, sterile(C), e["infertility_rr"], e["calibrate_age"])
+            ratio *= self.endo_ratio
+            self.loss_or *= e["loss_or"]
+        self.ratio = ratio
+
+    def baby(self, age, months=48):
+        return self.chance(age, months, self.sterile, self.ratio, self.loss_or)
+
+    def start_age(self, target, months=48, lo=18.0, hi=46.0):
+        """The latest starting age with at least this chance of a live birth within months (the chance falls with
+        age): the bisection the report's age_at does."""
+        if self.baby(lo, months) < target:
+            return None
+        a, b = lo, hi
+        for _ in range(26):
+            m = (a + b) / 2
+            if self.baby(m, months) >= target:
+                a = m
+            else:
+                b = m
+        return (a + b) / 2
+
+
+def endo_ratio(chance, ster, rr, age):
+    """The monthly-chance ratio that makes a year without a pregnancy rr times as common at this starting age as for
+    the studies' women: the cohort's relative risk of infertility (trying over a year without a pregnancy) turned
+    into the model's terms."""
+    base = 1 - chance(age, 12, ster, 1.0, 1.0, losses=False)
+    want = min(0.999, rr * base)
+    a, b = 0.01, 1.0
+    for _ in range(40):
+        m = (a + b) / 2
+        if 1 - chance(age, 12, ster, m, 1.0, losses=False) > want:
+            a = m
+        else:
+            b = m
+    return (a + b) / 2

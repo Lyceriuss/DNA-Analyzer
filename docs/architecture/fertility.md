@@ -267,8 +267,9 @@ not the boxes, so typing isn't interrupted; each card maps the numbers to its st
 
 ## The fertility report (`report/`)
 
-A PDF for one female profile: the cycle and age, the genetics, the person's scores and archetypes, getting older and
-the chance of a baby, hormones, and endometriosis as chapter 6, with a technical appendix and the references. Built by
+A PDF for one female profile, titled "Reproductive report" (a cover with the cycle ring and three unlabelled torsos, lean to heavier, cropped from public-domain paintings): the cycle and age, the genetics, the person's scores and archetypes, outside factors (diet, stress,
+lifestyle, toxins) as chapter 4, getting older with the egg reserve, the chance of a baby, the latest starting ages and
+IVF as chapter 5 (built on chapters 3 and 4), sex life and hormonal health as chapter 6, endometriosis as chapter 7, a one-line-per-chapter summary, a technical appendix and the references. Built by
 `python -m cluster_analysis.fertility.report <profile> [--age N] [--no-strict]`; "Add a person" runs it for female
 profiles after the explorer (`pipeline.py`, not fatal), and the Fertility tab's report card builds it for a profile
 already loaded (below). `report.refuse()` turns away male profiles and any profile
@@ -279,13 +280,13 @@ PDF, and how to change the report: `cluster_analysis/fertility/report/report_fer
 
 | File | What it holds |
 |---|---|
-| `report.py` | the document: chapters, the person's parts, the number check's hooks |
-| `endometriosis.py` | chapter 6 (`fertility_chapter`) and the same text as a report of its own |
+| `report.py` | the document: chapters, the person's parts, the number check's hooks; chapter 2 opens with `cycle_glance`, each step's direction from the step readings |
+| `endometriosis.py` | chapter 7 (`fertility_chapter`) and the same text as a report of its own |
 | `book.py` | typesetting: fonts (Segoe UI, else reportlab's Vera on Linux), styles, Markdown blocks, figures, contents |
 | `charts.py` | the drawn charts, and the study values of the fixed ones, each label naming its study |
-| `estimates.py` | the menopause, egg-pool and chance-of-a-baby estimates, as in `menopause.py` |
+| `estimates.py` | the menopause, egg-pool and chance-of-a-baby estimates, as in `menopause.py`; `Plan`: the latest starting ages under a set of answers (chapter 5) |
 | `text/*.md` | the written text, with `{{chart:...}}` places for the charts |
-| `citations.json` | which PMID each "(Author Year)" means; the `endometriosis` map applies while chapter 6 is written |
+| `citations.json` | which PMID each "(Author Year)" means; the `endometriosis` map applies while chapter 7 is written |
 | `pubmed.py` | PubMed records (efetch) through the lookup cache, namespace `pubmed_record` |
 | `verify.py`, `derived.json` | the number check and the numbers it accepts without finding them |
 | `report_fertility.md` | the process, end to end: sources, build steps, the check, outputs, how to change it |

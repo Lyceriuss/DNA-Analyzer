@@ -1,4 +1,4 @@
-"""Endometriosis: chapter 6 of the fertility report (fertility_chapter), and the same text as a report of its own.
+"""Endometriosis: chapter 7 of the fertility report (fertility_chapter), and the same text as a report of its own.
 
     python -m cluster_analysis.fertility.report.endometriosis XX_1
       -> data/output/cluster_analysis_GRCh38/profiles/<id>/reports/endometriosis_report.pdf
@@ -350,7 +350,7 @@ def front(p, me):
     story += [chapter_chips(), Spacer(1, 6),
               Paragraph(f"Version {version.VERSION} · genome build GRCh38 · 1000 Genomes reference panel. Every number "
                         "about the condition comes from a cited study; your results come from your DNA file, the GWAS "
-                        "Catalog and the PGS Catalog (Privé 2022). The same text is chapter 6 of the fertility report.", S["note"]),
+                        "Catalog and the PGS Catalog (Privé 2022). The same text is chapter 7 of the fertility report.", S["note"]),
               NextPageTemplate("body"), PageBreak(), Paragraph("Contents", S["h1"]), Spacer(1, 4), toc]
     return story
 
@@ -1207,8 +1207,8 @@ def ch_yours(p, me):
             s = sum(r["pull"] for r in hg[k])
             lines.append(f"<b>{name}</b> ({src}): {you(len(hg[k]))} region{'s' if len(hg[k]) > 1 else ''}, together "
                          f"{'raising' if s > 0 else 'lowering'} your odds by {you(f'{abs(math.exp(s) - 1) * 100:.1f}')}%.")
-    lines.append(X("Your fertility report gives your egg-reserve and menopause estimates; this report does not "
-                   "change them.", "Your egg-reserve and menopause estimates are in chapter 4; this chapter does not "
+    lines.append(X("Your reproductive report gives your egg-reserve and menopause estimates; this report does not "
+                   "change them.", "Your egg-reserve and menopause estimates are in chapter 5; this chapter does not "
                    "change them."))
     st += yours("In your DNA", lines)
     return st
@@ -1445,6 +1445,15 @@ def own_names():
         names[(sur, yr)] = pm
     for k in ("wang|2025", "guo|2026"):   # two papers of this chapter each: only an explicit PMID may cite them
         names.pop(tuple(k.split("|")), None)
+
+
+def lifetime(pid):
+    """Her lifetime chance of endometriosis from the risk variants, as chapter 7 gives it (None without
+    endometriosis.json): for chapter 4's starting ages, which come before this chapter."""
+    if not os.path.exists(os.path.join(PROFILES, pid, "endometriosis.json")):
+        return None
+    lead = reading(load(pid)["studies"]["rahmioglu"])
+    return chance(K_REPRO, lead["h"], lead["z"])
 
 
 def fertility_chapter(p, n):

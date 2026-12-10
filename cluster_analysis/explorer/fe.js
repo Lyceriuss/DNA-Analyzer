@@ -248,14 +248,14 @@
     const card = el.closest('.gx-card');
     const who = gx.who();
     clearTimeout(feReportTimer);
-    if (feSex(who) !== 'female' || location.protocol === 'file:') { card.hidden = true; return; }
+    if (feSex(who) !== 'female' || location.protocol === 'file:') { el.replaceChildren(); card.classList.add('is-off'); return; }
     const when = (t) => new Date(t * 1000).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
     const secs = (s) => (s < 90 ? `${Math.max(1, Math.round(s))} s` : `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`);
     const draw = (st, msg) => {
       if (gx.who() !== who) return;
       el.replaceChildren();
-      if (st.refused) { card.hidden = true; return; }
-      card.hidden = false;
+      if (st.refused) { card.classList.add('is-off'); return; }
+      card.classList.remove('is-off');
       bmMake(el, 'span', 'gx-label', 'Report');
       bmMake(el, 'h2', null, 'The fertility report');
       bmMake(el, 'p', 'gx-note', `A PDF of about a hundred pages: the cycle, the genes that run it, ${who}'s scores and archetypes, ` +
@@ -312,7 +312,7 @@
         const r = await fetch(`/api/fertility/report?id=${encodeURIComponent(who)}`, { cache: 'no-store' });
         if (!r.ok) throw new Error(String(r.status));
         draw(await r.json());
-      } catch (e) { if (gx.who() === who) card.hidden = true; }   // no local server: no card
+      } catch (e) { if (gx.who() === who) card.classList.add('is-off'); }   // no local server: no card (a class, not [hidden]: dash.js skips drawing inside [hidden])
     };
     const poll = () => { clearTimeout(feReportTimer); feReportTimer = setTimeout(load, 2000); };
     load();
