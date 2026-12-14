@@ -1390,7 +1390,8 @@ def references(p):
     numbered = sorted((x for x in out if x[4] in R.CITES), key=lambda x: R.CITES[x[4]])
     rest = [x for x in out if x[4] not in R.CITES]
     st = chapter("Appendix", "References", f"The {len(out)} studies this report draws on, from their saved records.")
-    sty = ParagraphStyle("ref", parent=S["note"], leftIndent=16, firstLineIndent=-16)
+    # small print, as in the fertility report's list
+    sty = ParagraphStyle("ref", parent=S["note"], fontSize=6.6, leading=8.2, spaceAfter=1.2, leftIndent=14, firstLineIndent=-14)
     for au, yr, ti, jo, pm in numbered:
         st.append(Paragraph(f"{R.CITES[pm]}.&nbsp;&nbsp;<b>{html.escape(au)} {yr}.</b> {html.escape(ti)} "
                             f"<i>{html.escape(jo)}</i>. PMID {pm}.", sty))

@@ -3,7 +3,14 @@
 What changed in each version and why, newest first. Every iteration adds its entry here (the version is in
 `cluster_analysis/version.py`); the design behind each change is in `docs/architecture/`.
 
-## 0.1.41 (in progress, branch `fertility`)
+## 0.1.42 (in progress, branch `fertility`)
+
+**The reference list in small print** (the user: 600 sources is a lot; start by making the font smaller, and keep every source, as every fact must be backed)
+
+- A count of the list in one profile's report: about 650 different papers, none listed twice; 596 cited in the text, 55 behind the scores and tables; 344 cited once. The count follows from the rule that every number has its study, over 144 pages. No source is cut: the list's style (`references`, "ref") goes from 8.4 pt on 11.4 to 6.6 pt on 8.2 with less space between entries, and the list takes 12 pages instead of 22.
+- The endometriosis report's own list (`endometriosis.py`, 80 studies) is set the same way (the user), on two pages.
+
+## 0.1.41 (branch `fertility`, committed 5dcb654)
 
 **The Estimations matrix: every scenario against every estimate in one table** (the user: one matrix with all of it combined, like a confusion matrix, called the "Estimations matrix")
 

@@ -92,7 +92,7 @@ What `build()` does, in order:
    endometriosis: `ladder`, `family_chart`, `family_table`), `factors_part`, `pregnancy_part`, `ivf_part`), 6 sex life and hormonal health (`ch_sex`, from `text/sex.md`:
    oestrogen, progesterone, testosterone, oxytocin, prolactin, kisspeptin, the waist-to-hip ratio, mating behaviour),
    7 endometriosis (`endometriosis.fertility_chapter`); the one-line-per-chapter summary (`report_lines`); the appendices (what a DNA
-   file cannot read, the technical appendix with endometriosis's notes) and the references.
+   file cannot read, the technical appendix with endometriosis's notes) and the references (every cited study, set in small print, 6.6 pt, so the list stays short).
    - Written text goes through `render()` (Markdown, `{{chart:...}}` places), which marks it as prose for the check.
    - Charts are drawn by `charts.py` (fixed study values, each label naming its study) and `report.py` (the person's
      own charts).

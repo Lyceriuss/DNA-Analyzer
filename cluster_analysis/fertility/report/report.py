@@ -4465,7 +4465,8 @@ def references(p):
     st = chapter("Appendix", "References", f"The {len(out)} studies this report draws on, from their saved records. The "
                  "small numbers in the text point to the first list; the second holds the studies behind the scores and "
                  "tables.")
-    sty = ParagraphStyle("ref", parent=S["note"], leftIndent=16, firstLineIndent=-16)
+    # small print: the list is long (every number needs its study), so it is set smaller than the notes
+    sty = ParagraphStyle("ref", parent=S["note"], fontSize=6.6, leading=8.2, spaceAfter=1.2, leftIndent=14, firstLineIndent=-14)
     for au, yr, ti, jo, pm in numbered:
         st.append(Paragraph(f"{CITES[pm]}.&nbsp;&nbsp;<b>{html.escape(au)} {yr}.</b> {html.escape(ti)} "
                             f"<i>{html.escape(jo)}</i>. PMID {pm}.", sty))
