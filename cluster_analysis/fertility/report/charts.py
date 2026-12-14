@@ -28,6 +28,31 @@ def _t(d, x, y, s, size=7.4, anchor="start", col=MUTED, font="Body"):
     d.add(String(x, y, s, fontName=font, fontSize=size, fillColor=col, textAnchor=anchor))
 
 
+LESS = colors.HexColor("#3f8f78")
+
+
+def effect_bars(groups, width=CW, vmax=80, label_w=96 * mm):
+    """Changes in risk as plain percentages, one block per direction: groups = [(title, colour, [(label, pct)])]."""
+    bh, gap, gh = 11, 4, 18
+    h = sum(gh + len(r) * (bh + gap) for _, _, r in groups) + 22
+    d = Drawing(width, h)
+    x0, x1 = label_w, width - 46
+    sx = lambda v: x0 + (x1 - x0) * v / vmax
+    for v in range(0, vmax + 1, 20):
+        d.add(Line(sx(v), 14, sx(v), h - gh + 4, strokeColor=GRID, strokeWidth=0.6))
+        _t(d, sx(v), 4, f"{v}%", 6.8, "middle")
+    y = h
+    for title, col, rows in groups:
+        y -= gh
+        _t(d, 4, y + 5, title, 8, "start", col, "Semi")
+        for lab, v in rows:
+            y -= bh + gap
+            _t(d, x0 - 6, y + 2.8, lab, 7.4, "end", INK)
+            d.add(Rect(x0, y, sx(v) - x0, bh, fillColor=col, strokeColor=None))
+            _t(d, sx(v) + 4, y + 2.8, f"{v}% " + ("less" if col == LESS else "more"), 7.4, "start", col, "Semi")
+    return d
+
+
 def hbars(rows, unit="%", vmax=100, width=CW, label_w=48 * mm, note=None):
     """Horizontal bars: rows of (label, value, shown text[, low, high])."""
     bh, gap = 13, 7
@@ -208,8 +233,31 @@ CHARTS = {
                           ("37–39", 2.78, "2.78"), ("40 and over", 1.09, "1.09")], unit="", vmax=8),
     "eggs": lambda: hbars([("18–34", 40, "40%"), ("35–37", 36, "36%"), ("38–39", 27, "27%"), ("40 and over", 16, "16%")], vmax=50),
     "ivf40": lambda: hbars([("38–39", 25.9, "25.9%"), ("40–41", 16.4, "16.4%"), ("42–43", 7, "7%"), ("44 and over", 1.2, "1.2%")], vmax=50),
-    "freezing": lambda: hbars([("35 or younger (Hirsch)", 52, "52%"), ("40 or older (Hirsch)", 19, "19%"),
-                               ("35 or younger (Cobo)", 50, "50%"), ("36 or older (Cobo)", 22.9, "22.9%")], vmax=100, label_w=54 * mm),
+    "freezing": lambda: hbars([("Came back for their eggs, 10 studies (Hirsch 2024)", 11.1, "11.1%"),
+                               ("Came back within 5–7 years, US (Lee 2026)", 5.7, "5.7%"),
+                               ("Came back within 10 years, Australia, NZ (Fitzgerald 2026)", 27.9, "27.9%"),
+                               ("Returning women with a baby (Hirsch 2024)", 28, "28%"),
+                               ("... frozen at 35 or younger (Hirsch 2024)", 52, "52%"),
+                               ("... frozen at 40 or older (Hirsch 2024)", 19, "19%"),
+                               ("Returning women with no usable embryo (Lee 2026)", 21.5, "21.5%"),
+                               ("Warmed eggs that became a child (Doyle 2016)", 6.4, "6.4%")],
+                              vmax=60, label_w=86 * mm),
+    "mother": lambda: effect_bars([
+        ("Less with children and breastfeeding", LESS, [
+            ("Endometriosis: 4+ children vs 2 (Missmer 2004)", 50),
+            ("Multiple sclerosis, first attack: per birth (Ponsonby 2012)", 49),
+            ("Endometrial cancer: two births vs none (Wu 2015)", 38),
+            ("Ovarian cancer: breastfed 12+ months (Babic 2020)", 34),
+            ("Ovarian cancer, clear-cell: per birth (Gaitskell 2018)", 25),
+            ("Breast cancer: 34+ years after a birth (Nichols 2019)", 23),
+            ("Rheumatoid arthritis: two births vs none (Ren 2017)", 16),
+            ("Death from any cause: children vs none (Zeng 2016)", 16),
+            ("Cardiovascular disease: ever breastfed (Tschiderer 2022)", 11)]),
+        ("More: for some years after a birth, with later births, and for the heart", WARM, [
+            ("Breast cancer: about 5 years after a birth (Nichols 2019)", 80),
+            ("Breast cancer: latest vs earliest last birth (Wu 2020)", 22),
+            ("Cardiovascular disease: any births vs none (Li 2019)", 14),
+            ("Breast cancer, luminal A: per year later at first birth (Sisti 2016)", 3)])]),
     "euploid": lambda: hbars([("Age 26–37", 4, "2–6%", 2, 6), ("Age 42", 33, "33%"), ("Age 44", 53, "53%")],
                              label_w=30 * mm),
     "dunson": lambda: hbars([("Woman aged 19–26", 8, "8%"), ("27–34", 13.5, "13–14%"),
@@ -282,9 +330,17 @@ GEN_CHARTS = {
 }
 
 FORESTS = {
-    "outside.md": ([("Sugar-sweetened drinks, 7+ a week (Hatch 2018)", 0.81, 0.70, 0.94),
+    "outside.md": ([("Obesity vs normal weight, FOR (Zhou 2024)", 0.76, 0.69, 0.83),
+                    ("Overweight vs normal weight, FOR (Zhou 2024)", 0.93, 0.88, 0.99),
+                    ("Underweight vs normal weight, FOR (Zhou 2024)", 0.95, 0.91, 0.99),
+                    ("Both partners BMI 35+, FOR (Sundaram 2017)", 0.41, 0.17, 0.98),
+                    ("Alcohol over 12.5 g a day, RR (Fan 2017)", 0.77, 0.61, 0.94),
+                    ("Sugar-sweetened drinks, 7+ a week (Hatch 2018)", 0.81, 0.70, 0.94),
                     ("Fried shellfish, most vs none (Wise 2020)", 0.77, 0.61, 0.98),
                     ("Lowest food folate, Danish (Cueto 2022)", 0.80, 0.68, 0.94),
+                    ("Dairy 18+ vs under 7 a week (Wise 2017)", 1.11, 0.94, 1.31),
+                    ("Vitamin D under 20 ng/ml (Jukic 2019)", 0.55, 0.23, 1.32),
+                    ("Omega-3 supplements (Stanhiser 2022)", 1.51, 1.12, 2.04),
                     ("Stress marker, top third, FOR (Lynch 2014)", 0.71, 0.51, 1.00),
                     ("Perceived stress 25+ vs under 10 (Wesselink 2018)", 0.87, 0.74, 1.02),
                     ("Vigorous exercise 5+ h a week (Wise 2012)", 0.68, 0.54, 0.85),
@@ -292,10 +348,27 @@ FORESTS = {
                     ("Trouble sleeping most nights (Willis 2019)", 0.87, 0.79, 0.95),
                     ("Cannabis before conception, FOR (Mumford 2021)", 0.59, 0.38, 0.92),
                     ("Smoking 10+ years (Radin 2014)", 0.85, 0.72, 1.00),
+                    ("Vaping now (Harlow 2021)", 0.84, 0.67, 1.06),
                     ("Passive smoking as an adult (Radin 2014)", 0.92, 0.82, 1.03),
                     ("Cadmium in the blood, FOR (Buck Louis 2012)", 0.78, 0.63, 0.97),
-                    ("PFOA, top vs bottom quarter (Bach 2015)", 1.10, 0.93, 1.30)],
-                   0.35, 1.5, "fecundability ratio (log scale): below 1, fewer conceptions per cycle"),
+                    ("PFOA, top vs bottom quarter (Bach 2015)", 1.10, 0.93, 1.30),
+                    ("Partner: caffeine 300+ mg a day (Wesselink 2016)", 0.72, 0.54, 0.96),
+                    ("Partner: under 25 vs 30-35 (Boxem 2025)", 0.71, 0.58, 0.87)],
+                   0.15, 2.5, "fecundability ratio (log scale): below 1, fewer conceptions per cycle",
+                   (0.2, 0.3, 0.5, 0.7, 1, 1.5, 2)),
+    "start_age.md": ([("Breast cancer, about 5 years after a birth (Nichols 2019)", 1.80, 1.63, 1.99),
+                      ("Breast cancer, 34+ years after a birth (Nichols 2019)", 0.77, 0.67, 0.88),
+                      ("Breast cancer, latest vs earliest last birth (Wu 2020)", 1.22, 1.04, 1.42),
+                      ("Ovarian cancer, clear-cell, per birth (Gaitskell 2018)", 0.75, 0.65, 0.85),
+                      ("Ovarian cancer, per 12 months breastfeeding (Gaitskell 2018)", 0.89, 0.84, 0.94),
+                      ("Ovarian cancer, breastfed 12+ months (Babic 2020)", 0.66, 0.58, 0.75),
+                      ("Endometrial cancer, two births vs none (Wu 2015)", 0.62, 0.53, 0.74),
+                      ("Endometriosis, 4+ children vs 2 (Missmer 2004)", 0.5, 0.4, 0.7),
+                      ("Multiple sclerosis, first attack, per birth (Ponsonby 2012)", 0.51, 0.36, 0.72),
+                      ("Rheumatoid arthritis, two births vs none (Ren 2017)", 0.84, 0.79, 0.89),
+                      ("Cardiovascular disease, any births vs none (Li 2019)", 1.14, 1.09, 1.18),
+                      ("Cardiovascular disease, ever breastfed (Tschiderer 2022)", 0.89, 0.83, 0.95)],
+                     0.3, 2.5, "ratio (log scale): below 1, less of the disease", (0.3, 0.5, 0.7, 1, 1.5, 2)),
     "cycle_and_age.md": ([("Overweight vs normal weight", 0.88, 0.80, 0.98), ("Obesity vs normal weight", 0.72, 0.63, 0.82),
                           ("Alcohol 1–3 servings a week", 0.97, 0.91, 1.03), ("Alcohol 4–7", 1.01, 0.93, 1.10),
                           ("Alcohol 8–13", 1.01, 0.87, 1.16), ("Alcohol 14 or more", 0.82, 0.60, 1.12)],
@@ -320,6 +393,16 @@ FORESTS = {
                         ("N-acetylcysteine → clinical pregnancy", 1.55, 0.98, 2.47),
                         ("Vitamin D, PCOS → pregnancy", 1.44, 1.28, 1.62)],
                        0.5, 10, "odds or risk ratio (log scale): above 1, more with the supplement"),
+}
+
+OUT_CHARTS = {   # the other charts of outside.md
+    "supp": lambda: forest(FORESTS["supplements.md"][0], 0.5, 10, xlabel=FORESTS["supplements.md"][3],
+                           ticks=(0.5, 1, 2, 5, 10)),
+    "trials": lambda: SUPP_CHARTS["trials"](),
+    "riskscore": lambda: forest([("2 points", 0.69, 0.54, 0.88), ("3 points", 0.59, 0.45, 0.78),
+                                 ("4 points", 0.46, 0.31, 0.69), ("5 or 6 points", 0.23, 0.07, 0.73)], 0.05, 1.2,
+                                xlabel="fecundability ratio against 0 or 1 point (log scale)",
+                                ticks=(0.05, 0.1, 0.25, 0.5, 1), label_w=40 * mm),
 }
 
 SUPP_CHARTS = {

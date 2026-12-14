@@ -267,14 +267,19 @@ not the boxes, so typing isn't interrupted; each card maps the numbers to its st
 
 ## The fertility report (`report/`)
 
-A PDF for one female profile, titled "Reproductive report" (a cover with the cycle ring and three unlabelled torsos, lean to heavier, cropped from public-domain paintings): the cycle and age, the genetics, the person's scores and archetypes, outside factors (diet, stress,
-lifestyle, toxins) as chapter 4, getting older with the egg reserve, the chance of a baby, the latest starting ages and
-IVF as chapter 5 (built on chapters 3 and 4), sex life and hormonal health as chapter 6, endometriosis as chapter 7, a one-line-per-chapter summary, a technical appendix and the references. Built by
+A PDF for one female profile, titled "Reproductive report" (a cover with the cycle ring and three unlabelled torsos, lean to heavier, cropped from public-domain paintings): the cycle and age, the genetics, the person's scores and archetypes (the archetype map with the average woman and the nearest archetype; "What
+stands out" with a scale and a "What it means" passage per result, worded as a propensity), outside factors as chapter 4 (body weight, diet, supplements, alcohol and caffeine, stress,
+sleep and night work, exercise, smoking and vaping, toxins, the partner, the factors together and the genetic test of
+cause, with the person's own body-mass-index, omega-3 and chronotype scores and her MTHFR C677T and HFE C282Y copies in
+"In your DNA" boxes), getting older with the egg reserve, the chance of a baby, the latest starting ages and
+IVF as chapter 5 (built on chapters 3 and 4), sex life and hormonal health as chapter 6 (with body shape, skin, hair and height, and the person's propensities for
+them on one scale), endometriosis as chapter 7, a one-line-per-chapter summary, a technical appendix and the references. Built by
 `python -m cluster_analysis.fertility.report <profile> [--age N] [--no-strict]`; "Add a person" runs it for female
 profiles after the explorer (`pipeline.py`, not fatal), and the Fertility tab's report card builds it for a profile
 already loaded (below). `report.refuse()` turns away male profiles and any profile
-marked `"minor": true` in `profiles.json`. It reads the module's outputs and the explorer's exported `theme_genes.json`,
-so it runs after both. It writes into the profile's `reports/` folder (git-ignored with the rest of `data/output`;
+marked `"minor": true` in `profiles.json`. It reads the module's outputs, the nutrition package's `nut_findings.json` and `nut_nutrients.json` (the nutrient
+scores beside the Estimations matrix's vitamins and minerals ladder) and the explorer's exported `theme_genes.json`,
+so it runs after them. It writes into the profile's `reports/` folder (git-ignored with the rest of `data/output`;
 `.gitignore` also ignores the report file names anywhere). The whole process, from the research notes to the checked
 PDF, and how to change the report: `cluster_analysis/fertility/report/report_fertility.md`.
 
@@ -284,7 +289,7 @@ PDF, and how to change the report: `cluster_analysis/fertility/report/report_fer
 | `endometriosis.py` | chapter 7 (`fertility_chapter`) and the same text as a report of its own |
 | `book.py` | typesetting: fonts (Segoe UI, else reportlab's Vera on Linux), styles, Markdown blocks, figures, contents |
 | `charts.py` | the drawn charts, and the study values of the fixed ones, each label naming its study |
-| `estimates.py` | the menopause, egg-pool and chance-of-a-baby estimates, as in `menopause.py`; `Plan`: the latest starting ages under a set of answers (chapter 5) |
+| `estimates.py` | the menopause, egg-pool and chance-of-a-baby estimates, as in `menopause.py`; `Plan`: the latest starting ages under a set of answers, and `Plan.family`: the chance of one, two or three children by starting age (chapter 5) |
 | `text/*.md` | the written text, with `{{chart:...}}` places for the charts |
 | `citations.json` | which PMID each "(Author Year)" means; the `endometriosis` map applies while chapter 7 is written |
 | `pubmed.py` | PubMed records (efetch) through the lookup cache, namespace `pubmed_record` |

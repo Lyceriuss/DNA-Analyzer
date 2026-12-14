@@ -345,6 +345,50 @@ class Plan:
                 b = m
         return (a + b) / 2
 
+    def family(self, age, kids=3, gap=15, end=50.0):
+        """The chance of at least 1..kids live births when trying starts at age, without IVF: each couple keeps its
+        monthly chance (falling with age, less pregnancy loss) and tries again gap months after each conception that
+        ends in a birth (nine months of pregnancy and the months after), until it becomes sterile (the same curve as
+        baby(), here a state the couple enters) or the woman reaches end. Returns [P(at least 1), ..., P(kids)];
+        with kids=1 and a window it is baby()."""
+        ch, m = self.chance, self.chance.m
+        months = max(0, int(round((end - age) * 12)))
+        ts = age + np.arange(months + 1) / 12
+        S = np.array([self.sterile(t) for t in ts])
+        keep = np.clip((1 - S[1:]) / np.maximum(1 - S[:-1], 1e-12), 0, 1)
+        r = self.ratio if callable(self.ratio) else (lambda t, x=self.ratio: x)
+        rate = np.array([r(t) * lin(m["decline"], t) * (1 - odds_times(lin(m["loss"], t), self.loss_or))
+                         for t in ts[:-1]])
+        n = len(ch.ps)
+        trying = np.zeros((n, kids)); trying[:, 0] = 1 - S[0]   # trying for child c + 1
+        wait = np.zeros((n, kids, gap))                          # pregnant or waiting after child c + 1
+        got = np.zeros((n, kids))
+        for i in range(months):
+            h = ch.ps[:, None] * rate[i]
+            conc = trying * h
+            got += conc
+            nxt = trying - conc
+            nxt[:, 1:] += wait[:, :-1, 0]
+            wait = np.concatenate([wait[:, :, 1:], conc[:, :, None]], axis=2)
+            trying, wait = nxt * keep[i], wait * keep[i]
+        return [float(np.dot(ch.w, got[:, k])) for k in range(kids)]
+
+    def family_ages(self, targets=(0.9, 0.75, 0.5), kids=3, gap=15, lo=18.0, hi=46.0, step=0.5):
+        """{(target, k): the latest starting age for at least that chance of k children} from family() on a grid,
+        interpolated (None where even lo falls short), and the grid itself."""
+        grid = [lo + step * i for i in range(int(round((hi - lo) / step)) + 1)]
+        ch = [self.family(a, kids, gap) for a in grid]
+        out = {}
+        for t in targets:
+            for k in range(1, kids + 1):
+                ys = [c[k - 1] for c in ch]
+                if ys[0] < t:
+                    out[(t, k)] = None
+                    continue
+                j = next((i for i in range(1, len(ys)) if ys[i] < t), None)
+                out[(t, k)] = hi if j is None else grid[j - 1] + step * (ys[j - 1] - t) / (ys[j - 1] - ys[j])
+        return out, grid, ch
+
 
 def endo_ratio(chance, ster, rr, age):
     """The monthly-chance ratio that makes a year without a pregnancy rr times as common at this starting age as for

@@ -23,7 +23,9 @@ queries and saved records sit beside them. The parts used in the report were mov
 | `text/cycle_and_age.md` | the cycle, age and the egg pool, outside factors, archetypes, IVF |
 | `text/genetics.md` | the genetics: genes of each step, the scores, what a consumer file cannot read |
 | `text/cycle_story.md`, `text/cycle_steps.json` | chapter 1, the cycle from day 1, and the steps the gene charts follow |
-| `text/outside.md` | chapter 4 in depth: diet, stress, exercise, sleep, caffeine, cannabis, smoking, chemicals, metals, pesticides, air and noise |
+| `text/meaning.md` | what each result in chapter 3's "What stands out" means, one section per result and direction (`meaning_flow`) |
+| `text/start_age.md` | chapter 5's family-size starting ages (Habbema 2015, Leridon 2004), children and the mother's long-term health, and the age to start with endometriosis (risk by age, reserve, growth, surgery and IVF, eggs frozen earlier) |
+| `text/outside.md` | chapter 4 in depth: body weight, diet, supplements, alcohol and caffeine, stress, sleep and night work, exercise, smoking, vaping and cannabis, chemicals, metals, pesticides, air and noise, the partner, the factors together, the genetic test of cause |
 | `text/sex.md` | chapter 6: the hormones and signals of desire, body shape and the waist-to-hip ratio |
 | `text/extra.md` | what the notes did not cover: twinning, timing of reproduction, pregnancy risks by age, sex life and hormonal health, becoming a mother |
 | `text/readability.json` | how well a consumer chip reads each variant the report names (public, per rsid) |
@@ -74,10 +76,20 @@ What `build()` does, in order:
    each (`body_types`, `BODIES`; a figure, so its caption goes through the number check). Then: 1 the cycle, 2 genes through the cycle (opening with the cycle at a glance: which
    way the person's genes push each step, from changes in the step's own tissue or a studied form), 3 scores, archetypes and markers, 4 outside factors:
    diet, stress, lifestyle and toxins (`ch8`, from `text/outside.md` and the cycle notes: the background chapter 5
-   applies), 5 getting older, the chance
+   applies; "In your DNA" boxes from `out_overview` and `out_box`: the trait scores of `trait_scores.json` that pass
+   the 3% impact rule (body mass index, omega-3, chronotype) and the MTHFR C677T and HFE C282Y copies from
+   `nut_findings.json`; charts `forest` (FORESTS["outside.md"]), `supp`, `trials` and `riskscore` in `OUT_CHARTS`), 5 getting older, the chance
    of a baby, and IVF (`ch5`: what it builds on from chapters 3, 4 and 6 (`built_on`), the menopause estimate with the
-   outside factors, the egg reserve and why a lower one lowers the chance (`reserve_part`), then `chance_part` with
-   the starting ages, `factors_part`, `pregnancy_part`, `ivf_part`), 6 sex life and hormonal health (`ch_sex`, from `text/sex.md`:
+   outside factors and the genes as a sensitivity (`stack_part`: the factors of `STACK` added one by one to her DNA
+   and to the studies' women, `stack_data`; figures `tail_panels`, `gap_chart`, `shift_chart` and the Estimations matrix
+   `est_matrix` (`matrix_part`: a grey `caveat` box saying the ladders are estimations, not findings, then a ladder per group (after the diet ladder, the notes' "Your DNA and the nutrients on the ladder" and `nut_box`, her nutrient scores from the nutrition package's `nut_nutrients.json` with MTHFR C677T), `EST_KINDS` (`est_ladder`: a normal-weight woman with her DNA in the middle, starting under 31 and at 35 for the monthly chance (`est_bases`), which has three ladders (diet; exercise, habits and stress; weight and health), then the menopause; `EST_POS` added above and `EST_NEG` below, strongest first, each row the studies' ratios multiplied and applied to her chance of not conceiving, 1 - (1 - p)^r, or to the odds of her menopause risk, `est_chance`; each monthly factor graded strong, moderate or weak by three dots, `est_dots`), coloured by `EST_BANDS`; also in the Summary) (her baseline
+   moved by healthier living or harmful factors, `LIVING`, `living_data`); the Summary opens with the same
+   finding, `insight_card`), the egg reserve and why a lower one lowers the chance (`reserve_part`), then `chance_part` with
+   the starting ages, `family_part`, `mother_part` (what children and breastfeeding do to the mother's
+   later health, chart `mother` from `charts.effect_bars`, with her scores for those conditions) and `endo_family_part`
+   (with `endo_ratio_demo`: why the cohort's ratio shrinks with age); the family part ends with why frozen eggs are
+   not a dependable fallback (chart `freezing`) (one, two or three children, with and without
+   endometriosis: `ladder`, `family_chart`, `family_table`), `factors_part`, `pregnancy_part`, `ivf_part`), 6 sex life and hormonal health (`ch_sex`, from `text/sex.md`:
    oestrogen, progesterone, testosterone, oxytocin, prolactin, kisspeptin, the waist-to-hip ratio, mating behaviour),
    7 endometriosis (`endometriosis.fertility_chapter`); the one-line-per-chapter summary (`report_lines`); the appendices (what a DNA
    file cannot read, the technical appendix with endometriosis's notes) and the references.
@@ -151,6 +163,15 @@ given a woman's DNA and a set of answers:
 The effects are in `report.py` `PLAN_EFFECTS`, printed in the chapter beside their studies so the number check
 holds them to the abstracts. The report has no answers, so it shows one factor at a time on top of the DNA. When the
 app asks the questions, it passes the answers to `Plan` and every factor is combined with the genes in one estimate.
+
+`Plan.family(age)` runs the same model as a family: each couple tries until a conception that ends in a birth, tries
+again 15 months after it (nine months of pregnancy and six after), and keeps going without IVF until it becomes sterile
+(the sterility curve as a state the couple enters, so one child within a window equals `baby()`) or the woman is 50.
+It returns the chance of at least one, two and three children; `Plan.family_ages` reads the latest starting ages for
+90%, 75% and 50% off a half-year grid. For the studies' women it gives 34.0, 29.8 and 25.7 at 90%, 2–3 years later
+than Habbema 2015's 32, 27 and 23 with the same steps between family sizes; the report prints both and uses the model
+for what the DNA and endometriosis change. The endometriosis plan leaves out the faster fall in reserve with
+endometriomas and after surgery (Kasapoglu 2018, Aslan 2025), which the text gives instead.
 
 ## 6. Changing the report
 

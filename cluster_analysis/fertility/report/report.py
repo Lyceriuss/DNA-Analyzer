@@ -13,6 +13,7 @@ is chapter 7 (endometriosis.py). The PDF holds the person's results: it is writt
 folder (data/output is git-ignored). How the whole process works: report_fertility.md.
 """
 import argparse
+import ast
 import glob
 import html
 import json
@@ -30,7 +31,7 @@ from cluster_analysis.fertility.report import charts as bp, estimates as E, pubm
 from cluster_analysis.fertility.report import PROFILES, PDF, CHECK, refuse, reports_dir  # noqa: E402,F401
 
 ab = bp.ab
-from reportlab.graphics.shapes import Circle, Drawing, Group, Line, Polygon, PolyLine, Rect, String  # noqa: E402
+from reportlab.graphics.shapes import Circle, Drawing, Group, Line, Polygon, PolyLine, Rect, String, Wedge  # noqa: E402
 from reportlab.lib import colors  # noqa: E402
 from reportlab.lib.styles import ParagraphStyle  # noqa: E402
 from reportlab.lib.units import mm  # noqa: E402
@@ -52,7 +53,8 @@ GRID = bp.GRID
 TEXT = os.path.join(HERE, "text")
 NOTES = {"cycle": os.path.join(TEXT, "cycle_and_age.md"), "gen": os.path.join(TEXT, "genetics.md"),
          "extra": os.path.join(TEXT, "extra.md"), "story": os.path.join(TEXT, "cycle_story.md"),
-         "out": os.path.join(TEXT, "outside.md"), "sex": os.path.join(TEXT, "sex.md")}
+         "out": os.path.join(TEXT, "outside.md"), "sex": os.path.join(TEXT, "sex.md"),
+         "meaning": os.path.join(TEXT, "meaning.md"), "start": os.path.join(TEXT, "start_age.md")}
 _t = bp._t
 
 
@@ -122,6 +124,10 @@ class Person:
         self.meno_rows = L("fer_meno")
         self.cyc_rows = L("fer_cycle")
         self.outside = L("fer_outside")
+        opt = lambda n: L(n) if os.path.exists(os.path.join(self.dir, n + ".json")) else []
+        self.traits = {r["id"]: r for r in opt("trait_scores")}    # GWAS trait scores (inheritance/predict.py)
+        self.nut = opt("nut_findings")                              # nutrient variant findings (nutrition package)
+        self.nut_scores = {m["id"]: m.get("score") or {} for n in opt("nut_nutrients") for m in J(n.get("markers"), [])}
         self.frame = L("fer_frame")
         self.me = {r["trait"]: r for r in L("fer_meno_person")}
         self.me.update({r["trait"]: r for r in L("fer_cycle_person")})
@@ -188,9 +194,10 @@ def legend(d, x, y, items, size=7.2):
     return x
 
 
-def score_strip(p, width=CW):
-    """Every score on one percentile axis: the ends in words, her mark in the warm colour."""
-    rows = [s for s in p.scores if s.get("pct") is not None]
+def score_strip(p, width=CW, rows=None):
+    """Every score on one percentile axis (or the rows given: name, level, less, more, pct, band): the ends in words,
+    her mark in the warm colour."""
+    rows = rows if rows is not None else [s for s in p.scores if s.get("pct") is not None]
     rows.sort(key=lambda s: -abs(s["pct"] - 50))
     rh = 26
     h = len(rows) * rh + 44
@@ -468,45 +475,100 @@ def flow(steps, width=CW, col=GREY):
     return d
 
 
+LEAN_ARCHETYPES = [("High-FSH, twin-prone", 0.65, 0.45, 0.16), ("Early reproductive ageing", 0.25, 0.05, 0.14),
+                   ("PCOS", -0.55, 0.55, 0.2), ("Endometriosis", -0.4, 0.4, 0.18),
+                   ("Low reserve, poor response", -0.7, -0.1, 0.14), ("Long cycle (low FSH)", -0.25, -0.45, 0.13),
+                   ("Late reproductive ageing", 0.3, -0.5, 0.14), ("Clotting-prone", 0.05, 0.75, 0.1),
+                   ("Fibroids", -0.15, 0.2, 0.13)]
+
+
+def lean_nearest(leans):
+    """The archetype whose circle is closest to her DNA's lean (map units)."""
+    hx, hy = leans["xy"]
+    return min(LEAN_ARCHETYPES, key=lambda a: math.hypot(a[1] - hx, a[2] - hy) - a[3] * 0.5)[0]
+
+
 def lean_map(p, leans, width=CW):
-    """Speed against risk: the archetypes placed as the notes describe them (schematic), her DNA's lean marked."""
-    side_w, side_h = width - 20, 190
-    d = Drawing(width, side_h + 30)
-    ox, oy = 26, 24
-    sx = lambda v: ox + (side_w - 20) * (v + 1) / 2
-    sy = lambda v: oy + (side_h - 20) * (v + 1) / 2
-    d.add(Rect(ox, oy, side_w - 20, side_h - 20, fillColor=colors.HexColor("#fbfbfe"), strokeColor=LINE))
-    d.add(Line(sx(0), oy, sx(0), oy + side_h - 20, strokeColor=GRID))
-    d.add(Line(ox, sy(0), ox + side_w - 20, sy(0), strokeColor=GRID))
-    arche = [("High-FSH, twin-prone", 0.65, 0.45, 0.16), ("Early reproductive ageing", 0.25, 0.05, 0.14),
-             ("PCOS", -0.55, 0.55, 0.2), ("Endometriosis", -0.4, 0.4, 0.18), ("Low reserve, poor response", -0.7, -0.1, 0.14),
-             ("Long cycle (low FSH)", -0.25, -0.45, 0.13), ("Late reproductive ageing", 0.3, -0.5, 0.14),
-             ("Clotting-prone", 0.05, 0.75, 0.1), ("Fibroids", -0.15, 0.2, 0.13)]
-    for name, x, y, r in arche:
-        d.add(Circle(sx(x), sy(y), r * 60, fillColor=colors.Color(0.6, 0.63, 0.71, 0.18), strokeColor=GREY, strokeWidth=0.5))
-        _t(d, sx(x), sy(y) - 2.5, name, 6.6, "middle", INK)
-    right, top = ox + side_w - 20, oy + side_h - 20
-    _t(d, ox + 4, top - 10, "slower, more risk", 6.8, "start", MUTED)
-    _t(d, right - 4, top - 10, "faster, more risk", 6.8, "end", MUTED)
-    _t(d, ox + 4, oy + 4, "slower, less risk", 6.8, "start", MUTED)
-    _t(d, right - 4, oy + 4, "faster, less risk", 6.8, "end", MUTED)
-    _t(d, (ox + right) / 2, 4, "slower to conceive  ←   speed   →  faster to conceive", 7.2, "middle", INK)
-    g = Group(String(0, 0, "less risk  ←   pregnancy and condition risk   →  more risk", fontName="Body", fontSize=7.2, fillColor=INK, textAnchor="middle"))
-    g.transform = (0, 1, -1, 0, ox - 10, oy + (side_h - 20) / 2)
-    d.add(g)
+    """Speed against risk: the archetypes placed as the notes describe them (schematic), the average woman in the
+    middle and her DNA's lean marked with the line from the average to it; the nearest archetype in the warm colour.
+    Names sit beside their circles, each where it overlaps the fewest circles, names and her mark."""
+    W, H = width - 40, 250
+    d = Drawing(width, H + 40)
+    ox, oy = 30, 26
+    sx = lambda v: ox + W * (v + 1) / 2
+    sy = lambda v: oy + H * (v + 1) / 2
+    right, top = ox + W, oy + H
+    tint = [((0, 0), "#f4f5fb"), ((1, 0), "#f7f4fb"), ((0, 1), "#fbf6f4"), ((1, 1), "#fdf2ee")]
+    for (i, j), col in tint:   # the four quadrants, warmer towards more risk
+        d.add(Rect(ox + i * W / 2, oy + j * H / 2, W / 2, H / 2, fillColor=colors.HexColor(col), strokeColor=None))
+    d.add(Rect(ox, oy, W, H, fillColor=None, strokeColor=LINE))
+    d.add(Line(sx(0), oy, sx(0), top, strokeColor=GRID, strokeWidth=0.8))
+    d.add(Line(ox, sy(0), right, sy(0), strokeColor=GRID, strokeWidth=0.8))
     hx, hy = leans["xy"]
     cx, cy = sx(hx), sy(hy)
-    d.add(Circle(cx, cy, 6, fillColor=HER, strokeColor=colors.white, strokeWidth=1.4))
+    near = lean_nearest(leans)
+    R = lambda r: r * 70
+    for name, x, y, r in LEAN_ARCHETYPES:
+        hot = name == near
+        d.add(Circle(sx(x), sy(y), R(r), fillColor=colors.Color(0.77, 0.34, 0.18, 0.22) if hot else colors.Color(0.55, 0.58, 0.7, 0.16),
+                     strokeColor=HER if hot else GREY, strokeWidth=0.9 if hot else 0.5))
+    # her line from the average woman, drawn under the names
+    d.add(Line(sx(0), sy(0), cx, cy, strokeColor=HER, strokeWidth=1.3, strokeDashArray=[3, 2]))
+    d.add(Circle(sx(0), sy(0), 3.2, fillColor=colors.white, strokeColor=INK, strokeWidth=0.9))
+    boxes = [(cx - 9, cy - 9, cx + 9, cy + 9), (sx(0) - 5, sy(0) - 5, sx(0) + 5, sy(0) + 5)]
+    boxes += [(sx(0) + (cx - sx(0)) * k / 12 - 2, sy(0) + (cy - sy(0)) * k / 12 - 2,
+               sx(0) + (cx - sx(0)) * k / 12 + 2, sy(0) + (cy - sy(0)) * k / 12 + 2) for k in range(13)]   # her line
+    circles = [(sx(x), sy(y), R(r)) for _, x, y, r in LEAN_ARCHETYPES]
+
+    def cost(bx):
+        x0, y0, x1, y1 = bx
+        if x0 < ox + 2 or x1 > right - 2 or y0 < oy + 2 or y1 > top - 2:
+            return 1e9
+        c = 0
+        for (a0, b0, a1, b1) in boxes:
+            c += max(0, min(x1, a1) - max(x0, a0)) * max(0, min(y1, b1) - max(y0, b0))
+        for (px, py, pr) in circles:
+            nx, ny = min(max(px, x0), x1), min(max(py, y0), y1)
+            if math.hypot(nx - px, ny - py) < pr:
+                c += 40
+        return c
+
+    def place(label, px, py, pr, size, font):
+        tw = stringWidth(label, font, size)
+        opts = [(px + pr + 4, py - size / 2 + 1, "start"), (px - pr - 4, py - size / 2 + 1, "end"),
+                (px, py - pr - size - 2, "middle"), (px, py + pr + 3, "middle")]
+        best = None
+        for tx, ty, anc in opts:
+            x0 = tx if anc == "start" else tx - tw if anc == "end" else tx - tw / 2
+            bx = (x0 - 1, ty - 2, x0 + tw + 1, ty + size)
+            c = cost(bx)
+            if best is None or c < best[0]:
+                best = (c, tx, ty, anc, bx)
+        boxes.append(best[4])
+        return best[1:4]
+
+    for name, x, y, r in LEAN_ARCHETYPES:
+        hot = name == near
+        tx, ty, anc = place(name, sx(x), sy(y), R(r), 7, "Semi" if hot else "Body")
+        _t(d, tx, ty, name, 7, anc, HER if hot else INK, "Semi" if hot else "Body")
+    tx, ty, anc = place("average woman", sx(0), sy(0), 4, 6.6, "Body")
+    _t(d, tx, ty, "average woman", 6.6, anc, MUTED)
+    d.add(Circle(cx, cy, 6.5, fillColor=HER, strokeColor=colors.white, strokeWidth=1.6))
     lab = "Your DNA's lean"
-    tw = stringWidth(lab, "Semi", 8)
-    # the label where it is furthest from the archetypes' circles and names
-    spots = [(cx, cy + 10), (cx, cy - 19), (cx + tw / 2 + 10, cy - 4), (cx - tw / 2 - 10, cy - 4),
-             (cx + tw / 2 + 10, cy + 12), (cx - tw / 2 - 10, cy - 20)]
-    far = lambda pt: min(math.hypot(pt[0] - sx(x), pt[1] - sy(y)) - r * 60 for _, x, y, r in arche)
-    lx, ly = max((pt for pt in spots if ox + tw / 2 < pt[0] < right - tw / 2 and oy < pt[1] < top - 10), key=far)
-    d.add(Rect(lx - tw / 2 - 3, ly - 2.5, tw + 6, 11, fillColor=colors.white, strokeColor=HER, strokeWidth=0.6, rx=2, ry=2))
-    _t(d, lx, ly, lab, 8, "middle", HER, "Semi")
-    _t(d, (ox + right) / 2, top + 4, "archetypes: schematic, placed as the research notes describe them", 6.4, "middle", GREY)
+    tw = stringWidth(lab, "Semi", 8.4)
+    tx, ty, anc = place(lab, cx, cy, 8, 8.4, "Semi")
+    x0 = tx if anc == "start" else tx - tw if anc == "end" else tx - tw / 2
+    d.add(Rect(x0 - 3, ty - 2.8, tw + 6, 12, fillColor=colors.white, strokeColor=HER, strokeWidth=0.7, rx=2, ry=2))
+    _t(d, tx, ty, lab, 8.4, anc, HER, "Semi")
+    for txt, x, y, anc in (("slower, more risk", ox + 5, top - 11, "start"), ("faster, more risk", right - 5, top - 11, "end"),
+                           ("slower, less risk", ox + 5, oy + 5, "start"), ("faster, less risk", right - 5, oy + 5, "end")):
+        _t(d, x, y, txt, 6.8, anc, MUTED, "Semi")
+    _t(d, (ox + right) / 2, 8, "slower to conceive   \u2190   speed   \u2192   faster to conceive", 7.4, "middle", INK)
+    g = Group(String(0, 0, "less risk   \u2190   pregnancy and condition risk   \u2192   more risk", fontName="Body",
+                     fontSize=7.4, fillColor=INK, textAnchor="middle"))
+    g.transform = (0, 1, -1, 0, ox - 10, oy + H / 2)
+    d.add(g)
+    _t(d, (ox + right) / 2, top + 6, "archetypes: schematic, placed as the research notes describe them", 6.6, "middle", GREY)
     return d
 
 
@@ -765,10 +827,10 @@ def render(chunk, name, demote=0):
         elif kind == "table":
             story += bp.readable_table()
         elif key == "forest":
-            rows, lo, hi, xl = bp.FORESTS[name]
-            story += ab.figure(bp.forest(rows, lo, hi, xlabel=xl), cap)
+            rows, lo, hi, xl, *tk = bp.FORESTS[name]
+            story += ab.figure(bp.forest(rows, lo, hi, xlabel=xl, ticks=tk[0] if tk else None), cap)
         else:
-            fn = bp.CHARTS.get(key) or bp.GEN_CHARTS.get(key)
+            fn = bp.CHARTS.get(key) or bp.GEN_CHARTS.get(key) or bp.OUT_CHARTS.get(key)
             story += ab.figure(fn(), cap)
     flush()
     return bp.split_tables(story)
@@ -828,6 +890,18 @@ def yours(title, lines):
     cells = [[Paragraph(title, BOXH)]] + [[Paragraph(sup(cite(l)), BOX)] for l in lines]
     t = Table(cells, colWidths=[CW])
     t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#fdf4f0")), ("LINEBEFORE", (0, 0), (0, -1), 2.4, HER),
+                           ("LEFTPADDING", (0, 0), (-1, -1), 10), ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+                           ("TOPPADDING", (0, 0), (-1, -1), 2.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
+                           ("TOPPADDING", (0, 0), (-1, 0), 8), ("BOTTOMPADDING", (0, -1), (-1, -1), 8)]))
+    return [t, Spacer(1, 10)]
+
+
+def caveat(title, lines):
+    """A grey box for what a figure is not: an estimation's limits, set apart from the results in the warm colour."""
+    USED_TEXT.extend(lines)
+    cells = [[Paragraph(title, ParagraphStyle("cvh", parent=BOXH, textColor=colors.HexColor("#5c6378")))]] + [[Paragraph(l, BOX)] for l in lines]
+    t = Table(cells, colWidths=[CW])
+    t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f2f3f6")), ("LINEBEFORE", (0, 0), (0, -1), 2.4, GREY),
                            ("LEFTPADDING", (0, 0), (-1, -1), 10), ("RIGHTPADDING", (0, 0), (-1, -1), 10),
                            ("TOPPADDING", (0, 0), (-1, -1), 2.5), ("BOTTOMPADDING", (0, 0), (-1, -1), 2.5),
                            ("TOPPADDING", (0, 0), (-1, 0), 8), ("BOTTOMPADDING", (0, -1), (-1, -1), 8)]))
@@ -1548,7 +1622,10 @@ def timeline(p, width=CW):
                    yfmt=lambda t: f"{t:,.0f}", h=170,
                    marks=[(p.est["median"] - 10, pool(p.est["median"] - 10), f"end of fertility, about {you(format(p.est['median'] - 10, '.0f'))}", HER),
                           (p.est["median"], 1000, f"menopause, about {you(format(p.est['median'], '.0f'))}", HER, "left"),
-                          (12.5, pool(12.5), "puberty", GREY)],
+                          (12.5, pool(12.5), "puberty", GREY),
+                          (30, pool(30), you(f"{pool(30):,.0f}") + " at 30", HER)]
+                         # the count at 40 only where it does not sit on the end-of-fertility mark
+                         + ([(40, pool(40), you(f"{pool(40):,.0f}") + " at 40", HER)] if abs(p.est["median"] - 50) >= 4 else []),
                    key=[("You", HER, "line"), ("The studies' women", POP, "line")])
     return d
 
@@ -2707,20 +2784,68 @@ def ch_genes(p):
     return st
 
 
+def place_scale(pct, more, less, width=CW - 13, h=34):
+    """Where a score places her among European women: a 0-100 line, the middle marked, the ends in words, her mark
+    labelled with the Top/Bottom share (the user's rule)."""
+    d = Drawing(width, h)
+    x0, x1, y = 70, width - 70, 18
+    sx = lambda v: x0 + (x1 - x0) * v / 100
+    for i in range(50):   # light at the ends, warmer towards her side
+        d.add(Rect(sx(i * 2), y - 3, (x1 - x0) / 50 + 0.3, 6, strokeColor=None,
+                   fillColor=colors.Color(0.86 - 0.12 * (1 - abs(i - 24.5) / 24.5), 0.88 - 0.1 * (1 - abs(i - 24.5) / 24.5), 0.94)))
+    d.add(Line(sx(50), y - 6, sx(50), y + 6, strokeColor=MUTED, strokeWidth=0.8))
+    _t(d, x0 - 6, y - 2.5, less, 7, "end", MUTED)
+    _t(d, x1 + 6, y - 2.5, more, 7, "start", MUTED)
+    _t(d, sx(50), 2, "average", 6.6, "middle", MUTED)
+    d.add(Circle(sx(pct), y, 5, fillColor=HER, strokeColor=colors.white, strokeWidth=1.2))
+    lab = (f"Top {max(1, round(100 - pct))}%" if pct >= 50 else f"Bottom {max(1, round(pct))}%") + " \u00b7 you"
+    _t(d, sx(pct), y + 8, lab, 7.4, "middle", HER, "Semi")
+    return d
+
+
 def stands_out(p):
     story = h2("What stands out in your DNA")
     story.append(P("Your results ranked by how unusual they are: the fewer women share a result, the higher it comes. "
-                   "Each points to the chapter that explains it."))
+                   "Each says what the result is, then what it means: a score gives a <b>propensity</b>, a tendency your "
+                   "genes lean towards that the rest of life can follow or override, not a description of you. Each "
+                   "points to the chapter that explains it."))
     where = {"score": {"menarche": 3, "menopause": AGE_CH, "cycle": 3, "heavy_bleeding": 3, "endometriosis": ENDO,
                        "fibroids": 3, "pcos": 3, "testosterone": SEX_CH}, "meno": AGE_CH, "clock": AGE_CH, "pain": 3,
              "geno": 2}
     for k, f in enumerate(findings(p)[:7]):
         ch = where[f["kind"]].get(f["id"], 3) if isinstance(where[f["kind"]], dict) else where[f["kind"]]
-        story.append(KeepTogether([P(f"<font color='#c4572e'><b>{k + 1}.</b></font> <b>{html.escape(f['head'])}</b>",
-                                     ParagraphStyle("fh", parent=S["p"], fontSize=10.4, leading=14, spaceAfter=1)),
-                                   P(html.escape(f["text"]) + f" <font color='#5c6378'>Chapter {ch}.</font>",
-                                     ParagraphStyle("ft", parent=S["p"], leftIndent=13, spaceAfter=8))]))
+        block = [P(f"<font color='#c4572e'><b>{k + 1}.</b></font> <b>{html.escape(f['head'])}</b>",
+                   ParagraphStyle("fh", parent=S["p"], fontSize=10.4, leading=14, spaceAfter=1)),
+                 P(html.escape(f["text"]) + f" <font color='#5c6378'>Chapter {ch}.</font>",
+                   ParagraphStyle("ft", parent=S["p"], leftIndent=13, spaceAfter=4))]
+        key = f["id"]
+        if f["kind"] == "score":
+            sc = p.score[f["id"]]
+            key = f"{f['id']} {'more' if sc['pct'] >= 50 else 'less'}"
+            block.append(Table([[place_scale(sc["pct"], sc["more"], sc["less"])]], colWidths=[CW],
+                               style=[("LEFTPADDING", (0, 0), (-1, -1), 13), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
+        meaning = meaning_flow(key)
+        story.append(KeepTogether(block + meaning[:2]))
+        story += meaning[2:] + [Spacer(1, 6)]
     return story
+
+
+def meaning_flow(key):
+    """'What it means' for one result, from text/meaning.md (its section without the heading line), indented under its
+    result; nothing when the notes have none."""
+    lines = open(NOTES["meaning"], encoding="utf-8").read().split("\n")
+    if f"## {key}" not in lines:
+        return []
+    i = lines.index(f"## {key}") + 1
+    j = next((k for k in range(i, len(lines)) if lines[k].startswith("## ")), len(lines))
+    out, first = [], True
+    for fl in render("\n".join(lines[i:j]).strip(), "meaning.md"):
+        if isinstance(fl, Paragraph):
+            st = ParagraphStyle("mean", parent=fl.style, leftIndent=13, fontSize=9.2, leading=13, spaceAfter=4)
+            txt = ("<font color='#c4572e'><b>What it means.</b></font> " if first else "") + fl.text
+            fl, first = Paragraph(txt, st), False
+        out.append(fl)
+    return out
 
 
 def ch_scores(p):
@@ -2765,8 +2890,9 @@ def ch4(p):
         f"(summary {rk:+.2f} SD: PCOS, endometriosis and fibroid scores, and the clotting variants).",
         f"<b>Twins</b>: {twin_text(p)} (Mbarek 2016)."])
     st += fig(lean_map(p, lv), "Speed against risk. The archetypes are placed as the research notes describe them, "
-                               "sized roughly by how common they are (schematic); your mark is the average of your scores on "
-                               "each axis (method in the appendix).")
+                               "sized roughly by how common they are (schematic). The open dot is the average woman; your "
+                               "mark is the average of your scores on each axis, and the dashed line is how far your DNA "
+                               f"moves you from her (method in the appendix). Nearest to your lean: {lean_nearest(lv)}.")
     st += section("cycle", "## Archetypes of fertility: an overview", upto="### Ovulation disorders by hormone pattern")
     st += h2("Your genetic archetypes")
     st.append(P("The genetics notes describe the archetypes a DNA file can speak to. For each, your indicator and how far "
@@ -2833,24 +2959,18 @@ def ch5(p):
     st += fig(bars([(a, b, you(f"{b:.1f} years"), HER if a.startswith("Your DNA") else GREY) for a, b in sorted(rows3, key=lambda x: -x[1])],
                    label_w=70 * mm),
               "What moves the middle of the menopause estimate most: your DNA against each outside factor the studies measured.")
-    pool = E.egg_pool(p.P["pool"], p.est["median"])
-    popf = E.egg_pool(p.P["pool"], p.pop["median"])
-    ages = [20 + x * 0.25 for x in range(141)]
-    st += fig(area_chart([([(a, popf(a)) for a in ages], POP, 1.2, [3, 2], None), ([(a, pool(a)) for a in ages], HER, 1.8, None, None)],
-                         "age (years)", "eggs in the pool (log)", 20, 55, 500, 400000, logy=True,
-                         xticks=[20, 25, 30, 35, 40, 45, 50, 55], yticks=[1000, 10000, 100000], yfmt=lambda t: f"{t:,.0f}",
-                         key=[("You", HER, "line"), ("The studies' women", POP, "line")],
-                         marks=[(30, pool(30), you(f"{pool(30):,.0f}") + " at 30", HER),
-                                (40, pool(40), you(f"{pool(40):,.0f}") + " at 40", HER)]),
-              "Your egg reserve by age (Wallace & Kelsey 2010 curve, moved to your menopause estimate).")
+    st += stack_part(p)
     st += section("cycle", "## Age: the one factor that dominates", upto="### Measuring the reserve: AMH, FSH and their limits")
     st += section("cycle", "### Cycles change before they stop", demote=-1)
     st += section("cycle", "### When the menopause comes", demote=-1)
     st += section("cycle", "## The menopause transition")
     st += fig(timeline(p), "Your reproductive lifespan: the egg pool from your menopause estimate (Wallace 2010 curve), "
-                           "with the menopause range and the end of fertility about ten years before it (te Velde 2002).")
+                           "with your count of eggs, the menopause and the end of fertility about ten years before it (te Velde 2002).")
     st += reserve_part(p)
     st += chance_part(p)
+    st += family_part(p)
+    st += mother_part(p)
+    st += endo_family_part(p)
     st += factors_part(p)
     st += pregnancy_part(p)
     st += ivf_part(p)
@@ -2867,6 +2987,7 @@ def ch6(p):
     st += section("gen", "## Hormone genetics")
     st += section("cycle", "## Reading the reserve and the cycle")
     st += section("gen", "## How heritable each trait is")
+    st += section("gen", "## What the risk factors do, by genetic proof", title="Genes as a natural experiment: more findings")
     return st
 
 
@@ -2930,23 +3051,142 @@ def ch7(p):
     return st
 
 
+# --- chapter 4: where her DNA meets the outside factors ---------------------------------------------------------------
+OUT_TRAITS = {   # trait_scores id -> (name, more, less) when the dataset gives no words
+    "EFO_0004340": ("Body mass index", "higher body mass index", "lower body mass index"),
+    "EFO_0010119": ("Omega-3 fats in the blood", "higher omega-3 level", "lower omega-3 level"),
+    "EFO_0008328": ("Morning or evening person", "more of a morning person", "more of an evening person"),
+    "MONDO_0004989": ("Breast cancer", "higher breast cancer risk", "lower breast cancer risk"),
+    "MONDO_0018364": ("Ovarian cancer", "higher ovarian cancer risk", "lower ovarian cancer risk"),
+    "MONDO_0002447": ("Endometrial cancer", "higher endometrial cancer risk", "lower endometrial cancer risk"),
+    "MONDO_0005301": ("Multiple sclerosis", "higher multiple sclerosis risk", "lower multiple sclerosis risk"),
+    "MONDO_0008383": ("Rheumatoid arthritis", "higher rheumatoid arthritis risk", "lower rheumatoid arthritis risk"),
+    "OBA_VT0001253": ("Height", "taller", "shorter"),
+    "EFO_0007788": ("Waist-to-hip ratio (at the same BMI)", "a wider waist for the hips", "a narrower waist for the hips"),
+    "OBA_1000032": ("Hip size", "larger hips", "smaller hips"),
+    "EFO_0004341": ("Fat on the trunk (share of body fat)", "more fat on the trunk", "less fat on the trunk"),
+    "EFO_0007800": ("Body fat", "more body fat", "less body fat"),
+    "EFO_0003963": ("Freckles", "more likely to freckle", "less likely to freckle"),
+}
+LOOKS = ["EFO_0007788", "OBA_1000032", "EFO_0004341", "EFO_0007800", "OBA_VT0001253", "EFO_0003963"]
+OUT_VARIANTS = {  # rsid -> (the nutrient marker its finding is read on, the variant's name, the marker in words)
+    "rs1801133": ("homocysteine", "MTHFR C677T", "homocysteine in the blood, which rises when folate runs short"),
+    "rs1800562": ("ferritin", "HFE C282Y", "the iron stores in the blood (ferritin)"),
+}
+COPIES = {0: "no copy", 1: "one copy", 2: "two copies"}
+
+
+def out_trait(p, tid):
+    """A trait score from trait_scores.json in the report's words, or None when it is missing or under the user's 3%
+    impact rule."""
+    r = p.traits.get(tid)
+    if not r or r.get("pct") is None or (r.get("impact") or 0) < 3:
+        return None
+    f = r.get("featured")
+    f = (ast.literal_eval(f) if isinstance(f, str) else f) or {}
+    name, more, less = OUT_TRAITS[tid]
+    imp = f.get("impact") or {}
+    more, less = f.get("more") or more, f.get("less") or less
+    return {"name": f.get("name") or name, "band": band(r["pct"], more, less), "pct": r["pct"], "more": more, "less": less,
+            "level": impact_level(r["impact"]), "used": r.get("used"), "variants": r.get("variants"), "n": r.get("n"),
+            "study": f"{(r.get('author') or '').split()[0]} {r.get('year')}", "pmid": r.get("pmid"),
+            "explains": imp.get("figure") if imp.get("kind") == "variance" else None}
+
+
+def out_trait_line(t):
+    used, total, n = you(f"{t['used']:,}"), you(f"{t['variants']:,}"), you(f"{t['n']:,}")
+    s = (f"<b>{t['name']}</b>: {t['band']}. Read from {used} of the {total} variants of the largest study, of {n} "
+         f"people ({t['study']}, PMID {t['pmid']}); GWAS impact {t['level']}")
+    return s + (f": the score explains {you(t['explains'])}% of the differences between people." if t["explains"] else ".")
+
+
+def out_variant(p, rsid):
+    """Her copies of a nutrient variant, from the nutrition package's finding, or None when it was not read."""
+    marker, name, words = OUT_VARIANTS[rsid]
+    r = next((x for x in p.nut if x.get("rsid") == rsid and x.get("marker") == marker and x.get("kind") == "GWAS"), None)
+    copies = (J(r.get("detail"), {}) or {}).get("copies", r.get("copies")) if r else None
+    if copies not in COPIES:
+        return None
+    return {"name": name, "words": words, "copies": COPIES[copies], "row": r,
+            "head": f"<b>{name}</b> ({rsid}, {html.escape(r['gene'].split(',')[-1].strip())}): you carry {COPIES[copies]} "
+                    f"of the allele that {r['direction']} {words}"}
+
+
+def out_variant_line(p, rsid):
+    v = out_variant(p, rsid)
+    if not v:
+        return None
+    r = v["row"]
+    study = f"{r['study'].split()[0]} {r['study'].split()[-1]}"
+    return f"{v['head']} ({study}, PMID {r['pmid']}; {you(r['agree'])} of {you(r['publications'])} studies agree)."
+
+
+def out_overview(p):
+    """The chapter's opening box: what of her DNA the chapter reads, each with where it is discussed."""
+    lines = []
+    for tid, where in (("EFO_0004340", "Body weight"), ("EFO_0010119", "Diet"), ("EFO_0008328", "Sleep, night work and the body clock")):
+        t = out_trait(p, tid)
+        if t:
+            lines.append(f"<b>{t['name']}</b>: {t['band']} (GWAS impact {t['level']}; see {where}).")
+    for rsid in OUT_VARIANTS:
+        v = out_variant(p, rsid)
+        if v:
+            lines.append(v["head"] + " (see Diet).")
+    lines.append("Your scores for coffee, alcohol, smoking and sleep length are not shown: each explains too little of its "
+                 "trait to place you. The habits themselves are what the studies in this chapter measured; your DNA "
+                 "does not read them.")
+    return lines
+
+
+def out_box(p, key):
+    """The 'In your DNA' box of one part of chapter 4, or nothing when none of its results can be shown."""
+    if key == "weight":
+        t = out_trait(p, "EFO_0004340")
+        lines = [out_trait_line(t), "A score of this kind shifts where weight tends to settle; it does not read your "
+                 "weight, which is what the studies above measured. Body weight is the factor the genetic test at the end "
+                 "of this chapter points to as a cause of a longer time to conception (Wootton 2023, PMID 37013617)."] if t else []
+    elif key == "diet":
+        t = out_trait(p, "EFO_0010119")
+        lines = ([out_trait_line(t)] if t else []) + [v for v in (out_variant_line(p, r) for r in OUT_VARIANTS) if v]
+        if lines:
+            lines.append("These place the levels your genes tend towards, not what you eat: the diet studies above "
+                         "measured food and supplements.")
+    elif key == "clock":
+        t = out_trait(p, "EFO_0008328")
+        lines = [out_trait_line(t), "Chronotype is the time of day the body clock favours; the night-work studies "
+                 "above measured work schedules, not chronotype."] if t else []
+    return yours("In your DNA", lines) if lines else []
+
+
 def ch8(p):
-    st = chapter(OUT_CH, "Outside factors: diet, stress, lifestyle and toxins", "What a woman eats, the stress she is "
-                 "under, how she moves and sleeps, and the toxins she meets act on the same steps the genes do, and "
-                 "some move the odds more than any score. This chapter goes through each in depth, from the studies "
-                 f"that measured it; chapter {AGE_CH} then puts them next to your DNA, in your menopause estimate and "
-                 "in the age to start a family.")
-    st += section("cycle", "## What shifts the odds", upto="### Smoking")
+    st = chapter(OUT_CH, "Outside factors: diet, stress, lifestyle and toxins", "A woman's weight, what she eats and "
+                 "takes, what she drinks and smokes, how she sleeps, works and moves, the chemicals she meets, and her "
+                 "partner act on the same steps the genes do, and some move the odds more than any score. This chapter "
+                 "goes through each in depth, from the studies that measured it, with what your DNA says beside the "
+                 f"factors it touches; chapter {AGE_CH} then puts them next to your menopause estimate and the age to "
+                 "start a family.")
+    st += section("out", "## In one page", title="What shifts the odds")
+    st += yours("What this chapter reads in your DNA", out_overview(p))
     st += section("out", "## How the factors compare")
+    st += section("out", "## Body weight", upto="### In IVF")
+    st += section("cycle", "### Body weight", title="Weight, the menopause and lifestyle advice")
+    st += section("out", "### In IVF", upto="## Diet")
+    st += out_box(p, "weight")
     st += section("out", "## Diet")
-    st += section("cycle", "### Alcohol, caffeine, diet and supplements", title="Alcohol, supplements and what the reviews conclude")
+    st += out_box(p, "diet")
+    st += section("out", "## Supplements")
+    st += section("out", "## Alcohol and caffeine")
     st += section("out", "## Stress")
-    st += section("cycle", "### Stress, sleep and shift work", title="Stress, night work and pregnancy loss")
-    st += section("out", "## Lifestyle")
-    st += section("cycle", "### Body weight")
+    st += section("out", "## Sleep, night work and the body clock")
+    st += out_box(p, "clock")
+    st += section("out", "## Exercise")
+    st += section("out", "## Smoking, vaping and cannabis", upto="### Vaping")
+    st += section("cycle", "### Smoking", title="Smoking and the menopause", demote=0)
+    st += section("out", "### Vaping", upto="## Toxins")
     st += section("out", "## Toxins")
-    st += section("cycle", "### Smoking", title="Smoking and the menopause")
-    st += section("gen", "## What the risk factors do, by genetic proof")
+    st += section("out", "## The partner")
+    st += section("out", "## Factors together")
+    st += section("out", "## Cause or coincidence: the genetic test")
     st += h2("How the report mixes DNA and outside factors")
     st.append(P("A score shifts where a woman sits on a hidden scale of liability, so it moves the population's curve "
                 "rather than replacing it; a study's ratio for an outside factor multiplies the odds within each age band. "
@@ -3026,7 +3266,8 @@ def chance_part(p):
                 "couples conceive. The studies below measured how fast, and two simulations turned the decline into "
                 "the latest age to start trying."))
     st += section("cycle", "## How fast couples conceive", demote=1)
-    st += section("cycle", "### What this means per cycle and per year", title="What this means by starting age")
+    st += section("cycle", "### What this means per cycle and per year", title="What this means by starting age",
+                  drop=(r"\nThe same model found that IVF.*?PMID 26185187\)\.\n",))     # the family part tells it
     st.append(P("The report runs Habbema's model for you: one chance per month that varies between couples and falls "
                 "with age, miscarriage rising with age, and the end of fertility, which your menopause estimate above "
                 "moves. Your starting ages are the latest for a 90%, 75% and 50% chance of a live birth within four "
@@ -3058,6 +3299,860 @@ def chance_part(p):
                       ("Studies' women, 4 years", pop, 48)):
         rows.append([lab] + [f"{q.baby(x, m) * 100:.0f}%" for x in cols])
     st += tbl(rows, [34 * mm] + [(CW - 34 * mm) / len(cols)] * len(cols), 7.6)
+    return st
+
+
+ENDO_COL = colors.HexColor("#8a5aa6")
+KIDS = ("one child", "two children", "three children")
+KID_DASH = (None, [5, 2.5], [1.2, 2.2])
+
+
+# outside factors stacked on the menopause estimate, one more per row (the menopause studies' categories); the last
+# one is about a whole life, so its row has no starting age
+STACK = [("Your DNA alone", {}),
+         ("+ smoking 20 or more a day", {"smoking": "current_20"}),
+         ("+ BMI under 18.5", {"smoking": "current_20", "bmi": "under"}),
+         ("+ no children", {"smoking": "current_20", "bmi": "under", "parity": "0"})]
+
+
+STACK_SHORT = ["Your DNA alone", "+ smoking", "+ underweight", "+ no children"]
+BUFFER = colors.HexColor("#3f8f78")
+
+
+def stack_data(p):
+    """The STACK rows for her and for the studies' women: (label, short, her stats, theirs, her start, theirs)."""
+    if not hasattr(p, "_stack"):
+        out = []
+        for (label, ans), short in zip(STACK, STACK_SHORT):
+            m, q = E.menopause(p.P, p.me, ans)[-1], E.menopause(p.P, {}, ans)[-1]
+            a = b = None
+            if "parity" not in ans:
+                a = E.Plan(p.P, p.me, ans, PLAN_EFFECTS).start_age(0.9)
+                b = E.Plan(p.P, {}, ans, PLAN_EFFECTS).start_age(0.9)
+            out.append((label, short, m, q, a, b, "parity" in ans))
+        p._stack = out
+    return p._stack
+
+
+def tail_panels(rows, width=CW, h=150):
+    """One small panel per row of stack_data: the menopause curve for her (filled before 45) and the studies' women
+    (dashed), the line at 45, and the share before it for each, large."""
+    d = Drawing(width, h)
+    n, gap = len(rows), 8
+    pw = (width - gap * (n - 1)) / n
+    xa, xb = 36, 60
+    ymax = max(max(r[2]["drawn"]) for r in rows + []) * 10 * 100 * 1.08
+    for k, (_, short, m, q, *_) in enumerate(rows):
+        x0 = k * (pw + gap)
+        px0, px1, py0, py1 = x0 + 4, x0 + pw - 4, 22, h - 52
+        sx = lambda v: px0 + (px1 - px0) * (v - xa) / (xb - xa)
+        sy = lambda v: py0 + (py1 - py0) * min(v, ymax) / ymax
+        d.add(Rect(x0, 0, pw, h, fillColor=colors.HexColor("#faf8fb"), strokeColor=None, rx=6, ry=6))
+        _t(d, x0 + pw / 2, h - 14, short, 8, "middle", INK, "Semi")
+        pts = [(E.AGES[i], v * 10 * 100) for i, v in enumerate(m["drawn"]) if xa <= E.AGES[i] <= xb]
+        qts = [(E.AGES[i], v * 10 * 100) for i, v in enumerate(q["drawn"]) if xa <= E.AGES[i] <= xb]
+        tail = [(x, y) for x, y in pts if x <= 45]
+        d.add(Polygon([sx(tail[0][0]), py0] + [c for x, y in tail for c in (sx(x), sy(y))] + [sx(45), py0],
+                      fillColor=colors.Color(0.77, 0.34, 0.18, 0.55), strokeColor=None))
+        d.add(PolyLine([c for x, y in qts for c in (sx(x), sy(y))], strokeColor=POP, strokeWidth=1, strokeDashArray=[3, 2]))
+        d.add(PolyLine([c for x, y in pts for c in (sx(x), sy(y))], strokeColor=HER, strokeWidth=1.6))
+        d.add(Line(sx(45), py0, sx(45), py1 + 4, strokeColor=INK, strokeWidth=0.7, strokeDashArray=[2, 2]))
+        d.add(Line(px0, py0, px1, py0, strokeColor=GREY, strokeWidth=0.5))
+        for t in (40, 45, 50, 55):
+            _t(d, sx(t), py0 - 10, f"{t}", 6.4, "middle")
+        _t(d, x0 + pw / 2, h - 32, you(f"{m['b45'] * 100:.0f}%"), 15, "middle", HER, "Semi")
+        _t(d, x0 + pw / 2, h - 43, "average " + you(f"{q['b45'] * 100:.0f}%"), 6.8, "middle", POP)
+    _t(d, width / 2, 2, "age at menopause; filled: your share before 45", 6.8, "middle")
+    return d
+
+
+def gap_chart(rows, width=CW, h=170, compact=False, mark=you):
+    """Her chance of a menopause before 45 and the studies' women's as the factors add up, the gap between them
+    filled (warm when hers is higher, green when lower) and labelled at each step."""
+    d = Drawing(width, h)
+    x0, x1, y0, y1 = 40, width - 70, 26, h - 26
+    ys = [(r[2]["b45"] * 100, r[3]["b45"] * 100) for r in rows]
+    top = max(max(a, b) for a, b in ys) * 1.15
+    sx = lambda i: x0 + (x1 - x0) * i / (len(rows) - 1)
+    sy = lambda v: y0 + (y1 - y0) * v / top
+    step = 10 if top > 30 else 5
+    for v in range(0, int(top) + 1, step):
+        d.add(Line(x0, sy(v), x1, sy(v), strokeColor=GRID, strokeWidth=0.6))
+        _t(d, x0 - 5, sy(v) - 2.5, f"{v}%", 6.6, "end")
+    up = ys[-1][0] >= ys[-1][1]
+    fill = colors.Color(0.77, 0.34, 0.18, 0.18) if up else colors.Color(0.25, 0.56, 0.47, 0.2)
+    d.add(Polygon([c for i, (a, _) in enumerate(ys) for c in (sx(i), sy(a))] +
+                  [c for i, (_, b) in reversed(list(enumerate(ys))) for c in (sx(i), sy(b))], fillColor=fill, strokeColor=None))
+    for k, col, w in ((1, POP, 1.3), (0, HER, 2.2)):
+        d.add(PolyLine([c for i, v in enumerate(ys) for c in (sx(i), sy(v[k]))], strokeColor=col, strokeWidth=w))
+        for i, v in enumerate(ys):
+            d.add(Circle(sx(i), sy(v[k]), 3.2 if k == 0 else 2.6, fillColor=col, strokeColor=colors.white, strokeWidth=0.7))
+    for i, (a, b) in enumerate(ys):
+        _t(d, sx(i), y0 - 12, rows[i][1], 7.2 if compact else 7.6, "middle", INK)
+        hi_, lo_ = (a, b) if a >= b else (b, a)
+        _t(d, sx(i), sy(hi_) + 6, mark(f"{hi_:.0f}%"), 7, "middle", HER if a >= b else POP, "Semi")
+        if i in (0, len(ys) - 1):
+            g = a - b
+            txt = ("gap " if i == 0 else "") + mark(f"{abs(g):.1f}") + " points"
+            if i == 0:
+                _t(d, sx(i) + 6, sy(lo_) - 12, txt, 7.4, "start", HER if g > 0 else BUFFER, "Semi")
+            else:
+                _t(d, sx(i) + 8, sy((a + b) / 2) - 3, txt, 7.4, "start", HER if g > 0 else BUFFER, "Semi")
+    legend(d, x0, h - 12, [("You", HER, "line"), ("The average woman, same factors", POP, "line"),
+                           ("the gap" if up else "your margin", HER_PALE if up else colors.HexColor("#d5e9e2"), "box")])
+    return d
+
+
+# her DNA as it is, with the favourable and the harmful outside factors of the menopause studies; for the chance of a
+# baby the children are left out (they are what the trying is for)
+LIVING = [("healthier", "Healthier living", {"smoking": "never", "bmi": "normal", "parity": "2"}),
+          ("harmful", "Harmful factors", {"smoking": "current_20", "bmi": "under", "parity": "0"})]
+HEALTHY_COL = colors.HexColor("#3f8f78")
+HARM_COL = colors.HexColor("#8e2f1f")
+
+
+def living_data(p):
+    """{key: (menopause stats, Plan)} for her DNA as it is ('dna'), the average woman ('pop') and LIVING."""
+    if not hasattr(p, "_living"):
+        out = {"dna": (E.menopause(p.P, p.me, {})[-1], plans(p)["Your DNA"]),
+               "pop": (E.menopause(p.P, {}, {})[-1], plans(p)["pop"])}
+        for key, _, ans in LIVING:
+            plan_ans = {k: v for k, v in ans.items() if k != "parity"}
+            out[key] = (E.menopause(p.P, p.me, ans)[-1], E.Plan(p.P, p.me, plan_ans, PLAN_EFFECTS))
+        p._living = out
+    return p._living
+
+
+def _arrow(d, x0, x1, y, col):
+    if abs(x1 - x0) < 4:
+        return
+    d.add(Line(x0, y, x1, y, strokeColor=col, strokeWidth=1.4))
+    k = 1 if x1 > x0 else -1
+    d.add(Polygon([x1, y, x1 - 5 * k, y + 3, x1 - 5 * k, y - 3], fillColor=col, strokeColor=None))
+
+
+def shift_chart(curves, xa, xb, ylab, xlab, ref, width=CW, h=200, xticks=(), mark=you):
+    """Her baseline curve with the healthier and the harmful curves on either side, the band between them shaded,
+    the average woman dashed; arrows at the reference height from her baseline to where each moves her, and a key
+    that gives each curve's value there. curves: {key: (name, colour, width, dash, pts, x at ref, key text)}."""
+    d = Drawing(width, h)
+    x0, x1, y0, y1 = 46, width - 12, 28, h - 62
+    sx = lambda v: x0 + (x1 - x0) * (v - xa) / (xb - xa)
+    sy = lambda v: y0 + (y1 - y0) * v / 100
+    for v in (0, 25, 50, 75, 100):
+        d.add(Line(x0, sy(v), x1, sy(v), strokeColor=GRID if v != ref else GREY, strokeWidth=0.6,
+                   strokeDashArray=None if v != ref else [2, 2]))
+        _t(d, x0 - 5, sy(v) - 2.5, f"{v}%", 6.8, "end")
+    for t in xticks:
+        _t(d, sx(t), y0 - 11, f"{t:g}", 6.8, "middle")
+    _t(d, (x0 + x1) / 2, 3, xlab, 7, "middle")
+    g = Group(String(0, 0, ylab, fontName="Body", fontSize=7, fillColor=MUTED, textAnchor="middle"))
+    g.transform = (0, 1, -1, 0, 9, (y0 + y1) / 2)
+    d.add(g)
+    a, b = curves["healthier"][4], curves["harmful"][4]
+    d.add(Polygon([c for x, y in a for c in (sx(x), sy(y))] + [c for x, y in reversed(b) for c in (sx(x), sy(y))],
+                  fillColor=colors.Color(0.55, 0.45, 0.6, 0.12), strokeColor=None))
+    for key in ("pop", "healthier", "harmful", "dna"):
+        name, col, w, dash, pts, xr, _ = curves[key]
+        d.add(PolyLine([c for x, y in pts for c in (sx(x), sy(y))], strokeColor=col, strokeWidth=w, strokeDashArray=dash))
+    base = curves["dna"][5]
+    for key, dy in (("healthier", -15), ("harmful", 8)):
+        xr = curves[key][5]
+        if xr is not None and base is not None:
+            _arrow(d, sx(base), sx(xr), sy(ref), curves[key][1])
+            dv = xr - base
+            txt = mark(f"{dv:+.1f}".replace("-", "−")) + " years"
+            cx = (sx(base) + sx(xr)) / 2 + (0 if abs(sx(xr) - sx(base)) > 40 else 18 * (1 if dv >= 0 else -1))
+            tw = stringWidth(re.sub("[\x03\x04]", "", txt), "Semi", 7.2)
+            d.add(Rect(cx - tw / 2 - 2.5, sy(ref) + dy - 2.5, tw + 5, 10.5, fillColor=colors.Color(1, 1, 1, 0.92),
+                       strokeColor=curves[key][1], strokeWidth=0.5, rx=2, ry=2))
+            _t(d, cx, sy(ref) + dy, txt, 7.2, "middle", curves[key][1], "Semi")
+    for key in ("pop", "healthier", "harmful", "dna"):
+        xr = curves[key][5]
+        if xr is not None:
+            d.add(Circle(sx(xr), sy(ref), 3.4 if key == "dna" else 2.8, fillColor=curves[key][1],
+                         strokeColor=colors.white, strokeWidth=0.7))
+    d.add(Line(x0, y0, x1, y0, strokeColor=GREY, strokeWidth=0.6))
+    # the key: two columns of name and value
+    cols = [("dna", "healthier"), ("harmful", "pop")]
+    for ci, pair in enumerate(cols):
+        for ri, key in enumerate(pair):
+            name, col, w, dash, _, _, txt = curves[key]
+            kx, ky = x0 + ci * (width - x0) / 2, h - 16 - ri * 14
+            d.add(Line(kx, ky + 3, kx + 14, ky + 3, strokeColor=col, strokeWidth=max(w, 1.4), strokeDashArray=dash))
+            _t(d, kx + 19, ky, name, 7.4, "start", INK, "Semi")
+            _t(d, kx + 19 + stringWidth(name, "Semi", 7.4) + 5, ky, mark(txt), 7.4, "start", col)
+    return d
+
+
+def living_curves(p, kind, mark=you):
+    """The curves of shift_chart for the menopause ('meno') or the chance of a baby ('baby')."""
+    L = living_data(p)
+    style = {"dna": ("Your DNA as it is", HER, 2.2, None), "healthier": ("Healthier living", HEALTHY_COL, 1.6, None),
+             "harmful": ("Harmful factors", HARM_COL, 1.6, [5, 2.5]), "pop": ("The average woman", POP, 1.0, [2, 2])}
+    out = {}
+    for key, (name, col, w, dash) in style.items():
+        m, plan = L[key]
+        if kind == "meno":
+            pts = [(E.AGES[i], c * 100) for i, c in enumerate(m["cdf"]) if 38 <= E.AGES[i] <= 58 and i % 5 == 0]
+            xr, txt = m["median"], f"middle {m['median']:.1f}, before 45 {m['b45'] * 100:.0f}%"
+        else:
+            pts = [(x / 2, plan.baby(x / 2) * 100) for x in range(40, 91)]
+            a9, xr = plan.start_age(0.9), plan.start_age(0.75)
+            txt = (f"90% until {a9:.1f}" if a9 else "90% not reached") + f", 75% until {xr:.1f}"
+        out[key] = (name, col, w, dash, pts, xr, txt)
+    return out
+
+
+GOOD_RGB, BAD_RGB = (0.25, 0.56, 0.47), (0.77, 0.34, 0.18)
+
+
+def _tint(rgb, t):
+    """A colour between white (t = 0) and rgb (t = 1)."""
+    return colors.Color(*[1 - (1 - c) * t for c in rgb])
+
+
+# the Estimations matrix, as ladders: one template woman, a normal weight (and for the menopause her own DNA), in the
+# middle; the harmful modifiers added one at a time below her, the helpful ones above, strongest first, so each row is
+# every factor up to it. Each step is an estimation: the studies' ratios multiplied on the odds of her chance, so that no
+# chance passes 100%. The monthly chance has one ladder per group (diet; exercise, habits and stress; weight and
+# health), so that more factors fit and factors that measure the same thing are not counted twice; the menopause has
+# one. Each factor carries its evidence grade, from what its study's abstract gives: "strong" the same result in two or
+# more cohorts or a meta-analysis, "moderate" one cohort of 1,000 or more women with a confidence interval clear of 1,
+# "weak" a confidence interval that reaches 1, fewer than 1,000 women, or cohorts that disagree.
+# (label, ratio key, source, grade)
+EST_POS = {
+    "diet": [("Omega-3 fats, the highest quarter", ("fixed", 1.40), "Wise 2018", "weak"),
+             ("Vitamin D 50+ ng/ml in the blood", ("fixed", 1.35), "Jukic 2019", "weak"),
+             ("Iodine supplements", ("fixed", 1.28), "Ku 2022", "weak"),
+             ("Iron supplements", ("fixed", 1.19), "Hahn 2019", "weak"),
+             ("Folic acid supplements", ("fixed", 1.15), "Cueto 2016", "strong")],
+    "habits": [("Sex timed to ovulation (tracked three ways)", ("fixed", 1.48), "Stanford 2019", "strong"),
+               ("Touch and emotional support", ("fixed", 1.49), "Hoffman 2026", "moderate"),
+               ("Exposure to greenery (forest/nature)", ("fixed", 1.33), "Willis 2023", "weak"),
+               ("Moderate exercise 5+ h a week", ("fixed", 1.18), "Wise 2012", "weak"),
+               ("Sex 4+ times a week (against 1 to 2)", ("fixed", 1.16), "Dreias 2026", "moderate"),
+               ("Light drinking, wine only (against none)", ("fixed", 1.05), "Mikkelsen 2016", "weak")],
+    "body": [],
+    "meno": [("Exclusive breastfeeding 7 to 12 months", ("fixed", 0.72), "Langton 2020", None),
+             ("The most vitamin D from food", ("fixed", 0.83), "Purdue-Smithe 2017", None),
+             ("Two children, against none", ("fixed", 0.84), "Langton 2020", None),
+             ("The most vegetable protein", ("fixed", 0.84), "Boutot 2018", None),
+             ("The most calcium from food", ("fixed", 0.87), "Purdue-Smithe 2017", None),
+             ("A little overweight (BMI 25 to under 30)", ("bmi", "over"), "Zhu 2018", None)],
+}
+EST_NEG = {
+    "diet": [("Iodine deficiency (moderate to severe)", ("fixed", 0.54), "Mills 2018", "weak"),
+             ("Vitamin D deficiency (under 20 ng/ml)", ("fixed", 0.55), "Jukic 2019", "weak"),
+             ("Folate deficiency (the lowest intake)", ("fixed", 0.80), "Cueto 2022", "strong"),
+             ("7+ sugary drinks a week", ("fixed", 0.81), "Hatch 2018", "moderate")],
+    "habits": [("Severe depressive symptoms", ("fixed", 0.62), "Nillni 2016", "strong"),
+               ("Hard exercise 5+ h a week (overtraining)", ("fixed", 0.68), "Wise 2012", "weak"),
+               ("High stress, measured in saliva", ("fixed", 0.71), "Lynch 2014", "weak"),
+               ("Smoking now", ("plan_smoking", "current"), "Wesselink 2019", "weak"),
+               ("Alcohol, more than 12.5 g a day", ("fixed", 0.77), "Fan 2017", "strong"),
+               ("Disturbed sleep (trouble sleeping)", ("fixed", 0.87), "Willis 2019", "weak")],
+    "body": [("Endometriosis", ("endo", None), "Prescott 2016", "moderate"),
+             ("Obesity (BMI 30 or more)", ("plan_bmi", "obese"), "Boxem 2024", "moderate")],
+    "meno": [("Underweight (BMI under 18.5)", ("bmi", "under"), "Zhu 2018", None),
+             ("Smoking now", ("smoking", "current"), "Zhu 2018", None),
+             ("No children", ("parity", "0"), "Mishra 2017", None),
+             ("First period at 11 or younger", ("menarche", "early"), "Mishra 2017", None),
+             ("Endometriosis", ("endo_meno", None), "Thombre Kulkarni 2022", None)],
+}
+EST_KINDS = ("diet", "habits", "body", "meno")
+EST_TITLE = {"diet": "vitamins, minerals and diet", "habits": "exercise, habits and stress", "body": "weight and health", "meno": ""}
+EST_GRADE = {"strong": 3, "moderate": 2, "weak": 1}
+# colour bands on how good a ratio is (for the menopause risk, 1 / the ratio): (from, fill, ink, key label)
+EST_BANDS = [(4.0, "#1b3f7a", "#ffffff", "×4 or more"), (2.0, "#2f6db5", "#ffffff", "×2 to 4"),
+             (1.25, "#2e9e5b", "#ffffff", "×1.25 to 2"), (1.05, "#cdebd7", "#1d5e3c", "×1.05 to 1.25"),
+             (0.95, "#ffffff", "#2a2a33", "about ×1"), (0.8, "#fbe5c0", "#7a4b12", "×0.8 to 0.95"),
+             (0.6, "#f4ad7c", "#5c2a0c", "×0.6 to 0.8"), (0.5, "#d9473d", "#ffffff", "×0.5 to 0.6"),
+             (0.25, "#9c2016", "#ffffff", "×0.25 to 0.5"), (0.0, "#4d0c07", "#ffffff", "under ×0.25")]
+
+
+def est_band(good):
+    """(fill, ink) for how good a ratio is: above 1 better than the reference, below 1 worse."""
+    for lo, fill, ink, _ in EST_BANDS:
+        if good >= lo:
+            return colors.HexColor(fill), colors.HexColor(ink)
+    return colors.HexColor(EST_BANDS[-1][1]), colors.white
+
+
+def est_ratio(p, key):
+    """The ratio a factor key stands for."""
+    k, v = key
+    F, C = p.P["factors"], p.P["conception"]
+    if k == "fixed":
+        return v
+    if k == "dna":
+        return E.menopause(p.P, p.me, {})[-1]["b45"] / E.menopause(p.P, {}, {})[-1]["b45"]
+    if k == "endo":
+        return E.Plan(p.P, {}, {"endometriosis": True}, PLAN_EFFECTS).endo_ratio
+    if k == "endo_meno":
+        return PLAN_EFFECTS["endometriosis"]["menopause_hr"]
+    if k == "alcohol":
+        return PLAN_EFFECTS["alcohol"][v]["fecundability"]
+    if k == "plan_bmi":
+        return PLAN_EFFECTS["bmi"][v]["fecundability"]
+    if k == "plan_smoking":
+        return C["smoking"][v] if isinstance(C["smoking"][v], float) else C["smoking"][v]["ratio"]
+    if k == "plan_smoking_heavy":
+        return C["smoking"]["heavy"]["ratio"]
+    f = F[k]       # the menopause model's ratio for the band that ends at 45
+    return f["categories"][v]["rrr"][f["bands"].index(45)]
+
+
+def est_chance(p0, ratio, risk):
+    """The estimation of a chance p0 moved by a ratio. The monthly chance: the ratio as a hazard ratio on the chance of
+    not conceiving, 1 - (1 - p0) ** ratio, the discrete-time proportional hazards form of several of the studies; close
+    to the ratio times the chance for one factor, smooth, and never past 100% when many stack. The menopause risk, from
+    relative risks and hazard ratios: on the odds."""
+    if not risk:
+        return 1 - (1 - p0) ** ratio
+    return est_odds(p0, ratio)
+
+
+def est_odds(p0, ratio):
+    """The estimation: a ratio applied to the odds of a chance p0; returns the new chance."""
+    o = p0 / (1 - p0) * ratio
+    return o / (1 + o)
+
+
+def est_bases(p, kind):
+    """[(heading, her starting chance)] and the average woman's, for the template: a normal weight, her DNA. The
+    monthly chance of conceiving is the model's for couples having regular unprotected sex, at the most fertile ages
+    (under 31) and at 35 (her DNA does not move it); the menopause risk is hers before 45, the same whatever her age."""
+    if kind != "meno":
+        C = p.P["conception"]
+        f0 = C["fecundability"]
+        out = [("under 31", f0 * E.lin(C["decline"], 30)), ("at 35", f0 * E.lin(C["decline"], 35))]
+        return out, f0
+    mine = E.menopause(p.P, p.me, {"bmi": "normal"})[-1]["b45"]
+    return [("before 45", mine)], E.menopause(p.P, {}, {"bmi": "normal"})[-1]["b45"]
+
+
+def est_ladder(p, kind, width=CW, mark=you):
+    """The Estimations matrix as a ladder: the template woman in the middle, the positives added one by one above her
+    and the negatives below, each row the estimation with every factor up to it, on a log scale of the ratio to her
+    baseline, one bar and one column per starting age; Loy 2023's measured points beside the negatives of the monthly
+    chance."""
+    risk = kind == "meno"
+    bases, avg = est_bases(p, kind)
+    rows = []                       # (label, ratio, [(cumulative ratio, chance) per base], side, computed, grade)
+    for side, facs in (("pos", EST_POS[kind]), ("neg", EST_NEG[kind])):
+        run = 1.0
+        good = (lambda r: 1 / r) if risk else (lambda r: r)
+        facs = sorted(((lab, est_ratio(p, key), key, gr) for lab, key, _, gr in facs),
+                      key=lambda t: -good(t[1]) if side == "pos" else good(t[1]))       # strongest first
+        for lab, r, key, gr in facs:
+            run *= r
+            rows.append((lab, r, [(est_chance(b, run, risk) / b, est_chance(b, run, risk)) for _, b in bases], side,
+                         key[0] == "endo", gr))
+    pos = [r for r in rows if r[3] == "pos"][::-1]
+    neg = [r for r in rows if r[3] == "neg"]
+    order = pos + [None] + neg
+    rh, head, foot = 18, 52, 40 if risk else 54
+    h = head + len(order) * rh + foot
+    d = Drawing(width, h)
+    nb = len(bases)
+    lw, colw = (62 if risk else 74) * mm, 25 * mm
+    bx0, bx1 = lw, width - nb * colw - 6
+    lo, hi = 0.2, 4.0
+    sx = lambda v: bx0 + (bx1 - bx0) * (math.log(min(max(v, lo), hi)) - math.log(lo)) / (math.log(hi) - math.log(lo))
+    cx = lambda k: width - (nb - 1 - k) * colw - 4          # right edge of value column k
+    what = "the chance of conceiving each month" if not risk else "the risk of a menopause before 45"
+    _t(d, 0, h - 12, ("Your estimation" + (", " + EST_TITLE[kind] if EST_TITLE[kind] else "") + ": " + what).upper(),
+       9, "start", INK, "Semi")
+    if not risk:
+        sub = ("Start: a BMI of 18.5 to 24.9 and regular unprotected sex, " + mark(f"{bases[0][1] * 100:.0f}%") + " a month "
+               "under 31 and " + mark(f"{bases[1][1] * 100:.0f}%") + " at 35 (the model); your DNA does not move it.")
+    else:
+        sub = ("Start: a BMI of 18.5 to 24.9 and your DNA, " + mark(f"{bases[0][1] * 100:.1f}%") + " before 45 (the average "
+               "woman " + mark(f"{avg * 100:.1f}%") + "). A lifetime risk: the same whatever age you start trying.")
+    _t(d, 0, h - 24, sub, 7, "start", MUTED)
+    _t(d, 0, h - 35, "Each row adds one factor to those nearer the middle; the bars and columns hold every factor up "
+       "to the row" + ("; upper bar under 31, lower at 35." if nb > 1 else "."), 7, "start", MUTED)
+    ytop = h - head
+    ybot = ytop - len(order) * rh
+    for k, (head_txt, _) in enumerate(bases):
+        _t(d, cx(k), ytop + 4, head_txt, 6.8, "end", INK, "Semi")
+    ticks = [0.25, 0.5, 1, 2, 4]
+    for t in ticks:
+        x = sx(t)
+        d.add(Line(x, ybot, x, ytop, strokeColor=GRID if t != 1 else INK, strokeWidth=0.5 if t != 1 else 1.0))
+        _t(d, x, ybot - 10, mark(f"×{t:g}") if t < 0.05 else f"×{t:g}", 6.4, "middle", MUTED)   # a tick, not a finding
+    _t(d, bx0, ybot - 20, ("worse" if not risk else "better: a lower risk"), 6.6, "start", MUTED)
+    _t(d, bx1, ybot - 20, ("better" if not risk else "worse: a higher risk"), 6.6, "end", MUTED)
+    bh = (rh - 5) / nb
+    for i, row in enumerate(order):
+        y = ytop - (i + 1) * rh
+        if row is None:
+            d.add(Rect(0, y + 1, width, rh - 2, fillColor=colors.HexColor("#fdf1e8"), strokeColor=HER, strokeWidth=0.8))
+            _t(d, 4, y + rh / 2 - 2.5, "Start" + (": your DNA" if risk else ""), 7.4, "start", HER, "Semi")
+            for k, (_, b) in enumerate(bases):
+                _t(d, cx(k), y + rh / 2 - 2.5, "×1.00 · " + mark(f"{b * 100:.1f}%" if risk else f"{b * 100:.0f}%"),
+                   7.2, "end", HER, "Semi")
+            _t(d, bx0 + 4, y + rh / 2 - 2.5, "↑ positives added", 6.4, "start", colors.HexColor("#22634f"), "Semi")
+            _t(d, sx(1) + 5, y + rh / 2 - 2.5, "negatives added ↓", 6.4, "start", EST_DARK_BAD, "Semi")
+            continue
+        lab, r, vals, side, own, gr = row
+        rt = f"×{r:.2f}"
+        _t(d, 4, y + rh / 2 - 2.5, "+ " + lab, 7, "start", INK)
+        if gr:
+            est_dots(d, lw - 42, y + rh / 2, EST_GRADE[gr])
+        _t(d, lw - 4, y + rh / 2 - 2.5, (mark(rt) if own else rt), 6.4, "end", MUTED)
+        for k, (cum, chance) in enumerate(vals):
+            good = (1 / cum) if risk else cum
+            fill, ink = est_band(good)
+            if k:
+                fill = colors.Color(*[0.35 + 0.65 * c for c in (fill.red, fill.green, fill.blue)])
+            yb = y + rh - 2.5 - (k + 1) * bh
+            d.add(Rect(min(sx(1), sx(cum)), yb, abs(sx(cum) - sx(1)), bh - 0.6, fillColor=fill, strokeColor=None))
+            pct = f"{chance * 100:.1f}%" if chance < 0.1 else f"{chance * 100:.0f}%"
+            _t(d, cx(k), y + rh / 2 - 2.5, mark(f"×{cum:.2f}") + " · " + mark(pct), 7, "end",
+               EST_DARK_GOOD if good > 1 else EST_DARK_BAD, "Semi")
+    npos = len(pos)
+    if npos:
+        d.add(Rect(-14, ytop - npos * rh, 3, npos * rh, fillColor=colors.HexColor("#2e9e5b"), strokeColor=None))
+    d.add(Rect(-14, ybot, 3, len(neg) * rh, fillColor=colors.HexColor("#b8392f"), strokeColor=None))
+    if not risk:
+        x, y = 8, ybot - 34
+        _t(d, 0, y - 2.5, "Evidence:", 6.4, "start", INK, "Semi")
+        x = 34
+        for n, words in ((3, "strong: the same in two or more cohorts, or a meta-analysis"),
+                         (2, "moderate: one cohort of " + mark("1,000") + "+ women"),
+                         (1, "weak: a range that reaches no effect, fewer women, or studies that disagree")):
+            if x + 18 + stringWidth(words, "Body", 6.4) > width:
+                x, y = 34, y - 11
+            est_dots(d, x, y, n)
+            _t(d, x + 13, y - 2.5, words, 6.4, "start", INK)
+            x += 18 + stringWidth(words, "Body", 6.4) + 8
+    return d
+
+
+def est_dots(d, x, y, n):
+    """The evidence grade as three dots, n of them filled."""
+    for i in range(3):
+        d.add(Circle(x + i * 4.2, y, 1.6, fillColor=INK if i < n else colors.white, strokeColor=INK, strokeWidth=0.5))
+
+
+EST_DARK_GOOD, EST_DARK_BAD = colors.HexColor("#22634f"), colors.HexColor("#8e2f1f")
+
+_EST_HOW = ("the factors that went with a higher monthly chance added one at a time above her and those that went "
+            "with a lower one below, strongest first. Each bar is the estimation with every factor up to its row: the "
+            "studies' ratios multiplied and applied to the chance of not conceiving, as discrete-time models do, so "
+            "that one factor moves the chance about as its ratio says and many together cannot pass 100%. The dots grade "
+            "each study")
+EST_CAPTIONS = {
+    "diet": (
+        "The Estimations matrix for vitamins, minerals and diet: a woman of normal weight having regular unprotected sex in the middle, at the "
+        "most fertile ages (under 31) and at 35 as the model gives them (Habbema 2015, PMID 26185187; normal weight as a BMI of 18.5 to 24.9, Zhu 2018, PMID 29460096); " + _EST_HOW +
+        " (Wise 2018, PMID 28595290; Mumford 2018, PMID 30124893; Stanhiser 2022, PMID 35147198; Jukic 2019, PMID "
+        "31665286; Ku 2022, PMID 36501137; Hahn 2019, PMID 31152673; Cueto 2016, PMID 26081493; Mills 2018, PMID "
+        "29340704; Cueto 2022, PMID 35051293; Hatch 2018, PMID 29384791)."),
+    "habits": (
+        "The Estimations matrix for exercise, habits and stress, on the same woman (Habbema 2015, PMID 26185187; Zhu 2018, PMID 29460096); "
+        + _EST_HOW + " (Stanford 2019, PMID 31731946; Pedersen 2024, PMID 39109606; Hoffman 2026, PMID 43081970; Willis "
+        "2023, PMID 37098782; Dreiås 2026, PMID 42776935; Wise 2012, PMID 22425198; McKinnon 2016, PMID 27125230; "
+        "Russo 2018, PMID 29648647; Nillni 2016, PMID 27131586; Liao 2024, PMID 38840940; Lynch 2014, PMID 24664130; "
+        "Wesselink 2019, PMID 30576495; Fan 2017, PMID 29062133; Mikkelsen 2016, PMID 27581754; Willis 2019, PMID 30987736; Christensen 2025, PMID "
+        "40139814)."),
+    "body": (
+        "The Estimations matrix for weight and health, on the same woman (Habbema 2015, PMID 26185187; Zhu 2018, PMID 29460096). She starts at "
+        "a normal weight, the weight with the highest monthly chance in the study, so nothing is added above her. "
+        "Endometriosis's ratio is the monthly one that makes infertility 1.77 times as common under 35 (Prescott "
+        "2016, PMID 27141041; Boxem 2024, PMID 39298166)."),
+    "meno": (
+        "The Estimations matrix for the menopause: a woman of normal weight with your DNA in the middle, the factors "
+        "that went with a lower risk of a menopause before 45 added one at a time above her and those that went with a "
+        "higher risk below, strongest first. Each bar is the estimation with every factor up to its row, the studies' "
+        "ratios multiplied on the odds of your risk (Langton 2020, PMID 31968114; Purdue-Smithe 2017, PMID 28490509; "
+        "Boutot 2018, PMID 28992246; Zhu 2018, PMID 29460096; Zhu 2018, PMID 30481189; Mishra 2017, PMID 28119483; "
+        "Thombre Kulkarni 2022, PMID 35061039)."),
+}
+
+
+# the blood markers of the nutrients on the diet ladder, as the nutrition package scores them: (marker, name, more, less)
+NUT_MARKERS = [("folate", "Blood folate", "higher folate", "lower folate"),
+               ("homocysteine", "Homocysteine", "higher homocysteine", "lower homocysteine"),
+               ("25ohd", "Blood vitamin D", "higher vitamin D", "lower vitamin D"),
+               ("ferritin", "Iron stores (ferritin)", "higher iron stores", "lower iron stores"),
+               ("omega3", "Blood omega-3", "higher omega-3", "lower omega-3")]
+
+
+def nut_box(p):
+    """Her DNA for the nutrients on the diet ladder: the nutrition package's scores, MTHFR C677T with what the folate
+    trial found for her genotype, and the genes of her vitamin D score that changed the response to supplements."""
+    lines = []
+    for mid, name, more, less in NUT_MARKERS:
+        sc = p.nut_scores.get(mid) or {}
+        if sc.get("z") is None:
+            continue
+        lines.append(f"<b>{name}</b>: {band(exact_pct(sc['z']), more, less)}, read from {you(sc['used'])} of "
+                     f"{you(sc['variants'])} variants.")
+        if mid == "homocysteine":
+            v = out_variant(p, "rs1801133")
+            if v:
+                n = (J(v["row"].get("detail"), {}) or {}).get("copies", v["row"].get("copies"))
+                gt = {0: "CC", 1: "CT", 2: "TT"}[n]
+                found = ("in women with two copies, folic acid lowered homocysteine the most, by 20%" if n == 2 else
+                         "in women with one copy or none, folic acid lowered homocysteine more than methylfolate did")
+                lines.append(f"<b>MTHFR C677T</b>: {you(gt)}, {v['copies']} of T. In the trial that compared the forms, "
+                             f"{found} (Fohr 2002, PMID 11815318).")
+        if mid == "25ohd":
+            genes = []
+            for t in sc.get("top") or []:
+                g = t["gene"].split(",")[-1].strip()
+                if g in ("GC", "CYP2R1") and t.get("copies") and not t.get("raises") and g not in genes:
+                    genes.append(g)
+            if genes:
+                lines.append(f"Your vitamin D score is pulled down most by variants in {you(' and '.join(genes))}, the "
+                             "genes whose variants changed how far vitamin D rose on supplements in pregnant women "
+                             "(Moon 2017, PMID 28575224).")
+    if not lines:
+        return []
+    lines.append("These place the levels your genes tend towards, not your levels: a blood test measures those.")
+    return yours("In your DNA: the nutrients on this ladder", lines)
+
+
+def matrix_part(p):
+    """The Estimations matrix: every combination of outside factors against every estimate, on her baseline."""
+    st = section("start", "### The Estimations matrix", upto="### Your DNA and the nutrients on the ladder")
+    # the caveat sits right under the heading, before any bar is read
+    st[1:1] = caveat("An estimation, not a finding", [
+        "The ladders below are estimations built for this report: not facts, and not scientifically proven. No study "
+        "found these results. Each factor comes from a "
+        "different study of different women, and most of those studies observed what went together rather than testing "
+        "what causes what. Stacking them assumes each acts on its own, which no study has checked; real combinations "
+        "may add up to less, or more. Read the bars as the size and direction of each factor, not as a woman's chance."])
+    for kind in EST_KINDS:
+        st += fig(est_ladder(p, kind), EST_CAPTIONS[kind])
+        if kind == "diet":
+            st += section("start", "### Your DNA and the nutrients on the ladder", demote=-1)
+            st += nut_box(p)
+    return st
+
+
+def sensitivity_words(p):
+    """The amplifier or buffer sentence for her, from stack_data."""
+    rows = stack_data(p)
+    g0 = (rows[0][2]["b45"] - rows[0][3]["b45"]) * 100
+    g1 = (rows[-1][2]["b45"] - rows[-1][3]["b45"]) * 100
+    word = lambda g: you(f"{abs(g):.1f}") + f" points {'more' if g > 0 else 'fewer'}"
+    early = g0 > 0
+    return early, word(g0), word(g1)
+
+
+def stack_part(p):
+    """The genes as a sensitivity: the same outside factors added one by one to her DNA and to the studies' women,
+    the gap before 45 growing (or the buffer holding) as they add up; the notes give the studies."""
+    rows = stack_data(p)
+    early, w0, w1 = sensitivity_words(p)
+    st = section("start", "## Your genes as a sensitivity", upto="### Factors add up in the studies")
+    st += fig(tail_panels(rows),
+              "Your menopause curve as outside factors add up, one more in each panel: the filled part is your share "
+              "of a menopause before 45, the dashed curve the average woman's with the same factors.")
+    st += fig(gap_chart(rows),
+              "The chance of a menopause before 45 as the factors add up: you against the average woman with the same "
+              "factors, the space between you filled." + (" Your gap widens with each factor." if early else
+                                                          " Your genes keep you below her at every step."))
+    L = living_data(p)
+    st += h3("From your baseline: healthier living against harmful factors")
+    st.append(P("Your DNA sets your baseline, the solid line. How a woman lives moves her off it: the green line is the "
+                "same DNA with healthier living (never smoking, a normal weight, two or more children), the dark dashed "
+                "line with harmful factors (smoking 20 or more a day, a BMI under 18.5, no children). The shaded band "
+                "between them is the range your life can put you in; the arrows show how far each moves you."))
+    st += fig(shift_chart(living_curves(p, "meno"), 38, 58, "menopause by this age (%)", "age", 50,
+                          xticks=[38, 40, 45, 50, 55, 58]),
+              "The chance that the menopause has come by each age: your DNA as it is, with healthier living and with "
+              "harmful factors, and the average woman; the arrows run along the middle (50%) from your baseline.")
+    st += fig(shift_chart(living_curves(p, "baby"), 20, 45, "chance of a baby within 4 years (%)",
+                          "age when trying starts", 75, xticks=[20, 25, 30, 35, 40, 45]),
+              "The chance of a baby within four years of starting to try, without IVF, for the same lines (children "
+              "left out: they are what the trying is for); the arrows run along the 75% line from your baseline, and "
+              "the key gives the latest starting ages for a 90% and a 75% chance.")
+    up_ = L["healthier"][0]["median"] - L["dna"][0]["median"]
+    down = L["dna"][0]["median"] - L["harmful"][0]["median"]
+    st += yours("Your genes as a sensitivity", [
+        f"<b>From your baseline</b>, healthier living moves the middle of your menopause estimate "
+        f"{you(f'{up_:.1f}')} years later and harmful factors {you(f'{down:.1f}')} years earlier: your baseline "
+        "already counts the typical woman's habits, so there is little to gain and much to lose.",
+        f"<b>Your DNA alone</b> gives you {w0} than the average woman for a menopause before 45. With smoking, "
+        f"underweight and no children together, the difference is <b>{w1}</b>.",
+        ("<b>Your score leans early.</b> On its own it moves you earlier; with harmful factors it also works as an "
+         "amplifier: each costs you more than it costs the average woman, and the same habits weigh more for you."
+         if early else
+         "<b>Your score leans late.</b> On its own it gives you more time; with harmful factors it also works as a "
+         "buffer: each costs you less than it costs the average woman, though every factor still moves you earlier.")])
+    st += section("start", "### Factors add up in the studies")
+    st += matrix_part(p)
+    tb = [["Factors added up", "Middle of the estimate", "Before 45", "Before 40", "Latest start, 90%"]]
+    for label, _, m, q, a, b, life in rows:
+        mid = you(f"{m['median']:.1f}") + " (" + you(f"{q['median']:.1f}") + ")"
+        tb.append([label.replace("Your DNA alone", "**Your DNA alone**"), mid, f"{pct_s(m['b45'])} ({pct_s(q['b45'])})",
+                   f"{pct_s(m['b40'])} ({pct_s(q['b40'])})", "–" if life else f"{age_s(a)} ({age_s(b)})"])
+    st += tbl(tb, [52 * mm, 34 * mm, 30 * mm, 30 * mm, CW - 146 * mm], 7.8)
+    st.append(P("You, with the average woman with the same factors in brackets, as each factor is added to the ones "
+                "above it. The latest start is for a 90% chance of a baby within four years of trying, without IVF; "
+                "“–”: no children is about a whole life, not about when to start.", NOTE_P))
+    return st
+
+
+def insight_card(p):
+    """The summary's key finding: the genes as a sensitivity, with the gap chart."""
+    early, w0, w1 = sensitivity_words(p)
+    head = ParagraphStyle("ih", parent=S["h2"], fontSize=15, leading=19, textColor=HER, spaceAfter=4)
+    body = ParagraphStyle("ib", parent=BOX, fontSize=10, leading=14.5)
+    lines = [Paragraph("Key finding: your genes as a sensitivity", head),
+             Paragraph(sup(cite(
+                 "Your menopause score alone moves you only a little. Its weight shows when outside factors join it: "
+                 f"for a menopause before 45 your DNA alone gives you {w0} than the average woman, and with smoking, "
+                 f"underweight and no children together <b>{w1}</b>. " +
+                 ("Your genes lean early: on their own they move you earlier, and with harmful factors they amplify: "
+                  "every one costs you more than it costs her." if early else
+                  "Your genes lean late: on their own they give you more time, and with harmful factors they also "
+                  "cushion: each costs you less than it costs her, though it still moves the end of fertility "
+                  "earlier."))), body)]
+    USED_TEXT.append(re.sub(r"<[^>]+>", "", lines[1].text))
+    chart = gap_chart(stack_data(p), width=CW - 24, h=135, compact=True, mark=lambda x: x)
+    xy = shift_chart(living_curves(p, "meno", mark=lambda x: x), 38, 58, "menopause by this age (%)", "age", 50,
+                     width=CW - 24, h=180, xticks=[38, 40, 45, 50, 55, 58], mark=lambda x: x)
+    cap = Paragraph("From your baseline: the chance that the menopause has come by each age with your DNA as it is, "
+                    "with healthier living and with harmful factors. Chapter " + str(AGE_CH) +
+                    ", Your genes as a sensitivity.", NOTE_P)
+    cells = [[x] for x in lines] + [[chart], [xy], [cap]]
+    t = Table(cells, colWidths=[CW])
+    t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#fdf4f0")),
+                           ("BOX", (0, 0), (-1, -1), 1.2, HER), ("LEFTPADDING", (0, 0), (-1, -1), 12),
+                           ("RIGHTPADDING", (0, 0), (-1, -1), 12), ("TOPPADDING", (0, 0), (-1, 0), 10),
+                           ("BOTTOMPADDING", (0, -1), (-1, -1), 8)]))
+    USED_TEXT.append(re.sub(r"<[^>]+>", "", cap.text))
+    return [KeepTogether([t]), Spacer(1, 12)]
+
+
+def family(q):
+    """Plan.family_ages, kept on the plan: the latest starting ages for 1-3 children and the chances on a grid."""
+    if not hasattr(q, "_family"):
+        q._family = q.family_ages()
+    return q._family
+
+
+def family_chart(lines, marks, h=190):
+    """The chance of at least one, two and three children by the age trying starts: lines = [(plan, colour, width)],
+    one style per family size."""
+    series = []
+    for q, col, w in lines:
+        _, grid, ch = family(q)
+        for k in range(3):
+            series.append(([(x, c[k] * 100) for x, c in zip(grid, ch)], col, w, KID_DASH[k], None))
+    return area_chart(series, "age when trying starts", "chance of the family (%)", 20, 45, 0, 112,
+                      xticks=[20, 25, 30, 35, 40, 45], yticks=[0, 25, 50, 75, 90, 100], yfmt=lambda t: f"{t:g}%",
+                      key=[(lab, col, "line") for lab, col in marks[1]] +
+                          [("solid: one child · dashed: two · dotted: three", GREY, "none")],
+                      marks=marks[0], h=h)
+
+
+def ladder(series, width=CW, lo=18, hi=46):
+    """The latest starting ages as a ladder: one block per family size, one line per series = [(name, colour, ages)]
+    from the 90% age (filled dot) to the 75% age (ring); ages is a family_ages dict, its values ages or None."""
+    rh, gh = 15, 8
+    h = 3 * (len(series) * rh + gh) + 46
+    d = Drawing(width, h)
+    x0, x1 = 34 * mm, width - 8
+    sx = lambda v: x0 + (x1 - x0) * (v - lo) / (hi - lo)
+    bh = len(series) * rh + gh
+    for k in range(1, 4):
+        top = h - 30 - (k - 1) * bh
+        d.add(Rect(4, top - len(series) * rh - 2, width - 8, len(series) * rh + 4,
+                   fillColor=colors.HexColor("#f6f4f9") if k % 2 else colors.white, strokeColor=None))
+    for t in range(20, hi + 1, 5):
+        d.add(Line(sx(t), 24, sx(t), h - 30, strokeColor=GRID, strokeWidth=0.5))
+        _t(d, sx(t), 14, f"{t}", 6.8, "middle")
+    y = h - 30
+    for k in range(1, 4):
+        _t(d, 10, y - rh / 2 - 6, KIDS[k - 1].capitalize(), 8, "start", INK, "Semi")
+        for name, col, a in series:
+            cy = y - rh / 2 - 2
+            a90, a75 = a.get((0.9, k)), a.get((0.75, k))
+            if a90 and a75:
+                d.add(Line(sx(a90), cy, sx(a75), cy, strokeColor=col, strokeWidth=2.6, strokeOpacity=0.35))
+            if a75:
+                d.add(Circle(sx(a75), cy, 3.2, fillColor=colors.white, strokeColor=col, strokeWidth=1.3))
+                _t(d, sx(a75) + 5, cy - 2.4, you(f"{a75:.1f}"), 6.6, "start", col)
+            if a90:
+                d.add(Circle(sx(a90), cy, 3.4, fillColor=col, strokeColor=colors.white, strokeWidth=0.6))
+                _t(d, sx(a90) - 5, cy - 2.4, f"{a90}" if isinstance(a90, int) else you(f"{a90:.1f}"), 6.6, "end", col,
+                   "Semi")
+            else:
+                _t(d, sx(lo) + 2, cy - 2.4, "90%: not reached", 6.6, "start", col)
+            y -= rh
+        y -= gh
+    _t(d, (x0 + x1) / 2, 3, "latest age to start trying", 7, "middle")
+    x = legend(d, 10, h - 14, [(name, col, "dot") for name, col, _ in series])
+    d.add(Circle(x + 4, h - 11, 3.2, fillColor=GREY, strokeColor=colors.white))
+    _t(d, x + 11, h - 13.5, "90% chance", 7.2, "start", INK)
+    x += 66
+    d.add(Circle(x + 4, h - 11, 3, fillColor=colors.white, strokeColor=GREY, strokeWidth=1.2))
+    _t(d, x + 11, h - 13.5, "75% chance", 7.2, "start", INK)
+    return d
+
+
+def family_table(cols):
+    """Latest starting ages: one row per (label, ages dict), columns 90/75/50% by one, two, three children."""
+    head = ["Latest starting age"] + [f"{int(t * 100)}%: {k}" for t in (0.9, 0.75, 0.5) for k in (1, 2, 3)]
+    rows = [head]
+    for label, a in cols:
+        rows.append([label] + [a.get((t, k), "–") if isinstance(a.get((t, k), "–"), str) else age_s(a[(t, k)])
+                               for t in (0.9, 0.75, 0.5) for k in (1, 2, 3)])
+    return tbl(rows, [40 * mm] + [(CW - 40 * mm) / 9] * 9, 7.2)
+
+
+def family_part(p):
+    """How late a woman can start trying for one, two or three children: Habbema 2015 in the notes, then the report's
+    model run as a family (estimates.Plan.family) for the studies' women and for her."""
+    pl = plans(p)
+    me, pop = pl["Your DNA"], pl["pop"]
+    a, b = family(me)[0], family(pop)[0]
+    st = section("start", "## How late to start for a family", upto="### Why frozen eggs are not the fallback they seem")
+    st.append(P("The report runs its model as a family: the couple tries until a conception that ends in a birth, "
+                "then starts again 15 months after that conception (nine months of pregnancy and six after the birth), "
+                "and keeps going without IVF until the end of fertility, which your menopause estimate moves. Its "
+                f"latest starting ages for a 90% chance are {age_s(b[(0.9, 1)])}, {age_s(b[(0.9, 2)])} and "
+                f"{age_s(b[(0.9, 3)])} for the studies' women: a few years later than Habbema's, whose model rests on "
+                "other assumptions, with the same steps between one, two and three children. The report uses it for "
+                "the difference your DNA makes."))
+    hab = {(0.9, 1): 32, (0.9, 2): 27, (0.9, 3): 23}
+    st += fig(ladder([("You", HER, a), ("The studies' women", POP, b), ("Habbema 2015, without IVF", GREY, hab)]),
+              "The latest age to start trying for a 90% chance (dot) and a 75% chance (ring) of one, two or three "
+              "children, without IVF: you and the studies' women in the report's model, and Habbema's published "
+              "ages (Habbema 2015, PMID 26185187).")
+    st += fig(family_chart([(pop, POP, 1.0), (me, HER, 1.8)], ([], [("You", HER), ("The studies' women", POP)])),
+              "Your chance of a family of at least one, two and three children by the age trying starts, without IVF, "
+              "against the studies' women (the report's model, run as a family).")
+    st += family_table([("You", a), ("The studies' women", b),
+                        ("Habbema 2015, without IVF (PMID 26185187)", {(0.9, 1): "32", (0.9, 2): "27", (0.9, 3): "23"}),
+                        ("Habbema 2015, with IVF (PMID 26185187)", {(0.9, 1): "35", (0.9, 2): "31", (0.9, 3): "28"})])
+    st.append(P("The latest starting age for each chance of a family of one, two or three children. “–”: not "
+                "given in the study's summary; “not reached”: below that chance at every starting age from 18.", NOTE_P))
+    by = lambda q, age: q.family(age, 3)
+    lines = [f"<b>For a 90% chance</b>, the latest starting ages are about <b>{age_s(a[(0.9, 1)])}</b> for one child, "
+             f"<b>{age_s(a[(0.9, 2)])}</b> for two and <b>{age_s(a[(0.9, 3)])}</b> for three (the studies' women: "
+             f"{age_s(b[(0.9, 1)])}, {age_s(b[(0.9, 2)])} and {age_s(b[(0.9, 3)])})."]
+    lines.append(f"<b>For a 75% chance</b>: {age_s(a[(0.75, 1)])}, {age_s(a[(0.75, 2)])} and {age_s(a[(0.75, 3)])}.")
+    for age in (30, 35, 40):
+        c = by(me, age)
+        lines.append(f"<b>Starting at {age}</b>: one child {pct_s(c[0], 0)}, two {pct_s(c[1], 0)}, "
+                     f"three {pct_s(c[2], 0)}.")
+    st += yours("Your latest starting ages", lines)
+    st += section("start", "### Why frozen eggs are not the fallback they seem")
+    return st
+
+
+# the conditions of the mother's-health part whose risk childbearing moves, with what the studies found for each
+MOTHER_TRAITS = [
+    ("MONDO_0004989", "each birth and each year of breastfeeding went with less of it in the long run, after a rise "
+                      "in the years after a birth that was larger when the first birth came later"),
+    ("MONDO_0018364", "each birth and breastfeeding went with less of it, little changed by the ages at the births"),
+    ("MONDO_0002447", "women who had given birth had less of it"),
+    ("MONDO_0005301", "each birth went with about half the odds of a first attack"),
+    ("MONDO_0008383", "one to three births went with less of it, most at two"),
+]
+
+
+def mother_part(p):
+    """What children and breastfeeding do to the mother's later health (notes), and her own scores for the conditions
+    they move (trait_scores, under the 3% impact rule) and her endometriosis estimate."""
+    st = section("start", "## Children and the mother's long-term health")
+    lines = []
+    for tid, found in MOTHER_TRAITS:
+        t = out_trait(p, tid)
+        if t:
+            lines.append(out_trait_line(t) + f" In the studies above, {found}.")
+    endo_a = endometriosis().lifetime(p.id)
+    if endo_a is not None:
+        lines.append(f"<b>Endometriosis</b>: your risk variants give a lifetime chance of about "
+                     f"{you(f'{endo_a * 100:.1f}')} in 100 (chapter {ENDO}). In the studies above, it became less "
+                     "common with each child and with long breastfeeding.")
+    if lines:
+        st += yours("Your propensities for the conditions children move",
+                    ["Your DNA scores for the conditions above whose GWAS impact passes the report's bar; the others "
+                     "are left out."] + lines)
+    return st
+
+
+def endo_ratio_demo(p):
+    """Why the cohort's ratio shrinks with age: the model gives endometriosis the same handicap at every age, for the
+    studies' women, and the ratio still falls while the gap in the chance of a baby widens."""
+    pop = plans(p)["pop"]
+    if not hasattr(p, "_endo_pop"):
+        p._endo_pop = E.Plan(p.P, {}, {"endometriosis": True}, PLAN_EFFECTS)
+    en = p._endo_pop
+    none = lambda q, a: 1 - q.chance(a, 12, q.sterile, q.ratio, q.loss_or, losses=False)
+    y = {a: (none(pop, a), none(en, a)) for a in (30, 40)}
+    b = {a: (pop.baby(a), en.baby(a)) for a in (30, 40)}
+    r = lambda a: you(f"{y[a][1] / y[a][0]:.2f}")
+    gap = lambda a: you(f"{(b[a][0] - b[a][1]) * 100:.0f}")
+    st = [P("The report's model shows it with numbers. It gives women with endometriosis the same handicap at every "
+            "age, the monthly chance set from the cohort's ratio at 30. A year without a pregnancy then comes to "
+            f"{pct_s(y[30][1], 0)} of them against {pct_s(y[30][0], 0)} of the studies' women at 30, a ratio of "
+            f"{r(30)}, and to {pct_s(y[40][1], 0)} against {pct_s(y[40][0], 0)} at 40, a ratio of only {r(40)}, "
+            "though nothing about the disease changed. Meanwhile the chance of a baby within four years falls from "
+            f"{pct_s(b[30][1], 0)} at 30 to {pct_s(b[40][1], 0)} at 40 with endometriosis, against "
+            f"{pct_s(b[30][0], 0)} and {pct_s(b[40][0], 0)} without: the gap widens from {gap(30)} to {gap(40)} "
+            "points as the ratio shrinks.")]
+    ages = [x / 2 for x in range(40, 91)]
+    st += fig(area_chart([([(x, pop.baby(x) * 100) for x in ages], POP, 1.4, None, None),
+                          ([(x, en.baby(x) * 100) for x in ages], ENDO_COL, 1.8, None, None)],
+                         "age when trying starts", "chance of a baby within 4 years (%)", 20, 45, 0, 112,
+                         xticks=[20, 25, 30, 35, 40, 45], yticks=[0, 25, 50, 75, 100], yfmt=lambda t: f"{t:g}%",
+                         key=[("The studies' women", POP, "line"), ("With endometriosis", ENDO_COL, "line")],
+                         shade=(30, 40, colors.HexColor("#f4eff8")), h=160),
+              "The chance of a baby within four years of starting to try, for the studies' women and with "
+              "endometriosis: the same handicap at every age, a gap that widens from 30 to 40 (shaded) while the "
+              "ratio of infertility shrinks (the report's model, Prescott 2016).")
+    return st
+
+
+def endo_family_part(p):
+    """The same with endometriosis: the evidence that time weighs more (notes), and the model with the endometriosis
+    effects (PLAN_EFFECTS) against her DNA alone."""
+    pl = plans(p)
+    me, e = pl["Your DNA"], pl["With endometriosis"]
+    a, x = family(me)[0], family(e)[0]
+    st = section("start", "## The age to start with endometriosis", upto="### The reserve can fall faster")
+    st += endo_ratio_demo(p)
+    st += section("start", "### The reserve can fall faster", upto="## Nothing after")
+    st.append(P("The report's model with endometriosis sets the monthly chance so that a year without a pregnancy "
+                "is 1.77 times as common as for other women at 30, raises the odds of a miscarriage 1.75 times and "
+                "brings an earlier menopause (hazard 1.28 before 45), each from its study in the table further on. "
+                "It leaves out the faster fall in reserve with endometriomas and after surgery, and the growth of "
+                "the disease, described above."))
+    st += fig(ladder([("You", HER, a), ("You, with endometriosis", ENDO_COL, x)]),
+              "Your latest age to start trying for a 90% chance (dot) and a 75% chance (ring) of one, two or three "
+              "children, without IVF, with and without endometriosis (the report's model).")
+    st += fig(family_chart([(me, HER, 1.2), (e, ENDO_COL, 1.8)],
+                           ([], [("You", HER), ("You, with endometriosis", ENDO_COL)])),
+              "Your chance of a family of at least one, two and three children by the age trying starts, without IVF, "
+              "with and without endometriosis (the report's model; Prescott 2016, Zullo 2017, Thombre Kulkarni "
+              "2022).")
+    st += family_table([("You", a), ("You, with endometriosis", x)])
+    lines = []
+    endo_a = endometriosis().lifetime(p.id)
+    if endo_a is not None:
+        lines.append(f"Your risk variants give a lifetime chance of endometriosis of about "
+                     f"{you(f'{endo_a * 100:.1f}')} in 100 (chapter {ENDO}).")
+    lines.append(f"<b>With endometriosis, for a 90% chance</b>: about <b>{age_s(x[(0.9, 1)])}</b> for one child "
+                 f"(without it {age_s(a[(0.9, 1)])}), <b>{age_s(x[(0.9, 2)])}</b> for two ({age_s(a[(0.9, 2)])}) and "
+                 f"<b>{age_s(x[(0.9, 3)])}</b> for three ({age_s(a[(0.9, 3)])}).")
+    lines.append(f"<b>For a 75% chance</b>: {age_s(x[(0.75, 1)])}, {age_s(x[(0.75, 2)])} and {age_s(x[(0.75, 3)])} "
+                 f"(without it {age_s(a[(0.75, 1)])}, {age_s(a[(0.75, 2)])} and {age_s(a[(0.75, 3)])}).")
+    for age in (25, 30, 35):
+        c, d = e.family(age, 3), me.family(age, 3)
+        lines.append(f"<b>Starting at {age}</b> with endometriosis: one child {pct_s(c[0], 0)} (without "
+                     f"{pct_s(d[0], 0)}), two {pct_s(c[1], 0)} ({pct_s(d[1], 0)}), three {pct_s(c[2], 0)} "
+                     f"({pct_s(d[2], 0)}).")
+    st += yours("Your starting ages with endometriosis", lines)
     return st
 
 
@@ -3168,8 +4263,11 @@ def ivf_part(p):
                         if "IVF" in z["name"] or "ampoule" in z["name"]:
                             sz.append(z)
     lines = []
+    # a variant already told among the results that stand out (chapter 3) gets a pointer here, not the same sentence again
+    told = {f["id"] for f in findings(p)[:7]}
     if fsh:
-        lines.append(f"<b>FSHR N680S</b>: {fsh['gt']}. " + _fshr(fsh))
+        lines.append(f"<b>FSHR N680S</b>: {fsh['gt']}. " + ("What it means is in What stands out in your DNA, chapter 3."
+                                                            if "rs6166" in told else _fshr(fsh)))
     for z in sz[:1]:
         # the module's size is the difference from women without the allele (46.8 against 31.8 ampoules)
         lines.append(f"In the study, women with {z['copies']} cop{'y' if z['copies'] == 1 else 'ies'} of Ser680 needed "
@@ -3177,12 +4275,13 @@ def ivf_part(p):
                      "Its clinical relevance alone is limited (Simoni 2014).")
     g2 = p.geno("rs1394205")
     if g2:
-        lines.append(f"<b>FSHR −29G>A</b>: {g2['gt']}. " + VARIANT_TEXT["rs1394205"](g2))
+        lines.append(f"<b>FSHR −29G>A</b>: {g2['gt']}. " + ("What it means is in What stands out in your DNA, chapter 3."
+                                                             if "rs1394205" in told else VARIANT_TEXT["rs1394205"](g2)))
     lines.append("<b>Reserve</b>: your estimated pool and what it means for the eggs a stimulation yields are in "
                  "What a lower egg reserve means, earlier in this chapter.")
     st += yours("In your DNA", lines)
     st += section("cycle", "## Assisted reproduction: what works and for whom")
-    st += section("cycle", "## Fertility preservation and egg freezing")
+    st += section("cycle", "## Fertility preservation before medical treatment")
     st += section("gen", "## Response to fertility drugs")
     st += h2("What the guidelines and studies show at your scores")
     st.append(P("The age frame is the same for every woman: live birth with 15 eggs falls from 40% at 18–34 to 16% at 40 "
@@ -3214,7 +4313,16 @@ def ch_sex(p):
     st += yours("In your DNA", lines)
     st += section("sex", "## What drives desire")
     st += section("gen", "### Testosterone and the other sex hormones", title="The genetics of testosterone")
-    st += section("sex", "## Body shape and the waist-to-hip ratio")
+    st += section("sex", "## Body shape, skin and hair")
+    looks = [t for t in (out_trait(p, i) for i in LOOKS) if t]
+    if looks:
+        st += fig(score_strip(p, rows=looks), "Your propensities for body shape, height and freckles, each placed among "
+                  "Europeans by its largest genetic study; the dashed line is the average.")
+        st += yours("Your propensities", [f"<b>{t['name']}</b>: {t['band']} (GWAS impact {t['level']}; {t['study']}, "
+                                          f"PMID {t['pmid']})." for t in looks] +
+                    ["Each places the tendency your genes lean towards among Europeans; your body, age and life decide "
+                     "what shows. Skin colour, tanning, hair colour and face shape are scored too, but their studies do not "
+                     "say which end is which in words, so they are left out."])
     st += section("extra", "## Mating behaviour and the timing of reproduction",
                   drop=(r"\nDesire follows the cycle\. In a preregistered.*?PMID 38636206\)\.\n",))
     st += section("extra", "## Sex life and hormonal health", title="Pain during sex")
@@ -3224,6 +4332,7 @@ def ch_sex(p):
 def report_lines(p, plan_me):
     st = chapter("Summary", "Your report, in one line per chapter", "The main result of each chapter, in the order "
                  "they come.")
+    st += insight_card(p)
     s = p.score
     moved = [f"{a['name']}: {verdict_word(a, r)}" for _, a, r in step_results(p) if r["verdict"] != "none"]
     a90 = plan_me.start_age(0.9)
@@ -3240,10 +4349,20 @@ def report_lines(p, plan_me):
              [f"{AGE_CH}. The chance of a baby",
               f"One-year chance above one half until about {age_s(plan_me.start_age(0.5, 12))}"],
              [f"{AGE_CH}. The age to start", "A 90% chance of a baby within four years: latest starting age about "
-              + age_s(a90)]] + later
+              + age_s(a90)],
+             [f"{AGE_CH}. Genes as a sensitivity", "Menopause before 45 against the average woman: {} with your DNA "
+              "alone, {} with smoking, underweight and no children".format(*sensitivity_words(p)[1:])]] + later
     if getattr(p, "endo_line", None):
         rows.append([f"{ENDO}. Endometriosis", p.endo_line])
     st += tbl(rows, [46 * mm, CW - 46 * mm], 8.4)
+    st += h2("Estimations matrix")
+    st.append(P("How the outside factors combine, as an estimation: a woman of normal weight with your DNA in the "
+                "middle, the factors that helped in the studies added one at a time above her and those that harmed "
+                "below, each row holding every factor up to it. First the chance of conceiving each month, in three "
+                "groups (diet; exercise, habits and stress; weight and health), then the risk of a menopause before "
+                f"45. Chapter {AGE_CH} explains it."))
+    for kind in EST_KINDS:
+        st += fig(est_ladder(p, kind), EST_CAPTIONS[kind])
     return st
 
 

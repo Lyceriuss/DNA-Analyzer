@@ -140,13 +140,9 @@ no difference between hormonal methods and IUDs or by duration of pill use (Giru
 
 ### The egg pool shrinks, and faster after the mid-thirties
 
-Faddy's model of follicle counts at known ages fitted two exponential rates, not one: follicle numbers fall at 9.7% a
-year until about 25,000 remain at age 37.5, then at 23.7% a year, reaching 1,000 at about 51, the threshold that
-matches the median age of menopause. Had the earlier rate continued, menopause would come at 71 (Faddy 1992,
-PMID 1291557). Wallace and Kelsey's larger model estimates that by 30, 95% of women have only 12% of their pre-birth
-maximum left, and by 40 only 3%; age alone explains 81% of the variation in follicle numbers (PMID 20111701).
-
-{{chart:follicles|Non-growing follicles by age, from Faddy's bi-exponential model: 25,000 at 37.5 years, then a faster decline to the 1,000 that marks the menopause (Faddy 1992, PMID 1291557). Log scale.}}
+The curve of the shrinking pool is in chapter 1, under Across a lifetime. Faddy's model of follicle counts at known ages
+fitted two exponential rates, not one: follicle numbers fall at 9.7% a year until about 25,000 remain at age 37.5, then
+at 23.7% a year. Had the earlier rate continued, menopause would come at 71 (Faddy 1992, PMID 1291557).
 
 Faddy's model also shows what losing follicles early does: a 50% loss before 30 brings the menopause to about 44; a 90%
 loss in childhood could bring it as early as 27 (PMID 1291557). This is the logic behind treatment damage to the ovary
@@ -159,14 +155,23 @@ Anti-Müllerian hormone (AMH) is made by growing follicles, so its level in bloo
 its variation (Kelsey 2011, PMID 21789206). The declining cohort of antral follicles first raises FSH, then makes the
 cycle irregular; AMH tracks the cohort best (Broekmans 2009, PMID 19589949).
 
+AMH falls non-linearly with age (Tehrani 2014, PMID 24716733). In a Chinese population study the median
+was 6.23 ng/ml at 20–24, 5.65 at 25–29, 4.55 at 30–32, 3.74 at 33–36, 2.78 at 37–39 and 1.09 at 40 and over (Du 2016,
+PMID 26763552). A population-based set of age-specific percentiles and z-scores was published for 5,230 women (Machtinger
+2026, PMID 41569034). Antral follicle counts (AFC, the small follicles seen on ultrasound) fall in two phases, steep then moderate (Almog 2011, PMID 20869703; a
+nomogram from 3,821 women, Balachandren 2024, PMID 39288480).
+
+{{chart:amh|Median AMH (ng/ml) by age in a nationwide population sample of Chinese Han women (Du 2016).}}
+
 What AMH does not do is predict natural fertility. In 750 women aged 30–44 without known infertility, those with low AMH
 (below 0.7 ng/mL) had the same chance of conceiving by 6 cycles (65% against 62%) and by 12 cycles (84% against 75%)
 as women with normal AMH; high FSH and inhibin B were not predictive either (Steiner 2017, PMID 29049585). Ovarian
 reserve tests predict how many eggs IVF stimulation will yield, not the chance of a natural pregnancy
-(Broekmans 2009, PMID 19589949). For the menopause, a systematic review of 41 studies (28,858 women) found that lower
+(Broekmans 2009, PMID 19589949); no test of ovarian reserve predicts pregnancy well, though AMH and AFC may be better
+than the others (Maheshwari 2009, PMID 19549453). For the menopause, a systematic review of 41 studies (28,858 women) found that lower
 age-specific AMH goes with earlier menopause, but alone it cannot place the menopause more precisely than a window of
 2–12 years in women under 40; very low AMH in a young woman flags a raised risk of premature ovarian insufficiency
-(Nelson 2023, PMID 36651193).
+(Nelson 2023, PMID 36651193). The same review found undetectable AMH diagnosed the menopause as well as raised FSH.
 
 ### Egg quality: chromosome errors
 
@@ -925,18 +930,9 @@ analysis of 11 trials (odds ratio 2.24) (Gao 2025, PMID 40655495), a treatment w
 capillary permeability (Le Gouez 2011, PMID 21398079); the British Fertility Society guideline sets out its risk factors
 and prevention (Tsampras 2025, PMID 39698982).
 
-## Fertility preservation and egg freezing
+## Fertility preservation before medical treatment
 
-**Planned (elective) egg freezing.** Across 10 studies and 8,750 women, the mean age at freezing was 37.2 and 11.1%
-returned to use their eggs; oocyte survival was 78.5% and live birth per returning woman 28%, 52% when frozen at 35 or
-younger and 19% at 40 or older (Hirsch 2024, PMID 38654466). In a national US database, planned freezing rose from 4,153
-women in 2014 to 16,436 in 2021, the mean age fell from 36.0 to 34.9, and only 5.7% returned within 5–7 years (Lee 2026,
-PMID 40886784). In one large programme, live birth per returning woman was 50% at 35 or younger and 22.9% at 36 or
-older, and "at least 8–10" mature eggs were needed for reasonable success (Cobo 2016, PMID 26688429). A counselling
-model predicts the chance of one, two or three live births from age at retrieval and the number of mature eggs (Goldman
-2017, PMID 28166330).
-
-{{chart:freezing|Live birth per woman who returned to use eggs frozen electively, by age at freezing (Hirsch 2024, 10 studies; Cobo 2016).}}
+**Planned (elective) egg freezing**, what happens to the eggs and why they are not a dependable fallback, is in How late to start for a family, earlier in this chapter.
 
 **Before cancer treatment.** Live birth was 41% with frozen embryos, 32% with frozen eggs, 21% after IVF with transplanted
 ovarian tissue and 33% spontaneously after ovarian tissue transplantation (Fraison 2023, PMID 36421038). GnRH agonists
@@ -1097,20 +1093,11 @@ What has been tried, and where:
 
 ## Reading the reserve and the cycle
 
-**AMH by age.** AMH falls non-linearly with age (Tehrani 2014, PMID 24716733). In a Chinese population study the median
-was 6.23 ng/ml at 20–24, 5.65 at 25–29, 4.55 at 30–32, 3.74 at 33–36, 2.78 at 37–39 and 1.09 at 40 and over (Du 2016,
-PMID 26763552). A population-based set of age-specific percentiles and z-scores was published for 5,230 women (Machtinger
-2026, PMID 41569034). Antral follicle counts fall in two phases, steep then moderate (Almog 2011, PMID 20869703; a
-nomogram from 3,821 women, Balachandren 2024, PMID 39288480).
-
-{{chart:amh|Median AMH (ng/ml) by age in a nationwide population sample of Chinese Han women (Du 2016).}}
-
-**What AMH tells.** AMH and AFC predict an excessive response to stimulation equally well (sensitivity about 82%)
-(Broer 2011, PMID 20667894). Undetectable AMH diagnosed menopause as well as raised FSH, and AMH is useful for studying
-the age of menopause in populations (Nelson 2023, PMID 36651193). As a test for PCOS, AMH had a pooled sensitivity of 0.79
+**What AMH tells.** What AMH and the follicle count say about the reserve, by age and against natural
+fertility, is in chapter 5, under What a lower egg reserve means. Beyond that, AMH and AFC predict an excessive response to stimulation equally well (sensitivity about 82%)
+(Broer 2011, PMID 20667894). As a test for PCOS, AMH had a pooled sensitivity of 0.79
 and specificity of 0.87, and the 2023 guideline accepts it in place of ultrasound in adults (van der Ham 2024,
-PMID 38944177; Teede 2023, PMID 37580861). No test of ovarian reserve predicts pregnancy well; AMH and AFC may be better
-than the others (Maheshwari 2009, PMID 19549453). A model of six factors (age, starting dose, BMI, AFC, IVF or ICSI and
+PMID 38944177; Teede 2023, PMID 37580861). A model of six factors (age, starting dose, BMI, AFC, IVF or ICSI and
 AMH) predicted live birth to guide the FSH dose (Schouten 2025, PMID 39707165).
 
 **Tracking ovulation.** Basal body temperature placed ovulation within a day of the LH peak in only 22.1% of ovulatory

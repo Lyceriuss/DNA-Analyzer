@@ -90,6 +90,96 @@
    "pmid": "10999835",
    "number": "8.9",
    "why": "Perez Mayorga 2000: Asn/Ser against Asn/Asn ampoules of FSH, the difference"
+  },
+  {
+   "pmid": "15516386",
+   "number": "50",
+   "why": "Missmer 2004: rate ratio 0.5, printed as 50% less"
+  },
+  {
+   "pmid": "22402857",
+   "number": "49",
+   "why": "Ponsonby 2012: odds ratio 0.51 per birth, printed as 49% less"
+  },
+  {
+   "pmid": "26373341",
+   "number": "38",
+   "why": "Wu 2015: RR 0.62 for two births, printed as 38% less"
+  },
+  {
+   "pmid": "28929490",
+   "number": "25",
+   "why": "Gaitskell 2018: RR 0.75 per birth for clear-cell tumours, printed as 25% less"
+  },
+  {
+   "pmid": "30534999",
+   "number": "23",
+   "why": "Nichols 2019: HR 0.77 after 34 years, printed as 23% less"
+  },
+  {
+   "pmid": "30534999",
+   "number": "80",
+   "why": "Nichols 2019: HR 1.80 about 5 years after a birth, printed as 80% more"
+  },
+  {
+   "pmid": "28613016",
+   "number": "16",
+   "why": "Ren 2017: RR 0.84 for two births, printed as 16% less"
+  },
+  {
+   "pmid": "26758416",
+   "number": "16",
+   "why": "Zeng 2016: RR 1.19 for no live birth against one or more, turned round (1/1.19 = 0.84), printed as 16% less with children"
+  },
+  {
+   "pmid": "35014854",
+   "number": "11",
+   "why": "Tschiderer 2022: HR 0.89 for ever breastfed, printed as 11% less"
+  },
+  {
+   "pmid": "32740168",
+   "number": "22",
+   "why": "Wu 2020: RR 1.22 for the latest against the earliest last birth, printed as 22% more"
+  },
+  {
+   "pmid": "30567461",
+   "number": "14",
+   "why": "Li 2019: RR 1.14 for any births against none, printed as 14% more"
+  },
+  {
+   "pmid": "26684063",
+   "number": "3",
+   "why": "Sisti 2016: HR 1.03 per year later at first birth, printed as 3% more"
+  },
+  {
+   "pmid": "35051293",
+   "number": "1.25",
+   "why": "Cueto 2022: the inverse of the lowest against the highest band of dietary folate, 1 / 0.80"
+  },
+  {
+   "pmid": "28992246",
+   "number": "0.84",
+   "why": "Boutot 2018: a 16% lower risk of early menopause, 1 - 0.16"
+  },
+  {
+   "pmid": "29800287",
+   "number": "1.60",
+   "why": "Gaskins 2018: 60% greater fecundity for women eating 8 or more seafood servings a cycle"
+  },
+  {
+   "pmid": "29800287",
+   "number": "1.47",
+   "why": "Gaskins 2018: 47% greater fecundity for male partners eating 8 or more seafood servings a cycle"
+  },
+  {
+   "pmid": "36192441",
+   "number": "1.22",
+   "why": "Willis 2022: the inverse of the less anti-inflammatory diet's 0.82 in PRESTO, 1 / 0.82"
+  },
+  {
+   "pmid": "29733398",
+   "number": "1.32",
+   "why": "Grieger 2018: no fast food against 4 or more times a week, time ratio 0.76, read as a monthly-chance ratio of 1 / 0.76"
   }
  ],
  "prose": [

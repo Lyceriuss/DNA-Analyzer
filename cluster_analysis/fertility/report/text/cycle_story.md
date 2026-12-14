@@ -79,6 +79,13 @@ or more when it was measured (Higham 1999, PMID 10192489), and blood made up abo
 Behind the scenes the next cycle has already begun. FSH starts to rise about four days before the period, as the dying
 corpus luteum lets oestrogen fall, and this timing did not change with age (Miro 2005, PMID 15471927).
 
+The period is also, for many women, the low point of the month in mood. With oestrogen and progesterone both at their
+lowest, 23 women tested on days 2 to 4 felt more negative and more irritable, and dwelt longer on being left out, than
+in the days before ovulation (Sander 2026, PMID 41702284). In 51 women followed by diary and wrist sensor over two
+cycles, the days around the period brought more anger and broken sleep, with 8 to 16 more minutes awake at night (Meers
+2024, PMID 38513350). Women who already struggle feel it most: in outpatients with thoughts of suicide, nearly every
+symptom, those thoughts included, was worse around the period than in any other phase (Owens 2023, PMID 37326562).
+
 ### The follicular phase: one follicle wins
 
 The first half of the cycle is named after the follicles, because growing them is its whole job.
@@ -107,6 +114,10 @@ size of a grape.
 All this time the egg inside waits, paused in the first division of meiosis, the cell division that halves its
 chromosomes. It is held there by cGMP that the surrounding granulosa cells make through the hormone NPPC and its
 receptor NPR2; the LH surge releases it (Liu 2013, PMID 23217677; Pei 2023, PMID 37784186).
+
+As the winning follicle's oestradiol climbs, most women feel the lift. In the same 23 women, positive feelings and
+self-esteem were higher in the days before ovulation than at the period, and irritability lower (Sander 2026, PMID
+41702284). The follicular phase is, on average, the easy stretch of the month.
 
 ### The lining and the cervix get ready
 
@@ -216,6 +227,11 @@ selected in an earlier wave and then fade without ovulating (Baerwald 2012, PMID
 Which ovary releases the egg looks like a coin toss. In 199 cycles of 80 women followed by ultrasound, the right ovary
 ovulated in 52.3%, and the side alternated between one cycle and the next in only 51.3% of pairs, no more often than
 chance; cycle length and hormones were the same either way (Ecochard 2000, PMID 10739814).
+
+Around ovulation, with oestradiol at its peak and progesterone not yet risen, desire peaks too: in daily diaries,
+desire rose with oestradiol and fell with progesterone, highest at mid-cycle (Roney 2013, PMID 23601091), and naturally
+cycling women reported more desire, for their partner and in general, around ovulation (Schleifenbaum 2024, PMID
+38636206). Chapter 6 follows this further.
 
 #### The surge
 
@@ -378,6 +394,13 @@ by either supporting its implantation or helping to reject it early (Gellersen 2
 receptive only in a window, about days 20 to 24 of the cycle, when it gains the adhesion molecules an embryo holds on
 to and loses the ones that block it (Achache 2006, PMID 16982667).
 
+Progesterone reaches the brain too. Its by-product allopregnanolone acts on the same calming GABA receptors as
+sedatives, and in most women the second half of the cycle passes without much change in mood. In some, the brain
+responds poorly to the rise and fall of these hormones, and the luteal phase brings irritability, swings of mood, low
+mood, anxiety and a shorter fuse under stress: at its severe end, this is premenstrual dysphoric disorder (Hantsoo
+2020, PMID 32435664). Anger and irritability were higher in the mid-luteal phase than in the mid-follicular phase in
+daily ratings (Owens 2023, PMID 37326562). How common these are is in "Mood, sleep and pain" at the end of this chapter.
+
 ### The two endings
 
 #### No pregnancy: the corpus luteum fades
@@ -398,6 +421,11 @@ white blood cells and surface cells that have no progesterone receptors themselv
 The decidual cells that formed in the luteal phase keep this bleeding controlled, through the same clotting balance
 that protects a pregnancy (Schatz 2016, PMID 26912000). Then the period begins, the lining either supports a
 pregnancy or sheds (Critchley 2020, PMID 32031903), and day 1 comes round again.
+
+The same withdrawal reaches the mood. The days just before and after the period start are when symptoms come back for
+the women who get them: the fall of oestradiol and progesterone together, rather than any one level, is the trigger
+the studies point to, and it is why the low point of mood sits at the turn of the cycle (Hantsoo 2020, PMID 32435664;
+Owens 2023, PMID 37326562).
 
 #### A pregnancy: the moment of fertilisation
 

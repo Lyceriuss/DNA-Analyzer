@@ -45,9 +45,20 @@ to erotic videos and attractive faces on scans (Thurston 2022, PMID 36287566).
 In 31,581 US women, a distressing disorder of desire affected 10.0%, and 6.3% of women without depression; about 40% of
 the women with a disorder of desire, arousal or orgasm also had depression (Johannes 2009, PMID 20141709).
 
-## Body shape and the waist-to-hip ratio
+## Body shape, skin and hair
 
-Where fat sits goes with the hormones and with fertility. In 500
+The same hormones that run the cycle shape how a woman looks: where her fat sits, the feel of her skin, her face. Some of
+these looks are read, by others, as signs of youth and fertility, and the studies below measured how far that holds.
+Each part of it is a propensity the genes lean towards, which life, age and choice can follow or override.
+
+### The waist and the hips
+
+Men in several studies judged female figures with a lower waist-to-hip ratio as more attractive, healthier and of
+greater reproductive value, from college age to 85, and the ratio itself goes with youthfulness, the reproductive
+hormones and long-term health (Singh 1993, PMID 8366421). Later work found the same preference across cultures and
+historical periods, not only in modern Western media (Singh 2002, PMID 12496738).
+
+Where fat sits goes with the hormones and with fertility too. In 500
 women in a donor insemination programme, each 0.1 rise in the waist-to-hip ratio lowered the chance of conception per
 cycle by 30% (hazard ratio 0.706), after adjustment for age, fatness, cycle length and regularity, smoking and parity;
 very lean and obese women were also less likely to conceive (Zaadstra 1993, PMID 8448457). Measured daily through the
@@ -56,3 +67,34 @@ oestradiol than women with other combinations of body shape (Jasieńska 2004, PM
 
 The genes agree on the direction: in up to 257,193 women, a genetically higher BMI and waist-to-hip ratio raised the
 odds of fibroids, PCOS, heavy bleeding and pre-eclampsia (Venkatesh 2022, PMID 35104295).
+
+Where the fat sits matters for more than looks. In a genetic study of 19,273 women, more fat on the hips and thighs
+(gluteofemoral fat), at the same BMI, lowered the odds of PCOS (odds ratio 0.845), mostly through lower insulin and
+leptin (Yang 2025, PMID 41031338).
+
+### The face
+
+Faces carry the hormones too. Women with higher oestrogen in the late follicular phase had faces that others rated as
+more feminine, more attractive and healthier; the link disappeared when the women wore make-up (Smith 2006,
+PMID 16555779).
+
+How old a face looks has its own genetics. In 2,693 older Dutch adults, variants in MC1R, the red-hair and fair-skin gene,
+were the strongest genetic link to how old a face was judged to be: carriers of two copies of the risk form looked up
+to 2 years older than non-carriers, independently of sun damage and skin colour (Liu 2016, PMID 27133870).
+
+### Skin
+
+Oestrogen keeps the skin's collagen. In skin biopsies from 32 women, those past the menopause had less type I and type
+III collagen than those before it, and the loss tracked the years since the menopause (r = 0.76 for type I) (Affinito
+1999, PMID 10656502), which ties the age at menopause to the skin as well as to fertility.
+
+Freckles are mostly genetic: carriers of one or two MC1R variants had 3 and 11 times the risk of childhood freckles, and
+60% of freckles in the population were put down to these variants (Bastiaens 2001, PMID 11487574). How easily the skin
+tans rather than burns was studied in 176,678 Europeans, with 20 genetic regions found (Visconti 2018, PMID 29739929).
+
+### Height
+
+In a nationally representative British cohort, women's height was weakly related to how many children they had, in a
+U-shape with fewer at both extremes, and the most children came to women a little below average height (Nettle 2002,
+PMID 12350254).
+
