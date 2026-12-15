@@ -3,6 +3,19 @@
 A local web page, served on 127.0.0.1 by `python -m cluster_analysis.explorer serve` (it was first a claude.ai artifact,
 no longer updated). The page holds no genotypes itself; it reads the datasets next to it.
 
+## The introduction (Home tab)
+
+Before the other tabs open, a viewer goes through an introduction of six steps: how it works and what imputation is,
+the research behind it, what their DNA can do for them, the DNA file, how to read the results, and where to start.
+Each step carries the method's numbers and the selected person's.
+
+- **Parts.** `in.html`, `in.css`, `in.js` draw it; `intro.py` writes the `intro_stats` dataset it reads. Every text
+  node is one whole template, so the Swedish layer can replace it.
+- **Made compulsory** by `settings.json`: `intro_required` sends every viewer through it once per browser (kept in
+  `localStorage` as `gx-intro-done`), `intro_min_seconds` is how long Next waits on each step, and there is no
+  skipping. Both are off during development; `build.py` puts the settings in the page as `window.GX_SETTINGS`.
+- While it is compulsory and unfinished, `gx.show` forces the Home tab and `.gx-locked` shuts the others.
+
 ## Tabs and their datasets
 
 ```mermaid

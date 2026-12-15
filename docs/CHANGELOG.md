@@ -3,7 +3,15 @@
 What changed in each version and why, newest first. Every iteration adds its entry here (the version is in
 `cluster_analysis/version.py`); the design behind each change is in `docs/architecture/`.
 
-## 0.1.44 (in progress, branch `fertility`)
+## 0.1.45 (in progress, branch `fertility`)
+
+**The docs for the work before launch** (the user: make sure the .md files are enough to work off and are where they should be; Ask, the introduction slides and the installer are next)
+
+- `docs/TODO.md`, the tracked engineering to-do list the convention asked for but which did not exist: the three areas before launch, and a table pointing at each area's own open questions instead of repeating them. Marketing and the release narrative stay in the git-ignored `docs/outreach/TODO.md`, so until now nothing another developer needs was tracked in the repo. Linked from `docs/architecture/README.md`.
+- `docs/architecture/explorer.md` gains "The introduction (Home tab)": the six steps, the parts (`in.html`, `in.css`, `in.js`, `intro.py` and the `intro_stats` dataset), the `intro_required` and `intro_min_seconds` settings that make it compulsory once per browser, and the tab lock. The introduction was described only in a table row of `cluster_analysis/explorer/README.md`, with nothing in the architecture pages.
+- `docs/architecture/README.md` indexes `ask-decisions.md`, the Ask decision log, which had 812 lines and no entry in the index; it was reachable only through one link in `production.md`.
+
+## 0.1.44 (branch `fertility`, committed a1efae8)
 
 **The citation check: every PMID is the paper it is cited as** (the user: check each claim and source to ensure we don't have hallucinations)
 
@@ -12,7 +20,7 @@ What changed in each version and why, newest first. Every iteration adds its ent
 - One imprecision found by the reading and corrected: the vitamin D paragraph said "a trial of 682 pregnant women given vitamin D", where 331 of the 682 were given cholecalciferol and 351 a placebo, and the supplement-response finding is within the supplemented group (Moon 2017). It now reads "682 pregnant women, 331 of them given vitamin D".
 - Claims read against their abstracts alongside the identity check, none found wrong: the whole nutrient-genetics section (Fohr 2002, Prinz-Langenohl 2009, Hekmatdoost 2015, Moon 2017, Chavarro 2006, Hahn 2019, Zhang 2025, Liu 2024, Guo 2024), the alcohol paragraph including the new light-drinking row (Fan 2017, Mikkelsen 2016, Juhl 2001), a random sample of 17 single-citation claim sentences across the chapters and the endometriosis chapter, and all 28 places the text names a study's design against the record's publication types.
 
-## 0.1.43 (in progress, branch `fertility`)
+## 0.1.43 (branch `fertility`, committed a1efae8)
 
 **A vine down the margin of every page** (the user: an aesthetic element, leaves at the side, running down the page beside the content, not part of it)
 
