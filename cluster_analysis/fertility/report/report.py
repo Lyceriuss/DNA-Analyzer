@@ -4508,6 +4508,7 @@ class Doc(ab.Book):
         cover_field(c, self.p)
 
     def body_page(self, c, doc):
+        bp.margin_vine(c, doc.page, ab.PAGE[0], ab.PAGE[1])
         c.saveState()
         c.setFillColor(HER)
         c.rect(0, ab.PAGE[1] - 3, ab.PAGE[0], 3, fill=1, stroke=0)

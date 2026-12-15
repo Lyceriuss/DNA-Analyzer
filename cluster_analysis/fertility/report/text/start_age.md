@@ -338,7 +338,7 @@ groups, and unmetabolised folic acid appeared in the blood regularly after folic
 (Prinz-Langenohl 2009, PMID 19917061). In a trial of 220 women with three or more unexplained miscarriages, the two forms
 made no difference to the miscarriage rate with any MTHFR genotype (Hekmatdoost 2015, PMID 26630680).
 
-Vitamin D. In a trial of 682 pregnant women given vitamin D, variants in two genes, GC (the protein that carries
+Vitamin D. In a trial of 682 pregnant women, 331 of them given vitamin D, variants in two genes, GC (the protein that carries
 vitamin D in the blood) and CYP2R1 (the liver enzyme that makes the form measured in a test), changed how far the
 blood level rose; a variant in DHCR7, in the skin's pathway, changed only the level before the trial (Moon 2017,
 PMID 28575224).

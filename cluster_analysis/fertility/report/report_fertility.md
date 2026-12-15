@@ -93,6 +93,8 @@ What `build()` does, in order:
    oestrogen, progesterone, testosterone, oxytocin, prolactin, kisspeptin, the waist-to-hip ratio, mating behaviour),
    7 endometriosis (`endometriosis.fertility_chapter`); the one-line-per-chapter summary (`report_lines`); the appendices (what a DNA
    file cannot read, the technical appendix with endometriosis's notes) and the references (every cited study, set in small print, 6.6 pt, so the list stays short).
+   Every body page carries `charts.margin_vine`, a leafy stem down the outer margin: decoration beside the text, drawn
+   by `Doc.body_page`, clear of the text column and of no consequence to the content or the checks.
    - Written text goes through `render()` (Markdown, `{{chart:...}}` places), which marks it as prose for the check.
    - Charts are drawn by `charts.py` (fixed study values, each label naming its study) and `report.py` (the person's
      own charts).
@@ -127,6 +129,31 @@ every number about the research is traceable. `verify.py` makes that a build rul
 
 The result goes to `reports/fertility_report_check.json`: the counts, every problem with its unit and studies, and
 the uncited units.
+
+## 3b. The citation check: the study itself
+
+The number check asks whether a study gives the number it is cited for. It cannot tell whether the study exists, or
+whether the PMID beside a name is that author's paper: a citation invented or misremembered wholesale passes it, as
+long as the numbers happen to be in whatever abstract the PMID does hold. `citecheck.py` closes that gap.
+
+```bash
+python -m cluster_analysis.fertility.report.citecheck
+```
+
+- **What is read.** Both places a paper is named: `citations.json`, which maps "surname|year" to a PMID (what a bare
+  "(Faddy 1992)" means), and every "Author Year, PMID n" written out in `text/*.md` and the modules.
+- **What is compared.** Each PMID's record (through the lookup cache, so the run is offline once warm) against the
+  name and year it is cited under. A record with another first author, a year more than one out (PubMed dates an
+  epub and its issue differently), or no record at all, is reported.
+- **Compound surnames** count as a match on any word of the record's name, so "(Vander Borght 2018)" resolves from
+  `borght`.
+- **Exceptions.** `cite_exceptions.json` lists, with the reason for each, the mismatches that are right anyway:
+  papers written by a body rather than a person, which PubMed leaves without a first author (ACOG, the ASRM practice
+  committees, the MRC Vitamin Study, the ESHRE Capri Workshop, the Collaborative Group on Hormonal Factors in Breast
+  Cancer), and the two records whose own author field PubMed holds wrong (Direkvand-Moghadam 2014, stored as "A";
+  Weedon 2021, stored as "Mn"). Anything not listed is a problem.
+
+It is a command, not a build step: it needs every record fetched at least once, and the build must stay offline.
 
 ## 4. Outputs
 

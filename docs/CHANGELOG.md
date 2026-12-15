@@ -3,7 +3,22 @@
 What changed in each version and why, newest first. Every iteration adds its entry here (the version is in
 `cluster_analysis/version.py`); the design behind each change is in `docs/architecture/`.
 
-## 0.1.42 (in progress, branch `fertility`)
+## 0.1.44 (in progress, branch `fertility`)
+
+**The citation check: every PMID is the paper it is cited as** (the user: check each claim and source to ensure we don't have hallucinations)
+
+- `citecheck.py` (`python -m cluster_analysis.fertility.report.citecheck`) reads both places a paper is named — `citations.json`'s "surname|year" to PMID map and every "Author Year, PMID n" written out in `text/*.md` and the modules — and compares each PMID's PubMed record with the name and year it is cited under. The number check (`verify.py`) asks whether a study gives the number it is cited for; it cannot tell whether the PMID beside a name is that author's paper, so a citation invented wholesale passes it as long as its numbers happen to sit in whatever abstract that PMID holds. This closes that gap. Run on the report as it stands: **1422 citations, 1408 matching outright, 14 allowed with a written reason, 0 wrong.**
+- `cite_exceptions.json` lists the mismatches that are right anyway, each with its reason, so anything else fails: papers written by a body and left without a first author by PubMed (ACOG, three ASRM practice committees, the MRC Vitamin Study, the ESHRE Capri Workshop, two Collaborative Group on Hormonal Factors in Breast Cancer reanalyses), compound surnames keyed on their last word (Vander Borght, de Bruin, Del Forno, Le Gouez, van der Ham, Ganer Herman, Perez Mayorga, Puga Molina, de Mouzon, Sundström Poromaa, Von Woon, de Arruda, De Corte, Thombre Kulkarni, Leone Roberti Maggiore), and the two records whose own author field PubMed holds wrong (Direkvand-Moghadam 2014 as "A", Weedon 2021 as "Mn"). It is a command, not a build step: the build stays offline.
+- One imprecision found by the reading and corrected: the vitamin D paragraph said "a trial of 682 pregnant women given vitamin D", where 331 of the 682 were given cholecalciferol and 351 a placebo, and the supplement-response finding is within the supplemented group (Moon 2017). It now reads "682 pregnant women, 331 of them given vitamin D".
+- Claims read against their abstracts alongside the identity check, none found wrong: the whole nutrient-genetics section (Fohr 2002, Prinz-Langenohl 2009, Hekmatdoost 2015, Moon 2017, Chavarro 2006, Hahn 2019, Zhang 2025, Liu 2024, Guo 2024), the alcohol paragraph including the new light-drinking row (Fan 2017, Mikkelsen 2016, Juhl 2001), a random sample of 17 single-citation claim sentences across the chapters and the endometriosis chapter, and all 28 places the text names a study's design against the record's publication types.
+
+## 0.1.43 (in progress, branch `fertility`)
+
+**A vine down the margin of every page** (the user: an aesthetic element, leaves at the side, running down the page beside the content, not part of it)
+
+- `charts.margin_vine` (with `_vine_leaf`), drawn by `Doc.body_page` before the page's own furniture: one stem down the outer margin, leaves alternating, in the report's sage and olive at 0.42 to 0.45 opacity. It is decoration only: no content moves, and nothing is added to the text, the figures or the number check. The stem's wave and the leaves follow a measure taken from the page number, so the stem leaves the foot of one page at the very place it meets the head of the next: scrolled through, one plant grows the length of the report. It keeps to the same side for that reason (the user: mirroring to the outer edge broke the line at every page boundary and read as a jump). Geometry: the stem sits 11 mm in from the edge and waves 2.1 mm, the leaves are 12 to 15 pt, so the vine stays clear of both the page edge and the text column, which starts at the 20 mm margin. PDF has no animation that viewers honour (its own animation features are ignored almost everywhere), so this is still art.
+
+## 0.1.42 (branch `fertility`, committed 3861b93)
 
 **The reference list in small print** (the user: 600 sources is a lot; start by making the font smaller, and keep every source, as every fact must be backed)
 

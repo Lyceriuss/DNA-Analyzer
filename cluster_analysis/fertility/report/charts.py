@@ -17,6 +17,64 @@ from reportlab.platypus import CondPageBreak, NextPageTemplate, PageBreak, Parag
 from reportlab.platypus.tableofcontents import TableOfContents  # noqa: E402
 
 S, CW, INK, MUTED, BLUE, LINE, PALE = ab.S, ab.CW, ab.INK, ab.MUTED, ab.BLUE, ab.LINE, ab.PALE
+VINE_STEM, VINE_LEAF, VINE_LEAF2 = (colors.HexColor(c) for c in ("#8aa98e", "#a7bfa6", "#c2cfa4"))
+
+
+def _vine_leaf(c, x, y, ang, L, w, fill, alpha):
+    """One pointed leaf growing from (x, y) at an angle, drawn as two curves with a pale rib."""
+    c.saveState()
+    c.translate(x, y)
+    c.rotate(ang)
+    c.setFillColor(fill)
+    c.setFillAlpha(alpha)
+    p = c.beginPath()
+    p.moveTo(0, 0)
+    p.curveTo(w * 1.15, L * 0.28, w * 0.85, L * 0.72, 0, L)
+    p.curveTo(-w * 0.85, L * 0.72, -w * 1.15, L * 0.28, 0, 0)
+    c.drawPath(p, fill=1, stroke=0)
+    c.setStrokeColor(colors.white)
+    c.setStrokeAlpha(alpha * 0.85)
+    c.setLineWidth(0.4)
+    c.line(0, L * 0.08, 0, L * 0.88)
+    c.restoreState()
+
+
+def margin_vine(c, page, W, H, x0=11 * mm, amp=2.1 * mm, step=42):
+    """A stem running down the left margin of a page, its leaves alternating: a decoration beside the text, never part
+    of it, and clear of the text column (which starts a page margin in). The wave and the leaves follow a measure that
+    runs on from page to page, so the stem leaves the foot of one page at the very place it meets the head of the next:
+    read in a scroll, one plant grows the length of the report. It keeps to the same side for that reason (the user,
+    2026-12-15: mirroring to the outer edge broke the line at every page and read as a jump)."""
+    sx = lambda v: v
+    t0 = page * H                       # how far down the report this page begins: the vine carries on from there
+    wave = lambda t: x0 + amp * math.sin(t / 95.0)
+    c.saveState()
+    c.setStrokeColor(VINE_STEM)
+    c.setStrokeAlpha(0.45)
+    c.setLineWidth(0.8)
+    c.setLineCap(1)
+    p = c.beginPath()
+    ys = list(range(int(H) + 8, -9, -3))
+    p.moveTo(sx(wave(t0 + H - ys[0])), ys[0])
+    for y in ys[1:]:
+        p.lineTo(sx(wave(t0 + H - y)), y)
+    c.drawPath(p, fill=0, stroke=1)
+    k = int(t0 // step)                 # the leaves keep their places along the stem from one page to the next
+    while True:
+        t = (k + 1) * step
+        y = H - (t - t0)
+        if y < -12:
+            break
+        if y <= H + 12:
+            side = 1 if k % 2 else -1
+            L = 12 + ((k * 37) % 4)
+            ang = side * 52
+            _vine_leaf(c, sx(wave(t)), y, ang, L, L * 0.32,
+                       VINE_LEAF if k % 3 else VINE_LEAF2, 0.42)
+        k += 1
+    c.restoreState()
+
+
 SOFT = colors.HexColor("#9aa8e6")
 WARM = colors.HexColor("#c4572e")
 GRID = colors.HexColor("#e7e9f2")
