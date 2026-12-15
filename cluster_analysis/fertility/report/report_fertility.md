@@ -87,7 +87,7 @@ What `build()` does, in order:
    finding, `insight_card`), the egg reserve and why a lower one lowers the chance (`reserve_part`), then `chance_part` with
    the starting ages, `family_part`, `mother_part` (what children and breastfeeding do to the mother's
    later health, chart `mother` from `charts.effect_bars`, with her scores for those conditions) and `endo_family_part`
-   (since 0.1.46 only the start-age angle: one paragraph, the `ladder` with and without endometriosis and its box; the disease itself is chapter 7); the family part ends with why frozen eggs are
+   (since 0.1.46 only the start-age angle: one paragraph, the `ladder` with and without endometriosis at an 80% and a 75% chance (0.1.47; 90% left three children unreached) and its box; the disease itself is chapter 7); the family part ends with why frozen eggs are
    not a dependable fallback (chart `freezing`) (one, two or three children, with and without
    endometriosis: `ladder`, `family_chart`, `family_table`), `factors_part`, `pregnancy_part`, `ivf_part`), 6 sex life and hormonal health (`ch_sex`, from `text/sex.md`:
    oestrogen, progesterone, testosterone, SHBG, oxytocin, prolactin, kisspeptin, the waist-to-hip ratio, mating behaviour;

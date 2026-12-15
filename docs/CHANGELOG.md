@@ -3,7 +3,13 @@
 What changed in each version and why, newest first. Every iteration adds its entry here (the version is in
 `cluster_analysis/version.py`); the design behind each change is in `docs/architecture/`.
 
-## 0.1.46 (in progress, branch `fertility`)
+## 0.1.47 (in progress, branch `fertility`)
+
+**Chapter 5's endometriosis starting ages at 80%, not 90%** (the user: use an 80% chance for endometriosis instead of 90%)
+
+- At 90% the model with endometriosis gave 19.3 for two children and no age at all for three; at 80% every family size has an age (33.2, 28.2 and 23.4 for XX_1, against 36.6, 33.6 and 30.8 without). `endo_family_part` computes the 80% and 75% ages, and `ladder` takes the dot's chance as `sure` (90% elsewhere, as before), its key and "not reached" label following it.
+
+## 0.1.46 (branch `fertility`, committed 3834478)
 
 **Chapter 6's box for women: SHBG, the brain's signals, mood, then testosterone and the waist** (the user: the box held only testosterone, "the least interesting one for a woman to know about out of context"; the order chosen: SHBG, the dopamine, endorphin and oxytocin genes, mood, testosterone, the waist-to-hip ratio; SHBG explained so it is clear what it does)
 

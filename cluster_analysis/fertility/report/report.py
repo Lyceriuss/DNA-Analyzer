@@ -3955,9 +3955,10 @@ def family_chart(lines, marks, h=190):
                       marks=marks[0], h=h)
 
 
-def ladder(series, width=CW, lo=18, hi=46):
+def ladder(series, width=CW, lo=18, hi=46, sure=0.9):
     """The latest starting ages as a ladder: one block per family size, one line per series = [(name, colour, ages)]
-    from the 90% age (filled dot) to the 75% age (ring); ages is a family_ages dict, its values ages or None."""
+    from the `sure` age (filled dot, 90% unless given) to the 75% age (ring); ages is a family_ages dict, its values
+    ages or None."""
     rh, gh = 15, 8
     h = 3 * (len(series) * rh + gh) + 46
     d = Drawing(width, h)
@@ -3976,7 +3977,7 @@ def ladder(series, width=CW, lo=18, hi=46):
         _t(d, 10, y - rh / 2 - 6, KIDS[k - 1].capitalize(), 8, "start", INK, "Semi")
         for name, col, a in series:
             cy = y - rh / 2 - 2
-            a90, a75 = a.get((0.9, k)), a.get((0.75, k))
+            a90, a75 = a.get((sure, k)), a.get((0.75, k))
             if a90 and a75:
                 d.add(Line(sx(a90), cy, sx(a75), cy, strokeColor=col, strokeWidth=2.6, strokeOpacity=0.35))
             if a75:
@@ -3987,13 +3988,13 @@ def ladder(series, width=CW, lo=18, hi=46):
                 _t(d, sx(a90) - 5, cy - 2.4, f"{a90}" if isinstance(a90, int) else you(f"{a90:.1f}"), 6.6, "end", col,
                    "Semi")
             else:
-                _t(d, sx(lo) + 2, cy - 2.4, "90%: not reached", 6.6, "start", col)
+                _t(d, sx(lo) + 2, cy - 2.4, f"{sure * 100:.0f}%: not reached", 6.6, "start", col)
             y -= rh
         y -= gh
     _t(d, (x0 + x1) / 2, 3, "latest age to start trying", 7, "middle")
     x = legend(d, 10, h - 14, [(name, col, "dot") for name, col, _ in series])
     d.add(Circle(x + 4, h - 11, 3.2, fillColor=GREY, strokeColor=colors.white))
-    _t(d, x + 11, h - 13.5, "90% chance", 7.2, "start", INK)
+    _t(d, x + 11, h - 13.5, f"{sure * 100:.0f}% chance", 7.2, "start", INK)
     x += 66
     d.add(Circle(x + 4, h - 11, 3, fillColor=colors.white, strokeColor=GREY, strokeWidth=1.2))
     _t(d, x + 11, h - 13.5, "75% chance", 7.2, "start", INK)
@@ -4088,18 +4089,19 @@ def endo_family_part(p):
     effects (PLAN_EFFECTS) against her DNA alone."""
     pl = plans(p)
     me, e = pl["Your DNA"], pl["With endometriosis"]
-    a, x = family(me)[0], family(e)[0]
+    # the user (2026-12-15): 80% with endometriosis, not 90%, which the third child does not reach
+    a, x = me.family_ages(targets=(0.8, 0.75))[0], e.family_ages(targets=(0.8, 0.75))[0]
     st = section("start", "## The age to start with endometriosis")
     st.append(P("The report's model with endometriosis sets the monthly chance so that a year without a pregnancy "
                 "is 1.77 times as common as for other women at 30, raises the odds of a miscarriage 1.75 times and "
                 "brings an earlier menopause (hazard 1.28 before 45), each from its study in the table further on. "
                 f"It leaves out the faster fall in reserve with ovarian cysts and after surgery (chapter {ENDO})."))
-    st += fig(ladder([("You", HER, a), ("You, with endometriosis", ENDO_COL, x)]),
-              "Your latest age to start trying for a 90% chance (dot) and a 75% chance (ring) of one, two or three "
+    st += fig(ladder([("You", HER, a), ("You, with endometriosis", ENDO_COL, x)], sure=0.8),
+              "Your latest age to start trying for an 80% chance (dot) and a 75% chance (ring) of one, two or three "
               "children, without IVF, with and without endometriosis (the report's model).")
-    lines = [f"<b>With endometriosis, for a 90% chance</b>: about <b>{age_s(x[(0.9, 1)])}</b> for one child "
-             f"(without it {age_s(a[(0.9, 1)])}), <b>{age_s(x[(0.9, 2)])}</b> for two ({age_s(a[(0.9, 2)])}) and "
-             f"<b>{age_s(x[(0.9, 3)])}</b> for three ({age_s(a[(0.9, 3)])}).",
+    lines = [f"<b>With endometriosis, for an 80% chance</b>: about <b>{age_s(x[(0.8, 1)])}</b> for one child "
+             f"(without it {age_s(a[(0.8, 1)])}), <b>{age_s(x[(0.8, 2)])}</b> for two ({age_s(a[(0.8, 2)])}) and "
+             f"<b>{age_s(x[(0.8, 3)])}</b> for three ({age_s(a[(0.8, 3)])}).",
              f"<b>For a 75% chance</b>: {age_s(x[(0.75, 1)])}, {age_s(x[(0.75, 2)])} and {age_s(x[(0.75, 3)])} "
              f"(without it {age_s(a[(0.75, 1)])}, {age_s(a[(0.75, 2)])} and {age_s(a[(0.75, 3)])})."]
     st += yours("Your starting ages with endometriosis", lines)
