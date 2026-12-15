@@ -15,7 +15,8 @@ This file does not repeat the per-feature open questions. Each area keeps its ow
 
 ## Now: the three things before launch (set by the user, 2026-12-15)
 
-The fertility report is finished and committed (0.1.44). Next, in the user's order:
+The fertility report is committed (0.1.47, 2a440fe); its last open items are under "The fertility report: open"
+below. Next, in the user's order:
 
 ### 1. Ask
 
@@ -51,12 +52,26 @@ D:. The whole process, the first-run screen, the launcher and the key store: `ar
   a writable path beside read-only code, the size (most of the 1 GB is already-compressed references), the imputation
   upgrade as a separate download, and running the Linux tarball on a Linux machine.
 
+## The fertility report: open
+
+From the user's PDF feedback of 2026-12-15; done so far: the chapter 6 box (0.1.46), the BMI entry, endometriosis
+trimmed in chapter 5, the 80% starting ages (0.1.47).
+
+- **Graphs readable at a glance.** The user wants it more obvious what some graphs refer to; the message was cut off at
+  "We don't have the" and the user no longer remembers the rest. Go through the figures with them.
+- **"What happens mechanically" (proposed, not approved):** a chapter 6 section on the female mechanics of sex
+  (arousal, tenting) and a chapter 1 caveat that the Kunz sperm-transport waves were measured in unaroused subjects
+  (Levin 2011). Ask before writing.
+- Every change: rebuild the three female profiles (`python -m cluster_analysis.fertility.report <ID>` for XX_1,
+  XX_NA12878, XX_NA12892) with 0 numbers not found, run `python -m cluster_analysis.fertility.report.citecheck`, and
+  read the changed pages. Details: `cluster_analysis/fertility/report/report_fertility.md`.
+
 ## Standing rules that bite most often
 
 - **The repo is public.** Never commit DNA files, genotypes, per-person results or anything derived from them, not
-  even in docs or examples. `cluster_analysis/profiles.json` and
-  `cluster_analysis/fertility/report/text/readability.json` are modified in the working tree and must stay
-  uncommitted.
+  even in docs or examples. `cluster_analysis/profiles.json` (it lists XX_2) is
+  modified in the working tree and must stay uncommitted. `fertility/report/text/readability.json` is public (the
+  held-out 1000 Genomes panel's values, no person's data) and is committed since 0.1.46.
 - **Document as you go:** every iteration adds its `CHANGELOG.md` entry under the version in
   `cluster_analysis/version.py` and updates the `architecture/` page it touches, in the same change.
 - **Bump the patch version every iteration.**
