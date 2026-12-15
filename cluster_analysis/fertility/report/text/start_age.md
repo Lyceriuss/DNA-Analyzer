@@ -128,61 +128,11 @@ later menopause: parity and a first birth before 25 delay it (Biela 2002, PMID 1
 
 ## The age to start with endometriosis
 
-Endometriosis adds to the effect of age in several ways at once: the monthly chance is lower, the egg reserve can fall
-faster where there are cysts on the ovaries (endometriomas), surgery on those cysts takes some reserve with it, and the
-disease itself can grow. Each of these weighs more the later trying starts.
-
-### Why the extra risk looks smaller with age
-
-In the Nurses' Health Study II, 58 427 married women were followed from 1989 to 2005. Women with endometriosis
-confirmed at surgery had infertility (trying for over a year without a pregnancy) 1.77 times as often under 35; at
-35–39 the ratio was 1.20, with an interval of 0.94–1.53, so not clearly raised. Half of the women with endometriosis
-and primary infertility had a child after the diagnosis, and 83% of all the women with endometriosis had given birth by
-40 (Prescott 2016, PMID 27141041).
-
-It is easy to read the smaller ratio at 35–39 as a sign that endometriosis stops mattering then. It is the opposite. A
-ratio compares a woman with endometriosis with other women of her own age. Under 35 most of those other women conceive
-within a year, so the women with endometriosis stand out. From the mid-thirties infertility becomes common in every
-woman, so the comparison group catches up and the ratio shrinks, even while the chance with endometriosis keeps
-falling. A ratio that closes with age marks a window that is closing for everyone; the years when endometriosis costs
-most against other women are the young ones (Prescott 2016, PMID 27141041).
-
-### The reserve can fall faster
-
-In 40 women with endometriomas who had no treatment, AMH, the blood marker of the egg reserve, fell by a median of
-26.4% over 6 months, against 7.4% in 40 healthy women of the same ages (Kasapoglu 2018, PMID 29935810). A second study
-over six months found a median fall of 19% without treatment, 26% on the contraceptive pill, 21% on dienogest and 38%
-after surgery, against 8% in healthy women (Aslan 2025, PMID 41019321). Cysts on both ovaries matter most: before
-surgery, the median AMH was 0.55 with endometriomas on both sides, 2.00 with one side, and 2.84 in healthy women; one
-side was not clearly different from healthy women (Nieweglowska 2015, PMID 26596960).
-
-### The disease can grow
-
-Across 19 studies, deep endometriosis that was left untreated grew in 21.4% of women, about one in five, and in 12.4%
-during hormonal treatment (Bandini 2024, PMID 38867640).
-
-### After surgery and in IVF
-
-After surgery for endometriosis and infertility, 75.6% of women were pregnant within three years. Being under 35 and
-having tried for less than 5 years went with a better chance, as did a high Endometriosis Fertility Index: 92.2% at a
-score of 9 or more against 5.9% under 4 (Hui 2020, PMID 32481283).
-
-In IVF, women whose endometriomas of 4 cm or more had been removed first had a lower AMH (1.98 against 3.16 ng/mL) and
-fewer eggs (median 7 against 11), but a cumulative live birth rate that was not clearly different (52.4% against
-59.6%). Age was one of only two independent predictors of live birth, with an odds ratio of 0.92 (Feng 2026, PMID
-42601902). In a Swedish cohort of 1035 women offered up to three IVF cycles, 53.2% of the women with endometriosis or
-adenomyosis seen on ultrasound had a baby, against 68.7% of the others, a relative chance of 0.80 (Alson 2025, PMID
-40974212).
-
-### Frozen eggs with endometriosis
-
-Among 485 women with endometriosis who froze eggs, the mean age at freezing was 35.7, and fewer than half, 46.4%,
-had a baby from them; a higher age lowered the chance (odds ratio 0.904) and more eggs raised it. In women aged 35 or under who had not
-had ovarian surgery, more eggs were frozen (8.6 against 5.1) and the live birth rate was 72.5% against 52.8% in women
-who had; in older women the outcomes were similar. The authors suggest that young women have the stimulation before the
-surgery (Cobo 2020, PMID 32145929). French guidelines for benign gynaecological disease state that women should be told
-the chance of a live birth by age, reject fixed upper and lower age limits, and do not offer egg freezing for stage I
-and II endometriosis without endometriomas (Courbiere 2021, PMID 34501257).
+Endometriosis lowers the chance of conceiving each month. In the Nurses' Health Study II, 58 427 married women followed
+from 1989 to 2005, women with endometriosis confirmed at surgery had infertility (trying for over a year without a
+pregnancy) 1.77 times as often under 35 (Prescott 2016, PMID 27141041). A lower monthly chance costs more the later
+trying starts, so the latest age to start comes earlier; the figure below puts that in years. Chapter 7 covers the
+disease itself: its genetics, the egg reserve, surgery and IVF.
 
 ## Your genes as a sensitivity
 

@@ -380,6 +380,8 @@ def build(dna, sex, age, activity, config=CONFIG):
         markers = []
         for m in n["markers"]:
             rows = [r for r in gwas if r["trait"] in m["traits"]]
+            if m.get("sample"):     # a marker for one sample only (fertility/scores.py rule 4: SHBG from women-only studies)
+                rows = [r for r in rows if re.search(m["sample"], r.get("sample") or "", re.I)]
             # The score
             if m.get("pgs_ref"):
                 # A genome-wide score (LDpred2 and the like: correlated variants), placed by rank among the 1000 Genomes

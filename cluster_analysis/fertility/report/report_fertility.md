@@ -26,7 +26,7 @@ queries and saved records sit beside them. The parts used in the report were mov
 | `text/meaning.md` | what each result in chapter 3's "What stands out" means, one section per result and direction (`meaning_flow`) |
 | `text/start_age.md` | chapter 5's family-size starting ages (Habbema 2015, Leridon 2004), children and the mother's long-term health, and the age to start with endometriosis (risk by age, reserve, growth, surgery and IVF, eggs frozen earlier) |
 | `text/outside.md` | chapter 4 in depth: body weight, diet, supplements, alcohol and caffeine, stress, sleep and night work, exercise, smoking, vaping and cannabis, chemicals, metals, pesticides, air and noise, the partner, the factors together, the genetic test of cause |
-| `text/sex.md` | chapter 6: the hormones and signals of desire, body shape and the waist-to-hip ratio |
+| `text/sex.md` | chapter 6: the hormones and signals of desire, SHBG (the carrier that sets how much hormone is free), body shape and the waist-to-hip ratio |
 | `text/extra.md` | what the notes did not cover: twinning, timing of reproduction, pregnancy risks by age, sex life and hormonal health, becoming a mother |
 | `text/readability.json` | how well a consumer chip reads each variant the report names (public, per rsid) |
 | `images/`, `images/credits.json` | openly licensed images and where each is from |
@@ -87,10 +87,12 @@ What `build()` does, in order:
    finding, `insight_card`), the egg reserve and why a lower one lowers the chance (`reserve_part`), then `chance_part` with
    the starting ages, `family_part`, `mother_part` (what children and breastfeeding do to the mother's
    later health, chart `mother` from `charts.effect_bars`, with her scores for those conditions) and `endo_family_part`
-   (with `endo_ratio_demo`: why the cohort's ratio shrinks with age); the family part ends with why frozen eggs are
+   (since 0.1.46 only the start-age angle: one paragraph, the `ladder` with and without endometriosis and its box; the disease itself is chapter 7); the family part ends with why frozen eggs are
    not a dependable fallback (chart `freezing`) (one, two or three children, with and without
    endometriosis: `ladder`, `family_chart`, `family_table`), `factors_part`, `pregnancy_part`, `ivf_part`), 6 sex life and hormonal health (`ch_sex`, from `text/sex.md`:
-   oestrogen, progesterone, testosterone, oxytocin, prolactin, kisspeptin, the waist-to-hip ratio, mating behaviour),
+   oestrogen, progesterone, testosterone, SHBG, oxytocin, prolactin, kisspeptin, the waist-to-hip ratio, mating behaviour;
+   its box, `sex_box`, in the user's order: the SHBG score, the COMT, OPRM1 and OXTR genotypes (`SIGNALS`), why no mood
+   score is shown (the largest impact of the `MOOD` traits, under 3%), the testosterone score, the waist-to-hip ratio),
    7 endometriosis (`endometriosis.fertility_chapter`); the one-line-per-chapter summary (`report_lines`); the appendices (what a DNA
    file cannot read, the technical appendix with endometriosis's notes) and the references (every cited study, set in small print, 6.6 pt, so the list stays short).
    Every body page carries `charts.margin_vine`, a leafy stem down the outer margin: decoration beside the text, drawn

@@ -1,6 +1,7 @@
 """Polygenic scores for the fertility module's reproductive traits, chosen by a fixed rule.
 
     python -m cluster_analysis.fertility.scores                      # select -> cluster_analysis/fertility/scores.json
+    python -m cluster_analysis.fertility.scores --only shbg          # select these traits again, keep the rest as written
     python -m cluster_analysis.fertility.scores --impact             # only the GWAS impact, into the scores.json written
     python -m genome.pgs_reference fetch <ids>                       # the scoring files (ids printed by select)
     python -m genome.pgs_reference build --set fertility <ids>       # once: the European reference for them (D:)
@@ -21,6 +22,10 @@ score_traits.json chooses the traits. The rule picks the score, per trait:
      signed effect, then the largest), so a weak score never stands in for a strong GWAS. An odds ratio counts as a
      signed effect (ln OR): most of these traits are case-control studies, which report odds ratios without the
      "increase"/"decrease" the Catalog gives a beta.
+  4. A trait with a sample pattern in score_traits.json (SHBG: women) is scored only from GWAS Catalog studies whose
+     sample matches it, and the pattern goes into its marker so nutrition.py scores from the same studies. Its
+     reported-trait pattern keeps out the PGS Catalog scores not reported for that sample, so a both-sexes score never
+     stands in for a women-only study. Step 3's rule then picks among the matching studies.
 Unlike the cancer rule there is no cap on the number of variants: the reference (genome/pgs_reference.py) scores
 genome-wide scores on the same variants for the person and the 525 European founders, and a genome-wide score is often
 the stronger one (signal over size). No score is chosen by hand: running this again picks the same ones until the
@@ -133,6 +138,8 @@ def lead_study(trait):
     sys.path.insert(0, ROOT)
     from cluster_analysis.nutrition import nutrition
     rows = nutrition.gwas_rows(set(trait["ids"]), odds=True)
+    if trait.get("sample"):     # rule 4: only the studies of that sample (women only, say)
+        rows = [r for r in rows if re.search(trait["sample"], r.get("sample") or "", re.I)]
     study, leads = nutrition.anchor_study(rows) if rows else (None, [])
     return study, leads
 
@@ -182,8 +189,16 @@ def main():
     if "--impact" in sys.argv:
         return add_impact()
     conf = json.load(open(TRAITS, encoding="utf-8"))
+    only = None
+    if "--only" in sys.argv:    # select these traits again and keep the others as scores.json holds them
+        only = set(sys.argv[sys.argv.index("--only") + 1].split(","))
+        kept = {t["id"]: t for t in json.load(open(OUT, encoding="utf-8"))["tests"]}
     tests, ids = [], []
     for tr in conf["traits"]:
+        if only is not None and tr["id"] not in only:
+            if tr["id"] in kept:
+                tests.append(kept[tr["id"]])
+            continue
         ranked, seen = select(tr)
         for r in ranked[:5]:
             s, pub = r["s"], r["s"].get("publication") or {}
@@ -210,6 +225,8 @@ def main():
                 continue
             l0 = leads[0]
             test["markers"] = [{"id": tr["id"], "name": tr["name"], "traits": tr["ids"], "higher": tr["higher"]}]
+            if tr.get("sample"):
+                test["markers"][0]["sample"] = tr["sample"]
             test["selected"] = {"kind": "gwas", "candidates": len(ranked), "in_catalog": seen,
                                 "best_catalog_r2": round(best["r2"], 4) if best else None, "study": study, "leads": len(leads),
                                 "publication": {"author": l0.get("author"), "year": l0.get("year"), "pmid": l0.get("pmid")}}

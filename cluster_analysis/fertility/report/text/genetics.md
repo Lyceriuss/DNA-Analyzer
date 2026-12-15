@@ -782,7 +782,7 @@ EBAG9 may be explained by recent directional selection (Venkatesh 2024, PMID 385
 
 ## Variant cards: what each readable variant means
 
-The readability table earlier lists the 16 named variants the app reads well. Here each gets a card: what it does, how
+The readability table earlier lists the 19 named variants the app reads well. Here each gets a card: what it does, how
 common it is, the size of its effect where measured, and what a person can take from it. Frequencies are the
 alternative allele in the 1000 Genomes Europeans of the app's reference panel (the app's own measurement, from the
 readability analysis); effects are from the cited studies.
@@ -806,6 +806,9 @@ readability analysis); effects are from the cited studies.
 | rs1799963 (G20210A) | F2 | 0.8% | Clot risk 2.21-fold heterozygous, 5.16 homozygous (Alnor 2024); prevalence 0–15.9% by group (Dziadosz 2016, PMID 27058219) | As factor V Leiden, smaller |
 | rs1801133 (C677T) | MTHFR | 36.5% | Inconsistent for pregnancy loss; not recommended for routine testing (Regan 2023, PMID 37334488) | Folate metabolism; not a fertility verdict |
 | rs1801131 (A1298C) | MTHFR | 31.2% | Mixed results for male infertility (Zhang 2017, PMID 28397035; Li 2024, PMID 39478547) | As above |
+| rs4680 (Val158Met) | COMT | 50.0% | Met (A) makes a lower-activity form of the enzyme that inactivates catechol oestrogens (Gooden 2007, PMID 17636223) and shapes dopamine activity (Hsu 2024, PMID 39290829); small effects on pain thresholds across 31 samples and 4,631 people (Vetterlein 2023, PMID 36842714) | Dopamine and pain; small effects |
+| rs1799971 (A118G) | OPRM1 | 16.2% | The endorphin receptor; G carriers needed less fentanyl for pain relief in labour, 838 women in six studies (Song 2013, PMID 23909491) | Pain relief; a small effect |
+| rs53576 | OXTR | 64.9% | The oxytocin receptor; no effect on social behaviour in the pooled studies (Bakermans-Kranenburg 2014, PMID 23921259); a small link with general sociality, none with close relationships (Li 2015, PMID 26121678) | Little to say |
 
 {{chart:thrombo|Odds of venous thrombosis by genotype in 107,130 adults (Alnor 2024). Log scale.}}
 
@@ -817,13 +820,10 @@ testosterone differs between the sexes; in women, a genetically 1 SD higher test
 PMID 32042192). Mendelian randomisation studies have supported causal roles of AMH, SHBG, menopause age, adiposity and
 insulin resistance in PCOS (Wang 2022, PMID 35094873; Zhu 2022, PMID 34669940).
 
-**Obesity and the reproductive conditions.** In up to 257,193 women, genetically higher BMI and waist-to-hip ratio raised
-the odds of fibroids, PCOS, heavy bleeding and pre-eclampsia (1.06–2.09 per SD), and genetically predicted visceral fat
-raised heavy bleeding (1.32 per kg) (Venkatesh 2022, PMID 35104295). Each SD of BMI (4.8 kg/m²) raised the odds of PCOS
-2.76-fold by Mendelian randomisation, childhood body size had its own effect (2.56), and genetically higher fasting insulin
-raised it 6.98-fold (Dobbie 2023, PMID 37015099).
+**Insulin and PCOS.** By Mendelian randomisation, genetically higher fasting insulin raised the odds of PCOS
+6.98-fold (Dobbie 2023, PMID 37015099).
 
-{{chart:pcos_mr|Odds of PCOS per genetically predicted increase in each factor (Mendelian randomisation; Dobbie 2023; Ruth 2020).}}
+{{chart:pcos_mr|Odds of PCOS per genetically predicted increase in fasting insulin (Dobbie 2023) and in testosterone (Ruth 2020); Mendelian randomisation, log scale.}}
 
 **Thyroid.** A GWAS of 85,421 Chinese pregnancies found 176 loci for thyroid hormones, dysfunction and autoimmunity
 (Wei 2024, PMID 39266554); loci in YES1 and IRF8 were linked to thyroid antibodies (Matana 2020, PMID 31794020). Thyroid
@@ -1000,7 +1000,7 @@ When the PGS Catalog has no strong enough score, the module scores a trait from 
 study (the rule in the app's fertility scores). These tables list the strongest of those variants for each trait, as
 the GWAS Catalog records them: the mapped gene, the allele whose effect is given, the signed effect per copy and the
 p-value. Effects for the timing traits are in years per allele; for the conditions they are the study's reported beta,
-signed so that a positive value raises the risk. "yes" marks variants among the 16 named in the readability table.
+signed so that a positive value raises the risk. "yes" marks variants among the 19 named in the readability table.
 
 ### Age at natural menopause
 

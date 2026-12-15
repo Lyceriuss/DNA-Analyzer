@@ -354,8 +354,7 @@ GEN_CHARTS = {
                                ("Prothrombin G20210A, one copy", 2.21, 1.70, 2.87), ("Prothrombin G20210A, two copies", 5.16, 3.12, 8.52),
                                ("One copy of each", 4.64, 2.25, 9.58)], 1, 10, xlabel="odds of venous thrombosis (log scale)",
                               ticks=(1, 2, 3, 5, 10), label_w=58 * mm),
-    "pcos_mr": lambda: forest([("BMI, per SD (4.8 kg/m²)", 2.76, 2.27, 3.35), ("Childhood body size", 2.56, 1.57, 4.20),
-                               ("Body fat percentage", 3.05, 2.24, 4.15), ("Fasting insulin", 6.98, 2.02, 24.13),
+    "pcos_mr": lambda: forest([("Fasting insulin", 6.98, 2.02, 24.13),
                                ("Testosterone, per SD", 1.51, 1.33, 1.72)], 1, 30, xlabel="odds of PCOS (log scale)",
                               ticks=(1, 2, 3, 5, 10, 20, 30), label_w=58 * mm),
     "herit": lambda: hbars([("Menopause age, sisters (de Bruin 2001)", 86, "0.85–0.87", 85, 87), ("Menopause age, twins (de Bruin 2001)", 71.5, "0.71–0.72", 71, 72),
@@ -485,6 +484,9 @@ READ_META = {  # what each variant is linked to in the notes, and the gene
     "rs1799963": ("F2", "Prothrombin G20210A: recurrent pregnancy loss"),
     "rs1801133": ("MTHFR", "C677T: inconsistent link to pregnancy loss"),
     "rs1801131": ("MTHFR", "A1298C: inconsistent link to pregnancy loss"),
+    "rs4680": ("COMT", "Val158Met: breaks down dopamine and catechol oestrogens; pain studies"),
+    "rs1799971": ("OPRM1", "A118G: the endorphin receptor; pain relief in labour"),
+    "rs53576": ("OXTR", "The oxytocin receptor; mostly null in meta-analyses"),
 }
 
 

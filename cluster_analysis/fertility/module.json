@@ -50,12 +50,23 @@
   {"rsid": "rs1801133", "gene": "MTHFR", "name": "MTHFR C677T", "track": "folate",
    "studies": [["37334488", "methylenetetrahydrofolate reductase mutation is not recommended"]]},
   {"rsid": "rs1801131", "gene": "MTHFR", "name": "MTHFR A1298C", "track": "folate",
-   "studies": [["37334488", "methylenetetrahydrofolate reductase mutation is not recommended"]]}
+   "studies": [["37334488", "methylenetetrahydrofolate reductase mutation is not recommended"]]},
+  {"rsid": "rs4680", "gene": "COMT", "name": "COMT Val158Met", "track": "signals",
+   "studies": [["17636223", "encodes enzymes that inactivate catechol estrogens"], ["17636223", "results in a lower activity enzyme"],
+               ["39290829", "significantly influences dopamine activity"], ["39290829", "Met carriers exhibited lower scores on the Pain Catastrophizing Scale"],
+               ["36842714", "small effects of rs4680 on pain thresholds"]]},
+  {"rsid": "rs1799971", "gene": "OPRM1", "name": "OPRM1 A118G", "track": "signals",
+   "studies": [["23909491", "required less fentanyl doses to achieve adequate pain relief"],
+               ["28057931", "G allele carriers, in comparison to AA homozygotes"]]},
+  {"rsid": "rs53576", "gene": "OXTR", "name": "OXTR rs53576", "track": "signals",
+   "studies": [["23921259", "Combined effect sizes did not differ from zero in any of the domains"],
+               ["26121678", "G allele homozygotes had higher general sociality than the A allele carriers"],
+               ["26121678", "did not detect significant genetic association between rs53576 and close relationships"]]}
  ],
  "variant_tracks": {
   "reserve": "Egg reserve", "quality": "Egg quality", "timing": "Puberty timing", "cycle": "The cycle",
   "conditions": "Conditions", "treatment": "Response to treatment", "twinning": "Twinning", "clotting": "Clotting",
-  "folate": "Folate"
+  "folate": "Folate", "signals": "Dopamine, endorphins and oxytocin"
  },
  "outside": [
   {"id": "fmr1", "name": "FMR1 repeat length (fragile X premutation)", "pmid": "42001465", "anchor": "only 6.9% reported POI"},

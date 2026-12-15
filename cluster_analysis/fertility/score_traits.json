@@ -1,5 +1,5 @@
 {
- "about": "Which reproductive traits the fertility module scores (cluster_analysis/fertility/scores.py). Only choices: the trait's ontology IDs (the PGS Catalog's and the GWAS Catalog's), a pattern the score's reported trait must match (to keep, say, cycle length and drop irregular bleeding), the words for each end of the scale. Which score is used is decided by the rule in scores.py, never here. higher: which end the fertility notes count as less favourable (menopause: the early end is the one linked to premature ovarian insufficiency, Ruth 2021), or neutral. Why each trait: research/fertility/genetics (local notes).",
+ "about": "Which reproductive traits the fertility module scores (cluster_analysis/fertility/scores.py). Only choices: the trait's ontology IDs (the PGS Catalog's and the GWAS Catalog's), a pattern the score's reported trait must match (to keep, say, cycle length and drop irregular bleeding), the words for each end of the scale. Which score is used is decided by the rule in scores.py, never here. higher: which end the fertility notes count as less favourable (menopause: the early end is the one linked to premature ovarian insufficiency, Ruth 2021), or neutral. Why each trait: research/fertility/genetics (local notes). sample: for a trait measured differently in women and men (SHBG), a pattern the GWAS study's sample must match, so the score comes from women-only studies (scores.py rule 4).",
  "traits": [
   {"id": "menopause", "name": "Age at natural menopause", "track": "reserve", "ids": ["EFO_0004704"],
    "reported": "menopause", "more": "later menopause", "less": "earlier menopause", "average": "average age", "higher": "better"},
@@ -17,6 +17,8 @@
    "reported": "fibroid|leiomyoma", "more": "higher risk", "less": "lower risk", "average": "average risk", "higher": "worse"},
   {"id": "pcos", "name": "Polycystic ovary syndrome", "track": "conditions", "ids": ["EFO_0000660", "MONDO_0008487"],
    "reported": "polycystic", "more": "higher risk", "less": "lower risk", "average": "average risk", "higher": "worse"},
+  {"id": "shbg", "name": "SHBG in women", "track": "hormones", "ids": ["EFO_0004696"],
+   "reported": "female", "sample": "\\bwomen\\b|\\bfemales?\\b", "more": "more SHBG (less free hormone)", "less": "less SHBG (more free hormone)", "average": "average level", "higher": "neutral"},
   {"id": "testosterone", "name": "Testosterone level in women", "track": "hormones", "ids": ["EFO_0004908"],
    "reported": "female", "more": "higher testosterone", "less": "lower testosterone", "average": "average level", "higher": "neutral"}
  ]

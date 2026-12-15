@@ -3,7 +3,20 @@
 What changed in each version and why, newest first. Every iteration adds its entry here (the version is in
 `cluster_analysis/version.py`); the design behind each change is in `docs/architecture/`.
 
-## 0.1.45 (in progress, branch `fertility`)
+## 0.1.46 (in progress, branch `fertility`)
+
+**Chapter 6's box for women: SHBG, the brain's signals, mood, then testosterone and the waist** (the user: the box held only testosterone, "the least interesting one for a woman to know about out of context"; the order chosen: SHBG, the dopamine, endorphin and oxytocin genes, mood, testosterone, the waist-to-hip ratio; SHBG explained so it is clear what it does)
+
+- An SHBG score from the women-only GWAS of Ruth 2020 (GCST90012106, 188,908 women, 285 leads, impact 18.4%). The PGS Catalog's four SHBG scores are all both sexes, so `scores.py` gains rule 4: a trait with a `sample` pattern is scored only from GWAS Catalog studies whose sample matches it, and `nutrition.py` reads only that sample's leads. `scores.py --only shbg` re-selects one trait and leaves the others as they were (checked byte-identical).
+- A `signals` track of three variants in `module.json`: COMT rs4680, OPRM1 rs1799971 and OXTR rs53576, each with its study sentences, the null and small findings included (Bakermans-Kranenburg 2014 found no effect of rs53576). Their readability rows come from the public held-out panel (two on the chip, rs53576 imputed at r² 0.87). DRD2 and DBH were left out: their studies are psychiatric, not about women's hormones or sex.
+- The box (`sex_box`) now runs SHBG, the three genotypes with what each gene does, a mood line (depression, anxiety, neuroticism, wellbeing and mood swings are scored but their largest study explains at most 1.5%, under the 3% rule, so none is shown), testosterone and the waist-to-hip ratio. The PCOS, first-period and endometriosis lines are gone from it.
+- `text/sex.md` gains "SHBG: the hormone carrier": only free hormone acts, SHBG sets how much is free (Hammond 2016, 2011), low SHBG with PCOS features and insulin resistance (Qu 2020), the diabetes link tested with SHBG genes (Ding 2009, Muka 2017), and where the score comes from (Ruth 2020).
+- Endometriosis is no longer repeated in chapter 5 (the user: touched on briefly, the whole chapter 7 is about it): the part keeps one paragraph, the start-age ladder and its box; the reserve, growth, the shrinking ratio and its demo figure, surgery, IVF and frozen eggs are left to chapter 7. Chapter 6's opening no longer ends on endometriosis pain.
+- The BMI entry is gone from Hormone genetics (the user: unnecessary): the "Obesity and the reproductive conditions" paragraph and the BMI, childhood size and body fat rows of the PCOS forest; fasting insulin and testosterone stay.
+- The marker-by-gene dot chart draws a column only for a gene with a dot, so the new genes do not add empty columns.
+- The Fertility tab shows the new track as its own group; its name has a Swedish string in `explorer/i18n_sv.json`.
+
+## 0.1.45 (branch `fertility`, committed f2f3644)
 
 **The docs for the work before launch** (the user: make sure the .md files are enough to work off and are where they should be; Ask, the introduction slides and the installer are next)
 

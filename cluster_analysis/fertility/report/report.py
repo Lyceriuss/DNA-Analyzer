@@ -593,6 +593,7 @@ def matrix(p, width=CW):
                     key = (mi, gname)
                     prev = cells.get(key, -1)
                     cells[key] = max(prev, cp if cp is not None else 0 if prev < 0 else prev)
+    genes = [g for g in genes if any(k[1] == g for k in cells)]   # a column only for a gene with a dot in it
     rh, cw_ = 15, (width - 38 * mm) / max(1, len(genes))
     h = len(markers) * rh + 40
     d = Drawing(width, h)
@@ -3025,7 +3026,8 @@ def ch7(p):
         "rs10417628": "Strongest AMH-level signal (may be the assay)", "rs314280": "Later first period per allele",
         "rs555607708": "c.1100delC: breast cancer risk; later menopause", "rs2305957": "Embryo aneuploidy (research)",
         "rs17293443": "C: more twins", "rs6025": "T: factor V Leiden, clot risk", "rs1799963": "A: prothrombin, clot risk",
-        "rs1801133": "Inconsistent for pregnancy loss", "rs1801131": "Mixed results"}
+        "rs1801133": "Inconsistent for pregnancy loss", "rs1801131": "Mixed results",
+        "rs4680": "Small effects on pain", "rs1799971": "Pain relief in labour", "rs53576": "Mostly null"}
     for v in p.variants:
         g = p.geno(v["rsid"])
         rows.append([v["rsid"], v["gene"], g["gt"] if g else "not read", (v.get("read_text") or "") if g else "outside the file",
@@ -4081,78 +4083,27 @@ def mother_part(p):
     return st
 
 
-def endo_ratio_demo(p):
-    """Why the cohort's ratio shrinks with age: the model gives endometriosis the same handicap at every age, for the
-    studies' women, and the ratio still falls while the gap in the chance of a baby widens."""
-    pop = plans(p)["pop"]
-    if not hasattr(p, "_endo_pop"):
-        p._endo_pop = E.Plan(p.P, {}, {"endometriosis": True}, PLAN_EFFECTS)
-    en = p._endo_pop
-    none = lambda q, a: 1 - q.chance(a, 12, q.sterile, q.ratio, q.loss_or, losses=False)
-    y = {a: (none(pop, a), none(en, a)) for a in (30, 40)}
-    b = {a: (pop.baby(a), en.baby(a)) for a in (30, 40)}
-    r = lambda a: you(f"{y[a][1] / y[a][0]:.2f}")
-    gap = lambda a: you(f"{(b[a][0] - b[a][1]) * 100:.0f}")
-    st = [P("The report's model shows it with numbers. It gives women with endometriosis the same handicap at every "
-            "age, the monthly chance set from the cohort's ratio at 30. A year without a pregnancy then comes to "
-            f"{pct_s(y[30][1], 0)} of them against {pct_s(y[30][0], 0)} of the studies' women at 30, a ratio of "
-            f"{r(30)}, and to {pct_s(y[40][1], 0)} against {pct_s(y[40][0], 0)} at 40, a ratio of only {r(40)}, "
-            "though nothing about the disease changed. Meanwhile the chance of a baby within four years falls from "
-            f"{pct_s(b[30][1], 0)} at 30 to {pct_s(b[40][1], 0)} at 40 with endometriosis, against "
-            f"{pct_s(b[30][0], 0)} and {pct_s(b[40][0], 0)} without: the gap widens from {gap(30)} to {gap(40)} "
-            "points as the ratio shrinks.")]
-    ages = [x / 2 for x in range(40, 91)]
-    st += fig(area_chart([([(x, pop.baby(x) * 100) for x in ages], POP, 1.4, None, None),
-                          ([(x, en.baby(x) * 100) for x in ages], ENDO_COL, 1.8, None, None)],
-                         "age when trying starts", "chance of a baby within 4 years (%)", 20, 45, 0, 112,
-                         xticks=[20, 25, 30, 35, 40, 45], yticks=[0, 25, 50, 75, 100], yfmt=lambda t: f"{t:g}%",
-                         key=[("The studies' women", POP, "line"), ("With endometriosis", ENDO_COL, "line")],
-                         shade=(30, 40, colors.HexColor("#f4eff8")), h=160),
-              "The chance of a baby within four years of starting to try, for the studies' women and with "
-              "endometriosis: the same handicap at every age, a gap that widens from 30 to 40 (shaded) while the "
-              "ratio of infertility shrinks (the report's model, Prescott 2016).")
-    return st
-
-
 def endo_family_part(p):
     """The same with endometriosis: the evidence that time weighs more (notes), and the model with the endometriosis
     effects (PLAN_EFFECTS) against her DNA alone."""
     pl = plans(p)
     me, e = pl["Your DNA"], pl["With endometriosis"]
     a, x = family(me)[0], family(e)[0]
-    st = section("start", "## The age to start with endometriosis", upto="### The reserve can fall faster")
-    st += endo_ratio_demo(p)
-    st += section("start", "### The reserve can fall faster", upto="## Nothing after")
+    st = section("start", "## The age to start with endometriosis")
     st.append(P("The report's model with endometriosis sets the monthly chance so that a year without a pregnancy "
                 "is 1.77 times as common as for other women at 30, raises the odds of a miscarriage 1.75 times and "
                 "brings an earlier menopause (hazard 1.28 before 45), each from its study in the table further on. "
-                "It leaves out the faster fall in reserve with endometriomas and after surgery, and the growth of "
-                "the disease, described above."))
+                f"It leaves out the faster fall in reserve with ovarian cysts and after surgery (chapter {ENDO})."))
     st += fig(ladder([("You", HER, a), ("You, with endometriosis", ENDO_COL, x)]),
               "Your latest age to start trying for a 90% chance (dot) and a 75% chance (ring) of one, two or three "
               "children, without IVF, with and without endometriosis (the report's model).")
-    st += fig(family_chart([(me, HER, 1.2), (e, ENDO_COL, 1.8)],
-                           ([], [("You", HER), ("You, with endometriosis", ENDO_COL)])),
-              "Your chance of a family of at least one, two and three children by the age trying starts, without IVF, "
-              "with and without endometriosis (the report's model; Prescott 2016, Zullo 2017, Thombre Kulkarni "
-              "2022).")
-    st += family_table([("You", a), ("You, with endometriosis", x)])
-    lines = []
-    endo_a = endometriosis().lifetime(p.id)
-    if endo_a is not None:
-        lines.append(f"Your risk variants give a lifetime chance of endometriosis of about "
-                     f"{you(f'{endo_a * 100:.1f}')} in 100 (chapter {ENDO}).")
-    lines.append(f"<b>With endometriosis, for a 90% chance</b>: about <b>{age_s(x[(0.9, 1)])}</b> for one child "
-                 f"(without it {age_s(a[(0.9, 1)])}), <b>{age_s(x[(0.9, 2)])}</b> for two ({age_s(a[(0.9, 2)])}) and "
-                 f"<b>{age_s(x[(0.9, 3)])}</b> for three ({age_s(a[(0.9, 3)])}).")
-    lines.append(f"<b>For a 75% chance</b>: {age_s(x[(0.75, 1)])}, {age_s(x[(0.75, 2)])} and {age_s(x[(0.75, 3)])} "
-                 f"(without it {age_s(a[(0.75, 1)])}, {age_s(a[(0.75, 2)])} and {age_s(a[(0.75, 3)])}).")
-    for age in (25, 30, 35):
-        c, d = e.family(age, 3), me.family(age, 3)
-        lines.append(f"<b>Starting at {age}</b> with endometriosis: one child {pct_s(c[0], 0)} (without "
-                     f"{pct_s(d[0], 0)}), two {pct_s(c[1], 0)} ({pct_s(d[1], 0)}), three {pct_s(c[2], 0)} "
-                     f"({pct_s(d[2], 0)}).")
+    lines = [f"<b>With endometriosis, for a 90% chance</b>: about <b>{age_s(x[(0.9, 1)])}</b> for one child "
+             f"(without it {age_s(a[(0.9, 1)])}), <b>{age_s(x[(0.9, 2)])}</b> for two ({age_s(a[(0.9, 2)])}) and "
+             f"<b>{age_s(x[(0.9, 3)])}</b> for three ({age_s(a[(0.9, 3)])}).",
+             f"<b>For a 75% chance</b>: {age_s(x[(0.75, 1)])}, {age_s(x[(0.75, 2)])} and {age_s(x[(0.75, 3)])} "
+             f"(without it {age_s(a[(0.75, 1)])}, {age_s(a[(0.75, 2)])} and {age_s(a[(0.75, 3)])})."]
     st += yours("Your starting ages with endometriosis", lines)
+    st += section("start", "## Your genes as a sensitivity", upto="## Nothing after")
     return st
 
 
@@ -4292,25 +4243,61 @@ def ivf_part(p):
     return st
 
 
+SIGNALS = {  # rsid -> (the bold name, what the allele counted is, the gene's job and what the studies found)
+    "rs4680": ("COMT Val158Met · dopamine", "Met",
+               "Met makes a lower-activity form of COMT, the enzyme that inactivates catechol oestrogens (Gooden 2007, "
+               "PMID 17636223). The variant shapes dopamine activity, and Met carriers scored lower on pain "
+               "catastrophising among women with period pain (Hsu 2024, PMID 39290829); across 31 samples it had small "
+               "effects on pain thresholds (Vetterlein 2023, PMID 36842714)."),
+    "rs1799971": ("OPRM1 A118G · endorphins", "G",
+                  "OPRM1 is the receptor the body's endorphins act on. In six studies of 838 women in labour, G carriers "
+                  "needed less fentanyl for the same pain relief (Song 2013, PMID 23909491)."),
+    "rs53576": ("OXTR rs53576 · oxytocin", "G",
+                "OXTR is the receptor oxytocin acts on. The largest meta-analysis found no effect on social behaviour "
+                "(Bakermans-Kranenburg 2014, PMID 23921259); a later one a small link between two copies of G and general sociality, "
+                "and none with close relationships (Li 2015, PMID 26121678)."),
+}
+MOOD = ["MONDO_0002009", "EFO_0009863", "EFO_0007660", "EFO_0007006", "HP_0000739", "EFO_0008475"]
+
+
+def sex_box(p):
+    """Chapter 6's 'In your DNA' box, in the user's order (2026-12-15): SHBG, the dopamine, endorphin and oxytocin
+    genes, mood, testosterone, the waist-to-hip ratio."""
+    lines = []
+    if "shbg" in p.shown:
+        h = p.score["shbg"]
+        r2 = you(f"{h['r2'] * 100:.1f}")
+        lines.append(f"<b>SHBG score</b>: {h['band']}. SHBG decides how much of your oestrogen and testosterone is free "
+                     f"to act (below). The study's lead variants together account for {r2}% "
+                     f"of the differences between women (GWAS impact {h['level']}; {h['study']}, PMID {h['pmid']}).")
+    for rsid, (name, allele, words) in SIGNALS.items():
+        g = p.geno(rsid)
+        if g and g["n"] is not None:
+            lines.append(f"<b>{name}</b>: {g['gt']}, {COPIES[g['n']]} of {allele} ({g['read']}). {words}")
+    mood = [p.traits[i]["impact"] for i in MOOD if i in p.traits and p.traits[i].get("impact") is not None]
+    if mood:
+        lines.append(f"<b>Mood</b>: depression, anxiety, neuroticism, wellbeing and mood swings are scored too, but the "
+                     f"largest of their studies explains at most {you(f'{max(mood):.1f}')}% of the differences between "
+                     "people, under the 3% this report requires, so none is shown. How mood moves with the cycle is in "
+                     "chapter 1.")
+    if "testosterone" in p.shown:
+        t = p.score["testosterone"]
+        r2 = you(f"{t['r2'] * 100:.1f}")
+        lines.append(f"<b>Testosterone score</b>: {t['band']} (explains {r2}% "
+                     f"of the differences between women, {t['study']}).")
+    w = out_trait(p, "EFO_0007788")
+    if w:
+        lines.append(f"<b>{w['name']}</b>: {w['band']} ({w['study']}, PMID {w['pmid']}); more under Body shape below.")
+    return lines
+
+
 def ch_sex(p):
-    t, e = p.score["testosterone"], p.score["endometriosis"]
-    pE = next((x.get("pE") for x in p.pain if x["id"] == "endo"), None)
     st = chapter(SEX_CH, "Sex life and hormonal health", "Desire and the choice of a partner run on the same hormones "
                  "as the cycle: oestrogen, progesterone and testosterone, with oxytocin, prolactin and kisspeptin around "
-                 "them. Body shape follows the same hormones and ties to fertility. The chapter ends with the genetics "
-                 "of when people start a sex life and a family, and with the pain that can come with endometriosis.")
-    lines = [f"<b>Testosterone score</b>: {t['band']} (explains {t['r2'] * 100:.1f}% of the differences between women, {t['study']})."]
-    if "pcos" in p.shown:
-        lines.append(f"<b>PCOS score</b> (chapter 3): {p.score['pcos']['band']}. PCOS goes with higher testosterone "
-                     "and a higher waist-to-hip ratio, both below.")
-    if "menarche" in p.shown:
-        lines.append(f"<b>First period score</b> (chapter 3): {p.score['menarche']['band']}. Earlier puberty leads on to "
-                     "an earlier first sex and first birth (Day 2016, PMID 27089180).")
-    if pE is not None and "endometriosis" in p.shown:
-        lines.append(f"<b>Endometriosis score</b>: {e['band']}: a {pE * 100:.1f}% chance of endometriosis by the ages "
-                     "of 22 to 27, against 3.1% of the women of that age in Ju 2015. Pain during sex is one of its signs "
-                     f"(chapter {ENDO}).")
-    st += yours("In your DNA", lines)
+                 "them, and on the brain's own signals: dopamine, endorphins and oxytocin. Body shape follows the same "
+                 "hormones and ties to fertility. The chapter ends with the genetics of when people start a sex life "
+                 "and a family.")
+    st += yours("In your DNA", sex_box(p))
     st += section("sex", "## What drives desire")
     st += section("gen", "### Testosterone and the other sex hormones", title="The genetics of testosterone")
     st += section("sex", "## Body shape, skin and hair")

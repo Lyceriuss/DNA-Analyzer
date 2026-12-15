@@ -25,6 +25,30 @@ none (Maseroli 2022, PMID 35227621). In 36 randomised trials with 8,480 particip
 (standardised mean difference 0.36), arousal, orgasm and satisfying sexual events in postmenopausal women, and raised
 LDL cholesterol (Islam 2019, PMID 31353194).
 
+### SHBG: the hormone carrier
+
+Most of the oestrogen and testosterone in the blood is not free. It travels bound to carrier proteins, and only the free
+part reaches the cells and acts. The carriers are albumin, which binds loosely, and sex hormone-binding globulin (SHBG),
+which binds androgens and oestrogens tightly and specifically; the carriers have been called the "primary gatekeepers of
+steroid action" (Hammond 2016, PMID 27113851). So two women with the same total testosterone can have different amounts
+at work: the one with less SHBG has more of it free.
+
+SHBG is made in the liver. How much it makes changes through life and depends mostly on metabolic and hormonal factors,
+and genetic differences add to the variation between people (Hammond 2011, PMID 21613632). Low SHBG leaves more androgen
+free, which a review links to anovulation and the features of PCOS; low SHBG also goes with insulin resistance and fatty
+liver (Qu 2020, PMID 33139661).
+
+The link with diabetes has been tested with genes. Among postmenopausal women in the Women's Health Study, those in the
+second, third and top quarters of SHBG had odds ratios for type 2 diabetes of 0.16, 0.04 and 0.09 against the lowest
+quarter. Carriers of rs6259 had 10% higher SHBG and carriers of rs6257 10% lower, and their diabetes risk moved in step:
+an odds ratio of 0.28 per standard deviation of SHBG in women (Ding 2009, PMID 19657112). A meta-analysis of 13
+prospective studies found low SHBG went with type 2 diabetes in women whether or not they were past menopause (Muka 2017,
+PMID 28223343).
+
+The SHBG score in this report comes from a study of 425,097 UK Biobank participants that looked for the genes behind
+testosterone and the related sex hormones in women and men separately, and found them substantially different between
+the sexes (Ruth 2020, PMID 32042192). The score uses its results in women only.
+
 ### Oxytocin, prolactin and kisspeptin
 
 Oxytocin rises in the blood during sexual arousal and is higher at orgasm than

@@ -397,6 +397,55 @@
    }
   },
   {
+   "id": "shbg",
+   "name": "SHBG in women",
+   "group": "Fertility",
+   "track": "hormones",
+   "sex": "female",
+   "words": {
+    "more": "more SHBG (less free hormone)",
+    "less": "less SHBG (more free hormone)",
+    "average": "average level"
+   },
+   "markers": [
+    {
+     "id": "shbg",
+     "name": "SHBG in women",
+     "traits": [
+      "EFO_0004696"
+     ],
+     "higher": "neutral",
+     "sample": "\\bwomen\\b|\\bfemales?\\b"
+    }
+   ],
+   "selected": {
+    "kind": "gwas",
+    "candidates": 0,
+    "in_catalog": 4,
+    "best_catalog_r2": null,
+    "study": "GCST90012106",
+    "leads": 285,
+    "publication": {
+     "author": "Ruth KS",
+     "year": "2020",
+     "pmid": "32042192"
+    },
+    "impact": {
+     "pct": 18.4,
+     "study": "GCST90012106",
+     "leads": 285,
+     "with_p": 285,
+     "n": 188908,
+     "case_control": false,
+     "author": "Ruth KS",
+     "year": "2020",
+     "pmid": "32042192",
+     "flag": null,
+     "rank_pct": 98.5
+    }
+   }
+  },
+  {
    "id": "testosterone",
    "name": "Testosterone level in women",
    "group": "Fertility",

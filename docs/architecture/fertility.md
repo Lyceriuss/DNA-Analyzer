@@ -45,6 +45,11 @@ insufficiency; endometriosis, fibroids and PCOS `worse`; the rest neutral).
    ranks after these: it can be the whole model's (one fibroid score: 0.19 with covariates, 0.004 alone).
 3. Under 0.5% of the trait's variance, the trait is scored from the lead variants of one GWAS Catalog study instead
    (`nutrition.anchor_study`: European, the most lead variants with a signed effect, then the largest).
+4. A trait with a `sample` pattern in `score_traits.json` is scored only from GWAS Catalog studies whose sample
+   matches it, and the marker carries the pattern so `nutrition.py` reads the leads of that sample only: a
+   both-sexes score never stands in for a women-only study (0.1.46, SHBG: the PGS Catalog's four SHBG scores are
+   all both sexes, so it comes from the women-only Ruth 2020 study). `python -m cluster_analysis.fertility.scores
+   --only shbg` re-selects one trait and keeps the others as they are in `scores.json`.
 
 The rule ranks by variance explained, not by the number of evaluating publications as the cancer rule does: every
 candidate had exactly one on-trait publication, and the publication count also credited evaluations on unrelated
@@ -59,6 +64,7 @@ same variants for the person and the 525 founders ([nutrition.md](nutrition.md),
 | Endometriosis | PGS002077 (Privé 2022, 534,802 variants) | 0.9% |
 | Uterine fibroids | lead variants, Kim 2025 (GCST90461958, 96 leads) | Catalog's best 0.4%, below the bar |
 | Polycystic ovary syndrome | lead variants, Day 2018 (GCST007089, 14 leads) | no Catalog score |
+| SHBG in women (0.1.46) | lead variants, Ruth 2020 (GCST90012106, 188,908 women, 285 leads) | Catalog's scores all both sexes (rule 4); impact 18.4% |
 | Testosterone in women | PGS003507 (Ding 2023, 979,739 variants) | 6.0% |
 | Period pain (0.1.20) | lead variant, Jones 2016 (GCST003927, 1 lead, near NGF) | no Catalog score |
 | Heavy periods (0.1.20) | lead variants, Pujol Gualdo 2025 (GCST90454221, 10 leads) | no Catalog score |
@@ -113,8 +119,9 @@ that no longer matches stops the build, so no number is shown without its source
 - `fer_frame`: nine curves in four tracks: the chance of conceiving (Leridon 2004, Dunson 2004), egg reserve
   (Wallace 2010, Du 2016), egg quality (Franasiak 2014, Magnus 2019) and treatment by age (Sunkara 2011, Devesa 2018,
   Hirsch 2024). Each point keeps the abstract's own text ("13–14") and a value to draw (a range's midpoint).
-- `fer_variants`: sixteen variants with replicated reproductive findings (FSHB, FSHR, LHCGR, MCM8, AMH, LIN28B, CHEK2,
-  PLK4, SMAD3, F5, F2, MTHFR). For each: the person's genotype and how it was read (measured, or imputed with its
+- `fer_variants`: nineteen variants with replicated reproductive findings (FSHB, FSHR, LHCGR, MCM8, AMH, LIN28B, CHEK2,
+  PLK4, SMAD3, F5, F2, MTHFR), and since 0.1.46 a `signals` track of three for dopamine, endorphins and oxytocin
+  (COMT rs4680, OPRM1 rs1799971, OXTR rs53576), each with its null or small findings as the studies give them. For each: the person's genotype and how it was read (measured, or imputed with its
   confidence), the study sentences, and the GWAS Catalog's genome-wide reproductive associations (best 8 per variant,
   one per trait and allele) with the person's copies of each allele. Older studies report some alleles on the other
   strand (rs314280 T on an A/G site): `forward()` flips them against the alleles Ensembl lists at 0.5% or more in
