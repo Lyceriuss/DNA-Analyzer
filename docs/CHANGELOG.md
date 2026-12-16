@@ -3,7 +3,19 @@
 What changed in each version and why, newest first. Every iteration adds its entry here (the version is in
 `cluster_analysis/version.py`); the design behind each change is in `docs/architecture/`.
 
-## 0.1.47 (in progress, branch `fertility`)
+## 0.1.48 (in progress, branch `fertility`)
+
+**Ask: fewer tokens a turn, and its cost counted as billed** (the user: start the launch work on Ask by getting the token count down, with the architecture docs to back it up)
+
+- The cost was undercounted: Claude Code's stream gives each message's usage once per content block, and the engine kept the first, so output showed as about 130 tokens for 4,500-character answers. It now keeps the latest per message and takes the closing `result` event's totals. `cost.of` prices Claude Code's hour-long cache writes at twice the input price (`WRITE_1H`), not 1.25 times; checked against Claude Code's own figure for a 15,263-token prefix ($0.0611).
+- The MCP server no longer sends the system prompt as its `instructions` in the Ask tab, where Claude Code already has it as `--system-prompt`: it went in twice on every step.
+- The MCP server and the remote MCP server hand out `tools.py`'s own schemas. The ones the SDK derived from the Python signatures had no parameter descriptions, so on Claude Code the model never saw the format of `links` or `highlights`; a missing `links` list was the most common reason an answer was sent back.
+- The system prompt is rewritten without what the tool descriptions already say (7,906 characters to 4,740, every rule kept), and the tool descriptions are shortened (14,923 to 12,237).
+- `understand` replies with what the answer check will ask: every area read in one `my_cluster` call, every strategy searched, a link per area and strategy.
+- `read_paper` gives the first author and no MeSH terms; abstracts and paragraphs are unchanged.
+- Measured on Claude Code with XY_1, one run per question: the prefix every step resends fell from 15,263 to 12,550 tokens; the headache question from $0.154 to $0.121, the muscle question from $0.289 to $0.214, the medicines question from $0.164 to $0.150, with the answers keeping their strategies, genes, links and citations. Details and the open levers: `architecture/ask-decisions.md` D30. Tests: `tests/test_ask_cost.py` (the hour-long write, the stream's usage, the MCP schemas and instructions, what `understand` asks for).
+
+## 0.1.47 (branch `fertility`, committed 2a440fe)
 
 **Chapter 5's endometriosis starting ages at 80%, not 90%** (the user: use an 80% chance for endometriosis instead of 90%)
 

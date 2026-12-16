@@ -10,9 +10,10 @@ API.
 """
 
 # USD per million tokens: input, output, cache read (Claude API reference, November 2026). A cache write (5-minute
-# lifetime) is 1.25 times the input price. Haiku's price is for prompts of 100k tokens or fewer.
+# lifetime) is 1.25 times the input price, a one-hour write twice. Haiku's price is for prompts of 100k tokens or fewer.
 PRICES = {"sonnet": (2.00, 10.00, 0.10), "haiku": (0.10, 0.50, 0.01), "opus": (4.00, 20.00, 0.20)}
 WRITE = 1.25
+WRITE_1H = 2.0
 KEYS = ("input", "cache_read", "cache_write", "output")
 
 
@@ -30,9 +31,14 @@ def of(model, u):
     get = (lambda k: (u.get(k) or 0)) if isinstance(u, dict) else (lambda k: (getattr(u, k, None) or 0))
     out = {"input": get("input_tokens"), "cache_read": get("cache_read_input_tokens"),
            "cache_write": get("cache_creation_input_tokens"), "output": get("output_tokens")}
+    # The split by lifetime, when the response gives it: Claude Code writes its cache for an hour (twice the input
+    # price); the API's default is five minutes (1.25 times)
+    split = get("cache_creation")
+    split = split if isinstance(split, dict) else (vars(split) if split else {})
+    hour = min(split.get("ephemeral_1h_input_tokens") or 0, out["cache_write"])
     p = PRICES.get(_family(model))
-    out["usd"] = round((out["input"] * p[0] + out["cache_write"] * p[0] * WRITE + out["cache_read"] * p[2]
-                        + out["output"] * p[1]) / 1e6, 6) if p else 0.0
+    out["usd"] = round((out["input"] * p[0] + (out["cache_write"] - hour) * p[0] * WRITE + hour * p[0] * WRITE_1H
+                        + out["cache_read"] * p[2] + out["output"] * p[1]) / 1e6, 6) if p else 0.0
     return out
 
 

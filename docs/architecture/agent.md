@@ -207,13 +207,18 @@ with the app's knowledge bundle.
 |---|---|---|---|
 | 0 | none | matching names, result cards, every answer check | $0 |
 | 1 | Haiku 5.5 | readings for every possible result, written once and cached; routing quick answers | fractions of a cent per batch, once |
-| 2 | Sonnet 5.5, medium effort | the conversation | about $0.07 a question (recorded turns) |
+| 2 | Sonnet 5.5, medium effort | the conversation | $0.12-0.21 a question (three questions measured on Claude Code, 2026-12-16; ask-decisions D30) |
 | 3 | Opus 5.5, adaptive thinking | the research agent | about $1 a question (recorded runs) |
 
 Token use is held down by prompt caching (in recorded turns nearly all input was read from the cache), compact tool
-results, the lookup budget, short follow-up context, and readings written once for everyone. `cost.py` records each
+results, the lookup budget, short follow-up context, and readings written once for everyone. Every step resends the
+prefix: on Claude Code 12,550 tokens, of which 5,682 are Claude Code's own, about 1,500 the system prompt and about
+4,600 the 31 tool schemas; a turn makes 5-25 steps, so the prefix is most of its cache reads. The system prompt goes
+in once (the MCP server sends no `instructions` in the Ask tab) and leaves to the tool descriptions what they say.
+A rejected answer is rewritten whole, so `understand` replies with what the check will ask of it (ask-decisions D30). `cost.py` records each
 turn's tokens split as billed (fresh input, cache read, cache write, output) and its API price, shown in the tab; on a
-Claude Code login the tokens count against the plan instead.
+Claude Code login the tokens count against the plan instead. Claude Code writes its cache for an hour, at twice the
+input price (`cost.WRITE_1H`), and its stream's closing `result` event gives the turn's totals.
 
 ## Concurrency
 
@@ -229,7 +234,9 @@ Claude Code login the tokens count against the plan instead.
 ## The MCP server (`mcp_server.py`)
 
 `python -m cluster_analysis.agent mcp` serves the tools over stdio. The Ask tab starts Claude Code with it; any other MCP
-client can use it the same way. For Claude Code: `claude mcp add dna-research -- python -m cluster_analysis.agent mcp`
+client can use it the same way. Each tool's schema is `tools.py`'s own, parameter descriptions and enums included (the
+one the SDK derives from a signature has none). The system prompt is the server's `instructions` for other clients; in
+the Ask tab (`DNA_TURN_FILE` set) Claude Code has it as `--system-prompt` already, so the server sends none. For Claude Code: `claude mcp add dna-research -- python -m cluster_analysis.agent mcp`
 from the repo root. Used on its own (no `DNA_TURN_FILE`), `DNA_PERSON` names the profile the personal tools read; their
 results are kept in `data/output/agent/mcp_turn.json`. The answer check runs inside the server's `answer` (and
 `submit_answer`) tool, so it holds whichever model is connected. MCP clients don't enforce the answer schema, so

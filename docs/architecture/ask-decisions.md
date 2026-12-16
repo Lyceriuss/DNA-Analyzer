@@ -774,11 +774,69 @@ alleles and CPIC result; any other gene with its most telling variant (LoF or Go
 machine for the screen and never sent to the model. Saved answers get their calls and headline when the conversation
 is opened (`/api/agent/session`).
 
+### D30. Token cost, measured again: what every step resends, and answers sent back (2026-12-16)
+
+**Correcting the starting point:** the "~740k tokens a question" in the open list was v1's research loop (D5,
+`run.py`), which the tab no longer uses. The Ask tab's conversation (`converse.py`) was recorded at 50k-250k tokens
+a turn, nearly all cache reads, shown as $0.03-0.11. That figure was itself too low, for two reasons:
+
+- **Output was undercounted.** Claude Code's stream sends one event per content block, each with the usage so far;
+  the engine kept the first, which holds only the first block's output (about 130 tokens for answers of 4,500
+  characters). It now keeps the latest per message, and the closing `result` event's totals win.
+- **Claude Code writes its cache for an hour**, at twice the input price, not 1.25 times. `cost.of` reads the
+  `cache_creation` split. The check: a 15,263-token prefix costs $0.0611, as Claude Code itself reports.
+
+**Where the tokens went** (41 recorded turns, replayed offline, plus a live prefix measurement on Claude Code):
+
+| Part | Tokens | Resent |
+|---|---|---|
+| Claude Code's own prompt (`--tools ""`, a one-word system prompt) | 5,682 | every step; not ours to cut |
+| The system prompt (`converse.SYSTEM`) | ~2,500 | every step |
+| The same system prompt again, as the MCP server's `instructions` | ~2,500 | every step |
+| 31 tool schemas | ~4,600 | every step |
+| Rejected answers | ~1,000 output each, 2.5 answer calls a turn | rewritten whole |
+
+The most common rejection was a missing `links` list (in 33 rejections over the 41 turns), then areas listed but not
+read (12). On Claude Code the model had never seen the format of `links` or `highlights`: the MCP server built each
+tool from a typed Python signature, which carries no parameter descriptions. Only the API engine sent them.
+
+**Decisions:**
+- The MCP server sends no `instructions` when the Ask tab runs it (`DNA_TURN_FILE` set): `--system-prompt` already
+  has them. Standalone MCP clients still get them.
+- The MCP server (and `remote.py`) hand out `tools.py`'s own JSON schemas, descriptions and enums included, so every
+  engine sees the same tools. They are also smaller than the derived ones (10.3k characters against 10.8k).
+- The system prompt is rewritten without what the tool descriptions already say: 7,906 characters to 4,740. Every
+  rule stays (the order, keeping the person's goal, strategies researched by genotype, areas, citations, the child's
+  parents, follow-ups, the budget, the language and rank rules). One cut went too far: without "the public facts
+  behind it (drug, gene, cluster)" the medicines answer called no public tool and cited nothing; restored.
+- Tool descriptions are shortened (14,923 characters to 12,237); "they see it, you get its shape" is said once, in
+  the system prompt's results rule.
+- `understand` now replies with what the answer will be checked for: every area read in one `my_cluster` call, every
+  strategy searched, and a link for each named area and strategy.
+- `read_paper` gives the first author and no MeSH terms. Abstracts and full-text paragraphs are unchanged (signal
+  over size).
+
+**Measured** (Claude Code, Sonnet, XY_1, one run per question, priced as billed):
+
+| Question | Before: tool calls, answer calls, cost | After |
+|---|---|---|
+| How likely am I to get a headache from stress? | 15, 2, $0.154 | 12, 1, $0.121 |
+| What could help me build muscle? | 28, 3, $0.289 | 25, 2, $0.214 |
+| What medicines should I be careful about using? | 13, 1, $0.164 | 15, 1, $0.150 (after restoring the public facts line) |
+
+The prefix fell from 15,263 to 12,550 tokens a step (Claude Code), the three questions from $0.607 to $0.485. The
+remaining rejections were the advice check (a protein dose from a study, "1.62 g") and a highlight naming several
+drugs as one result. The answers kept their strategies, genes, links and citations.
+
 ## Open
 
 - Measure programmatic tool calling with an API key on the same questions (D25), then decide whether it becomes the
   API default.
-- Tool search (load tool definitions on demand) would save ~2,000 tokens per step on 27 tools.
+- Tool search (load tool definitions on demand): the 31 schemas are about 4,600 tokens of every step's 12,550 on
+  Claude Code (D30). Deferring the rarely used ones (my_child, trait_model, the show_* views) saves part of that but
+  adds a search step; measure it on the same three questions.
+- The advice check sends back study doses quoted as findings ("1.62 g" of protein in a trial): two of the remaining
+  rejections in D30. A dose attributed to its study could pass, as guideline doses already do.
 
 - The hybrid resolution index (D17 proposal): exact hash maps for ids, character trigrams for typos, local embeddings
   for meaning, with the model choosing among real candidates. `resolve` today is the term index plus Open Targets.
@@ -790,9 +848,9 @@ is opened (`/api/agent/session`).
 - Study relevance for measurement names ("heart-rate recovery after exercise" found a Prader-Willi review): search
   the trait with the question's own words, or leave measurement cards to the deep pass.
 - A PGS Catalog score for conditions that have one, in place of the plain allele count (D8).
-- The deep pass is still v1 (one long model loop). Next: per-card writers in parallel on a small model, fed the cards
-  and their extracted study sentences, writing only advice. That would cut tokens from ~740k to a few thousand per
-  card.
+- The research agent (`run.py`, the command line and MCP clients) is still v1, one long model loop (~740k tokens in
+  D5); the Ask tab doesn't use it. Per-card writers in parallel on a small model would cut it to a few thousand a
+  card, or it goes with `quick.py` (above).
 - The quick answer's own texts (verdicts, headlines) and the written readings are English only; the tab's labels are
   in Swedish. Readings could be written in both languages in the same call.
 - Only Fitness has a curated variant list for findings; other clusters fall back to the library variants in their

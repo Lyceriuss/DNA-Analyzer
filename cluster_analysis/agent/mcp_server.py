@@ -54,7 +54,9 @@ def _save():
     os.replace(tmp, TURN)
 
 
-server = MCPServer("dna", instructions=converse.system_prompt(CTX["share"]))
+# In the Ask tab Claude Code already has the system prompt (--system-prompt); instructions would add it a second time
+# to every step (about 2,500 tokens). Other MCP clients get it here.
+server = MCPServer("dna", instructions=None if os.environ.get("DNA_TURN_FILE") else converse.system_prompt(CTX["share"]))
 PY = {"string": "str", "integer": "int", "array": "list[str]"}
 
 
@@ -74,6 +76,11 @@ def _register(name, schema, desc):
     ns = {"tools": tools, "CTX": CTX, "_save": _save, "Literal": Literal}
     exec(src, ns)
     server.add_tool(ns[name], name=name, description=desc)
+    # The schema the model sees is tools.py's own, as on the API: the one derived from the signature has no parameter
+    # descriptions (the formats of links and highlights, the aims), so answers were sent back for what it never saw
+    tool = getattr(getattr(server, "_tool_manager", None), "_tools", {}).get(name)
+    if tool is not None and hasattr(tool, "parameters"):
+        tool.parameters = schema
 
 
 for _name, (_kind, _fn, _schema, _desc) in tools.TOOLS.items():

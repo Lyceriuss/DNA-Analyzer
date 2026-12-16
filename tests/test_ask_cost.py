@@ -20,6 +20,62 @@ class TestCost(unittest.TestCase):
         self.assertEqual(cost.total_in(both), 13100)
         self.assertEqual(cost.of("unknown-model", {"input_tokens": 5})["usd"], 0.0)
 
+    def test_an_hour_long_cache_write_costs_twice_the_input(self):
+        # Claude Code writes its cache for an hour: 15,263 tokens of prefix cost $0.0611, as Claude Code itself reports
+        u = cost.of("sonnet", {"input_tokens": 2, "cache_creation_input_tokens": 15263, "output_tokens": 4,
+                               "cache_creation": {"ephemeral_1h_input_tokens": 15263, "ephemeral_5m_input_tokens": 0}})
+        self.assertAlmostEqual(u["usd"], (2 * 2 + 15263 * 2 * 2 + 4 * 10) / 1e6)
+
+
+class TestClaudeCodeUsage(unittest.TestCase):
+    """The stream sends one event per content block, each with the usage so far; the closing result has the totals."""
+
+    def _run(self, lines):
+        proc = NS(stdin=NS(write=lambda s: None, close=lambda: None), stdout=iter(lines), wait=lambda: 0, poll=lambda: 0)
+        ctx = {"person": "P", "share": False, "ledger": tools.facts.Ledger(), "cards": [], "views": []}
+        sess = NS(id="t-usage", ledger=ctx["ledger"])
+        with mock.patch("subprocess.Popen", lambda *a, **k: proc), mock.patch("cluster_analysis.agent.run.claude_cli", lambda: "claude"), \
+                mock.patch("os.remove", lambda p: None), \
+                mock.patch("builtins.open", mock.mock_open(read_data="{}")):
+            return converse._engine_cc("Q", ctx, sess, lambda ev: None, None)
+
+    def test_the_latest_usage_of_a_message_counts_once(self):
+        import json
+        ev = lambda out: json.dumps({"type": "assistant", "message": {"id": "m1", "content": [], "usage": {
+            "input_tokens": 2, "cache_read_input_tokens": 100, "output_tokens": out}}})
+        u = self._run([ev(3), ev(900)])
+        self.assertEqual((u["cache_read"], u["output"]), (100, 900))
+
+    def test_the_result_event_wins(self):
+        import json
+        u = self._run([json.dumps({"type": "assistant", "message": {"id": "m1", "content": [], "usage": {"output_tokens": 3}}}),
+                       json.dumps({"type": "result", "usage": {"input_tokens": 5, "cache_read_input_tokens": 50, "output_tokens": 1200}})])
+        self.assertEqual((u["input"], u["output"]), (5, 1200))
+
+
+class TestPrefix(unittest.TestCase):
+    """What every step resends: the Ask tab's MCP server sends no second copy of the system prompt, and its tool
+    schemas are tools.py's own, parameter descriptions included."""
+
+    def test_mcp_schemas_and_instructions(self):
+        import asyncio, importlib, os, sys
+        with mock.patch.dict(os.environ, {"DNA_TURN_FILE": os.path.join(os.path.dirname(__file__), "no-such-turn.json")}):
+            sys.modules.pop("cluster_analysis.agent.mcp_server", None)
+            m = importlib.import_module("cluster_analysis.agent.mcp_server")
+        listed = {t.name: t for t in asyncio.run(m.server.list_tools())}
+        self.assertEqual(set(listed), set(tools.TOOLS))
+        self.assertIn("area | genes", listed["answer"].input_schema["properties"]["links"]["description"])
+        self.assertEqual(listed["understand"].input_schema["properties"]["aim"]["enum"], list(tools.AIMS))
+        self.assertFalse(m.server.instructions)
+        sys.modules.pop("cluster_analysis.agent.mcp_server", None)
+
+    def test_understand_says_what_the_answer_needs(self):
+        ctx = tools.new_context("P")
+        text = tools.call(ctx, "understand", {"reading": "r", "plan": ["p"], "aim": "explain", "areas": ["tendons", "regeneration"]})[0]
+        self.assertIn("one my_cluster call", text)
+        self.assertIn("links, one per tendons, regeneration", text)
+        self.assertNotIn("links", tools.call(ctx, "understand", {"reading": "r", "plan": ["p"], "aim": "risk"})[0])
+
 
 class TestBudget(unittest.TestCase):
     def test_lookups_stop_at_the_budget(self):

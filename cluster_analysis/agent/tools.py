@@ -470,10 +470,21 @@ def t_understand(ctx, reading, plan, aim="other", strategies=None, areas=None):
     aim = _aim(aim)
     ctx["understood"] = {"reading": reading, "plan": plan, "aim": aim, "strategies": [s for s in (strategies or []) if s.strip()][:6],
                          "areas": [s for s in (areas or []) if s.strip()][:8]}
-    nxt = "Run the plan with the tools."
+    u = ctx["understood"]
+    nxt = "Run the plan with the tools; call independent ones together."
     if aim == "strategies":
         nxt += (" A strategies question needs the studies of how people with the person's genotypes respond: research "
                 "outward (search_papers, research_genotypes, read_paper) before answering.")
+    # What the answer check will hold the answer to, said now: a rejected answer is rewritten whole, and missing links
+    # and unread areas were the most common reasons (D30 in ask-decisions.md)
+    if u["areas"]:
+        nxt += " Read every area before answering, in one my_cluster call with the mechanism ids comma-separated."
+    if u["strategies"]:
+        nxt += " Search every strategy before answering."
+    if u["areas"] or u["strategies"] or aim in ("strategies", "explain"):
+        nodes = u["areas"] + u["strategies"]
+        nxt += (" The answer needs links, one per " + (", ".join(nodes) if nodes else "area or finding") +
+                ": 'area | genes | refs | finding', 'none' where nothing was found.")
     return {"ok": True, "next": nxt}
 
 
@@ -624,72 +635,69 @@ def t_answer(ctx, explanation, followups=None, highlights=None, summary=None, li
     return {"ok": True}
 
 TOOLS = {
-    "understand": (CONTROL, t_understand, *_s("Call this FIRST: your reading of the question and your plan, shown to the person before you work.",
-                                               reading=S("One sentence to the person: what you understood they want, in their own terms, and what a genome can and can't answer about it."),
-                                               aim=S("What they want out of the answer: strategies (what works, what to do or think about, how to reach a goal), "
-                                                     "risk (am I prone to, do I have), explain (how a gene, drug or process works for me), research (the studies), other",
-                                                     enum=list(AIMS)),
-                                               strategies=A("For a strategies question: 3-6 candidate strategies you will research, the ones the person named and the "
-                                                            "ones their genes' mechanisms bear on (an appetite gene: fasting or meal timing; an insulin gene: "
-                                                            "carbohydrate quality), e.g. 'intermittent fasting', 'endurance training'. Each must be searched before you answer.",
-                                                            optional=True),
-                                               areas=A("The areas the answer must cover, each read before you answer: for a question on a cluster, its mechanisms "
-                                                       "that bear on the question, by id (catalogue), e.g. for building muscle: hypertrophy, synthesis, fast, "
-                                                       "tendons, regeneration, inflammation, testosterone. Every area also gets a link in the answer.", optional=True),
-                                               plan=A("2-6 steps, each naming the tool or part of the explorer it uses and why."))),
-    "catalogue": (PUBLIC, t_catalogue, *_s("The explorer's clusters with their mechanisms, its cancer types, lab tests, nutrients and fitness tests (ids to use).")),
-    "resolve": (PUBLIC, t_resolve, *_s("Find what a name refers to in the explorer (a drug by any name, a gene, a test, a condition, a mechanism).",
-                                       text=S("The name as written, e.g. paracetamol"),
-                                       kind=S("drug, gene, condition, theme or any", optional=True, enum=["any", "drug", "gene", "condition", "theme"]))),
-    "gene": (PUBLIC, t_gene, *_s("A gene: protein function (UniProt), the clusters it is in, its strongest GWAS variants and traits, ClinVar.", symbol=S("HGNC symbol"))),
-    "variant": (PUBLIC, t_variant, *_s("A variant: alleles, European frequency, every genome-wide association, ClinVar, ClinPGx.", rsid=S("rsID"))),
-    "cluster": (PUBLIC, t_cluster, *_s("A cluster (theme): its mechanisms and traits, or the genes of one mechanism or trait.",
-                                       theme=S("theme id, e.g. muscle, mind, cancer"), mechanism=S("mechanism id", optional=True),
+    "understand": (CONTROL, t_understand, *_s("Call FIRST: your reading and plan, shown to the person at once.",
+                                               reading=S("One sentence to the person: what they want, in their terms, and what a genome can and can't say about it."),
+                                               aim=S("strategies (what works, what to do, how to reach a goal), risk (am I prone to), explain (how a gene, drug or "
+                                                     "process works for me), research (the studies), other", enum=list(AIMS)),
+                                               strategies=A("For aim strategies: 3-6 strategies to search, named by the person or suggested by their genes' "
+                                                            "mechanisms, e.g. 'intermittent fasting'. Each is searched before you answer.", optional=True),
+                                               areas=A("For a cluster question: the mechanism ids (catalogue) that bear on it, e.g. hypertrophy, tendons. Each is "
+                                                       "read before you answer and gets a link.", optional=True),
+                                               plan=A("2-6 steps, each naming its tool."))),
+    "catalogue": (PUBLIC, t_catalogue, *_s("The explorer's ids: clusters and their mechanisms, cancer types, lab tests, nutrients, fitness tests.")),
+    "resolve": (PUBLIC, t_resolve, *_s("What a name refers to in the explorer: a drug by any name, a gene, a test, a condition, a mechanism.",
+                                       text=S("the name as written"),
+                                       kind=S("what to look for", optional=True, enum=["any", "drug", "gene", "condition", "theme"]))),
+    "gene": (PUBLIC, t_gene, *_s("A gene: protein function (UniProt), its clusters, strongest GWAS variants and traits, ClinVar.", symbol=S("HGNC symbol"))),
+    "variant": (PUBLIC, t_variant, *_s("A variant: alleles, European frequency, its genome-wide associations, ClinVar, ClinPGx.", rsid=S("rsID"))),
+    "cluster": (PUBLIC, t_cluster, *_s("A cluster: its mechanisms and traits, or the genes of one mechanism or trait.",
+                                       theme=S("theme id, e.g. muscle"), mechanism=S("mechanism id", optional=True),
                                        trait=S("trait name", optional=True), limit=I("max genes", optional=True))),
-    "trait_variants": (PUBLIC, t_trait_variants, *_s("GWAS Catalog traits matching a phrase and their strongest variants.", trait=S("trait phrase"))),
-    "drug": (PUBLIC, t_drug, *_s("A drug's genetics for everyone: dosing guidelines and ClinPGx clinical annotations with the effect of every genotype. Accepts any name (paracetamol, Tylenol).",
+    "trait_variants": (PUBLIC, t_trait_variants, *_s("GWAS Catalog traits matching a phrase, and their strongest variants.", trait=S("trait phrase"))),
+    "drug": (PUBLIC, t_drug, *_s("A drug's genetics: dosing guidelines and ClinPGx annotations with every genotype's effect. Any name (Tylenol).",
                                  name=S("drug name as written"))),
-    "research_genotypes": (PUBLIC, t_research_genotypes, *_s("Studies reporting results by genotype for variants on a topic: the sentences that name a genotype group and an effect. Use it when local data doesn't answer the question.",
-                                                             rsids=A("rsIDs to research (from gene, variant, drug or cluster results)"), topic=S("what the question is about, e.g. paracetamol liver toxicity"))),
-    "search_papers": (PUBLIC, t_search_papers, *_s("Europe PMC search (all of PubMed and open full texts).", query=S("query, field syntax allowed"), limit=I("max papers", optional=True))),
-    "read_paper": (PUBLIC, t_read_paper, *_s("A paper's abstract, and with find=[words] the open full-text paragraphs that use them.", pmid=S("PubMed id"),
+    "research_genotypes": (PUBLIC, t_research_genotypes, *_s("Study sentences that name a genotype group and an effect, for variants on a topic.",
+                                                             rsids=A("rsIDs, from gene, variant, drug or cluster results"), topic=S("e.g. paracetamol liver toxicity"))),
+    "search_papers": (PUBLIC, t_search_papers, *_s("Europe PMC search (PubMed and open full texts).", query=S("query, field syntax allowed"), limit=I("max papers", optional=True))),
+    "read_paper": (PUBLIC, t_read_paper, *_s("A paper's abstract; with find, the open full-text paragraphs that use those words.", pmid=S("PubMed id"),
                                              find=A("words to find in the full text", optional=True))),
-    "pathway": (PUBLIC, t_pathway, *_s("A gene's pathway steps (Reactome reactions with their inputs and outputs), from the explorer's Gene pathway data or built live from Reactome.", gene=S("HGNC symbol"))),
-    "nutrient": (PUBLIC, t_nutrient, *_s("A nutrient for everyone: its blood tests and its uptake and conversion steps with the genes acting at each (the explorer's Nutrition module).", name=S("nutrient name, e.g. vitamin D"))),
-    "recent_papers": (PUBLIC, t_recent_papers, *_s("The newest papers on a topic, a gene or a muscle group (Europe PMC, newest first), each with the sentences that carry its finding.",
-                                                   query=S("topic, e.g. ACTN3 AND training, or hamstring injury genetics"), since_year=I("first year, default 2023", optional=True),
+    "pathway": (PUBLIC, t_pathway, *_s("A gene's pathway steps (Reactome reactions, inputs and outputs).", gene=S("HGNC symbol"))),
+    "nutrient": (PUBLIC, t_nutrient, *_s("A nutrient: its blood tests, and its uptake and conversion steps with the genes at each.", name=S("e.g. vitamin D"))),
+    "recent_papers": (PUBLIC, t_recent_papers, *_s("The newest papers on a topic or gene (Europe PMC), each with the sentences carrying its finding.",
+                                                   query=S("e.g. ACTN3 AND training"), since_year=I("first year, default 2023", optional=True),
                                                    limit=I("max papers, default 6", optional=True))),
-    "trait_model": (PUBLIC, pair.t_trait_model, *_s("The GWAS Catalog study (its people, lead variants) and the EFO definition behind a trait's prediction in the Inheritance tab, and how a child's prediction is made from it. Facts for everyone.",
-                                                     trait=S("trait name, e.g. height, LDL cholesterol"))),
-    "my_genes_by_function": (PERSONAL, functions.t_my_genes_by_function, *_s("List the person's genes the explorer calls gain of function (GoF), loss of function (LoF) or altered, across the clusters or in one, with the variant and the evidence behind each call (a reviewed protein change, or an expression effect). Use it for 'my GoF genes', 'which genes are less active'.",
-                                                                          function=S("GoF, LoF or altered"), theme=S("theme id, e.g. muscle, cancer (optional)", optional=True))),
-    "my_traits": (PERSONAL, traits.t_my_traits, *_s("Read where the person's genes place them among Europeans on GWAS Catalog traits the question names (height, sleep duration, LDL cholesterol, chronotype; 2,000+ traits, the Biomarkers tab), drawn as a scale with the genes behind it. They see it; you get the result only with Restricted mode off.",
-                                                    about=A("the traits the question names, as written"))),
-    "my_child": (PERSONAL, pair.t_my_child, *_s("Read what a child of the two profiles picked in the explorer could inherit, for the traits, conditions and gene symbols the question names (Inheritance tab): the person sees it; you get the child's bands and odds when Restricted mode is off, otherwise the public part.",
-                                                about=A("the traits, conditions or gene symbols the question names, as written (e.g. height, cystic fibrosis, CYP2C19)"))),
-    "my_nutrient": (PERSONAL, t_my_nutrient, *_s("Read the person's genetic baseline for a nutrient and their variants at its steps. They see it; you get its shape.", name=S("nutrient name"))),
-    "show_nutrient": (VIEW, t_show_nutrient, *_s("Draw the nutrient's uptake and conversion steps in the answer, with the person's variants marked at each step.", name=S("nutrient name"))),
-    "show_papers": (VIEW, t_show_papers, *_s("Show a research digest in the answer: the papers (from recent_papers, search_papers or read_paper) with their key findings.",
-                                             pmids=A("PubMed ids"), title=S("heading, e.g. Latest research on ACTN3", optional=True))),
-    "my_medicine": (PERSONAL, t_my_medicine, *_s("Read the person's own results for one drug (guidelines and ClinPGx annotations for their genotypes). They see the result; you get its shape.", name=S("drug name"))),
-    "my_medicines": (PERSONAL, t_my_medicines, *_s("Read the person's medicine overview: every gene whose result changes dosing guidance. They see it; you get its shape.")),
-    "my_scores": (PERSONAL, t_my_scores, *_s("Read the person's genetic scores in a domain (cancer, lab, nutrient, fitness), all or some ids.",
+    "trait_model": (PUBLIC, pair.t_trait_model, *_s("The GWAS study (people, lead variants) and EFO definition behind a trait's prediction, and how a child's is made.",
+                                                     trait=S("e.g. height"))),
+    "my_genes_by_function": (PERSONAL, functions.t_my_genes_by_function, *_s("The person's genes called gain of function (GoF), loss of function (LoF) or altered, with the variant and evidence behind each call: 'my GoF genes', 'which genes are less active'.",
+                                                                          function=S("GoF, LoF or altered"), theme=S("theme id", optional=True))),
+    "my_traits": (PERSONAL, traits.t_my_traits, *_s("Where the person's genes place them on GWAS traits the question names (height, sleep duration, LDL; 2,000+ traits), as a scale with the genes behind it.",
+                                                    about=A("the traits as written"))),
+    "my_child": (PERSONAL, pair.t_my_child, *_s("What a child of the two profiles picked in the explorer could inherit, for the traits, conditions and genes the question names.",
+                                                about=A("as written, e.g. height, cystic fibrosis, CYP2C19"))),
+    "my_nutrient": (PERSONAL, t_my_nutrient, *_s("The person's genetic baseline for a nutrient and their variants at its steps.", name=S("nutrient name"))),
+    "show_nutrient": (VIEW, t_show_nutrient, *_s("Draw a nutrient's uptake and conversion steps with the person's variants.", name=S("nutrient name"))),
+    "show_papers": (VIEW, t_show_papers, *_s("Draw a research digest: the papers with their key findings.",
+                                             pmids=A("PubMed ids"), title=S("heading", optional=True))),
+    "my_medicine": (PERSONAL, t_my_medicine, *_s("The person's results for one drug: guidelines and ClinPGx annotations for their genotypes.", name=S("drug name"))),
+    "my_medicines": (PERSONAL, t_my_medicines, *_s("The person's medicine overview: every gene whose result changes dosing guidance.")),
+    "my_scores": (PERSONAL, t_my_scores, *_s("The person's genetic scores in a domain, all or some ids.",
                                              domain=S("domain", enum=["cancer", "lab", "nutrient", "fitness"]), ids=A("ids from the catalogue", optional=True))),
-    "my_cluster": (PERSONAL, t_my_cluster, *_s("Read the person's genes in a cluster, or in one or more of its mechanisms, and the study findings for their genotypes.",
-                                               theme=S("theme id"), mechanism=S("mechanism id, or several comma-separated (e.g. tendons,regeneration,hypertrophy)", optional=True))),
-    "my_gene": (PERSONAL, t_my_gene, *_s("Read the person's result for one gene across the clusters, tables and pathways.", symbol=S("HGNC symbol"))),
-    "my_condition": (PERSONAL, t_my_condition, *_s("Read the person's inherited risk for a condition (GWAS risk alleles, ClinVar).", name=S("condition in English"))),
-    "show_cluster": (VIEW, t_show_cluster, *_s("Draw the cluster around a gene (its network neighbours in the theme, coloured by the person's results) or a mechanism, in the answer.",
+    "my_cluster": (PERSONAL, t_my_cluster, *_s("The person's genes in a cluster or some of its mechanisms, and study findings for their genotypes.",
+                                               theme=S("theme id"), mechanism=S("mechanism ids, comma-separated", optional=True))),
+    "my_gene": (PERSONAL, t_my_gene, *_s("The person's result for one gene across the explorer.", symbol=S("HGNC symbol"))),
+    "my_condition": (PERSONAL, t_my_condition, *_s("The person's inherited risk for a condition (GWAS risk alleles, ClinVar).", name=S("condition in English"))),
+    "show_cluster": (VIEW, t_show_cluster, *_s("Draw the cluster around a gene or a mechanism, coloured by the person's results.",
                                                theme=S("theme id"), gene=S("HGNC symbol", optional=True), mechanism=S("mechanism id", optional=True))),
-    "show_pathway": (VIEW, t_show_pathway, *_s("Draw a gene's pathway (its Reactome steps, inputs and outputs) in the answer.", gene=S("HGNC symbol"))),
-    "show_medicine": (VIEW, t_show_medicine, *_s("Show the explorer's medicine view for a drug in the answer.", name=S("drug name"))),
-    "answer": (CONTROL, t_answer, *_s("Finish: the summary (2-4 sentences weaving the person's results and the evidence into what they mean for the question), highlights, then the supporting explanation, citing refs the tools returned as [PMID:123] or [ClinPGx:…], and 2-4 follow-up questions.",
-                                      summary=S("2-4 sentences, the narrative, answering the question as asked in the first sentence: for a strategies question, which strategies the evidence links to the person's genotypes and how people with them responded; their propensity after, only as context. In risk and evidence language."),
-                                      explanation=S("The supporting detail, plain words, 3-8 sentences."), followups=A("follow-up questions", optional=True),
-                                      links=A("The logic web, one per area and strategy from understand: 'area or strategy | the person's genes behind it "
-                                              "(symbols or rsIDs from this turn's tools, or none) | refs (PMID:…, comma-separated, or none) | the finding in a "
-                                              "few words', e.g. 'tendons | COL5A1, COL1A1 | PMID:123 | carriers had fewer tendon injuries in one cohort'.", optional=True),
-                                      highlights=A("2-5 key figures as 'label | value | source'; the value is a short figure (e.g. 'OR 0.71', '80th percentile'). The source is a ref a tool returned (its text must give the figure), or 'yours' for the person's own result (its figure must be in their results), e.g. 'ACTN3 T allele and power | OR 0.71 | PMID:41009985', 'LDL cholesterol score | 80th percentile | yours'", optional=True))),
+    "show_pathway": (VIEW, t_show_pathway, *_s("Draw a gene's pathway (Reactome steps).", gene=S("HGNC symbol"))),
+    "show_medicine": (VIEW, t_show_medicine, *_s("Draw the explorer's medicine view for a drug.", name=S("drug name"))),
+    "answer": (CONTROL, t_answer, *_s("Finish, once and complete: checked against what the tools returned.",
+                                      summary=S("2-4 sentences in risk and evidence; the first answers the question as asked."),
+                                      explanation=S("Plain supporting detail, 3-8 sentences, citing [PMID:123] or [ClinPGx:456] as the tools returned them."),
+                                      followups=A("2-4 follow-up questions", optional=True),
+                                      links=A("One per area and strategy from understand: 'area | genes (from this turn's tools, or none) | refs (comma-separated, "
+                                              "or none) | finding in a few words', e.g. 'tendons | COL5A1 | PMID:123 | carriers had fewer tendon injuries'.", optional=True),
+                                      highlights=A("2-5 'label | value | source': the figure must be in the source's text (a ref a tool returned), or 'yours' for "
+                                                   "the person's own named result, e.g. 'ACTN3 T allele and power | OR 0.71 | PMID:41009985'.", optional=True))),
 }
 
 KIND = {name: spec[0] for name, spec in TOOLS.items()}

@@ -378,9 +378,11 @@ def read_paper(led, pmid, find=None):
     rid = pmid_ref(led, pmid, res.get("title"), res.get("pubYear"), (res.get("journalInfo") or {}).get("journal", {}).get("medlineAbbreviation"))
     abstract = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", res.get("abstractText") or ""))).strip()
     led.text(rid, abstract)
-    out = {"ref": rid, "title": html.unescape(res.get("title") or ""), "authors": (res.get("authorString") or "")[:200], "year": res.get("pubYear"),
+    # First author only, and no MeSH terms: the model cites by ref and reads the abstract and paragraphs
+    authors = (res.get("authorString") or "").split(",")
+    out = {"ref": rid, "title": html.unescape(res.get("title") or ""),
+           "authors": authors[0].strip() + (" et al." if len(authors) > 1 else ""), "year": res.get("pubYear"),
            "types": (res.get("pubTypeList") or {}).get("pubType"), "cited": res.get("citedByCount"),
-           "mesh": [m.get("descriptorName") for m in ((res.get("meshHeadingList") or {}).get("meshHeading") or [])][:15],
            "abstract": abstract or None}
     words = [w.lower() for w in (find or []) if w and w.strip()]
     pmcid = res.get("pmcid")

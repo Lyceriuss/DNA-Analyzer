@@ -28,9 +28,13 @@ decision log and the open list: `architecture/ask-decisions.md`.
 - `agent/providers.py` holds the models a person can connect (Anthropic, Claude Code login, OpenAI-compatible).
 - The public tools must never read personal data; `tests/test_agent.py` enforces it, and "What is sent" in
   `architecture/agent.md` is what the wording must match.
-- Carried over from the decision log as the largest items: a golden set of ~50 questions run after every change; the
-  deep pass still being one long model loop (per-card writers in parallel would cut it from ~740k tokens to a few
-  thousand a card); the unused `quick.py` and `run.py` still in the tree; the tab's new texts being English only.
+- Token cost (0.1.48, ask-decisions D30): a turn costs $0.12-0.21 on Claude Code, measured as billed (the tab showed
+  about half, from an output undercount). The prefix every step resends is 12,550 tokens, down from 15,263. The ~740k
+  figure was the old research loop (`run.py`), which the tab doesn't use. Next levers: deferring rarely used tool
+  schemas (tool search), and the advice check sending back study doses quoted as findings.
+- Carried over from the decision log as the largest items: a golden set of ~50 questions run after every change (the
+  three questions in D30 are its seed); the unused `quick.py` and `run.py` still in the tree; the tab's new texts being
+  English only.
 
 ### 2. The introduction slides
 

@@ -189,6 +189,10 @@ def _register_public(server):
         ns = {"tools": tools, "Literal": Literal}
         exec(src, ns)
         server.add_tool(ns[name], name=name, description=desc)
+        # tools.py's own schema, with its parameter descriptions (the derived one has none), as in mcp_server.py
+        tool = getattr(getattr(server, "_tool_manager", None), "_tools", {}).get(name)
+        if tool is not None and hasattr(tool, "parameters"):
+            tool.parameters = schema
 
 
 def build(public_url, password=None, env=None):
