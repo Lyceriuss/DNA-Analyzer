@@ -3,7 +3,32 @@
 What changed in each version and why, newest first. Every iteration adds its entry here (the version is in
 `cluster_analysis/version.py`); the design behind each change is in `docs/architecture/`.
 
-## 0.1.48 (in progress, branch `fertility`)
+## 0.1.50
+
+**The introduction's Ask step shows Ask working, and any step opens directly** (the user: the slides show no pictures of the actual service; make people understand what Ask does, how it works and what is new about it; and let me pick the slide instead of clicking Next six times)
+
+- Step 6 replays a recorded Ask conversation with the Ask tab's own parts: the question, how it was understood, every step as it ran, the Sources and Tools grid lighting each database and tool as it is called, then the whole answer as the Ask tab shows it (summary, highlights, the evidence in more detail, the scores, the sources, the run's cost), with a Replay button. The recording is one turn for NA12878, a public 1000 Genomes sample (profile `XX_NA12878`), asked "What cancers do I have to be watchful for?" on Claude Code with Sonnet (170 s, $0.12, accepted by the check on the first draft). It is `explorer/ask_demo.json`, built into the page as `window.GX_ASK_DEMO`, so every viewer sees it with no model, key or server (the user: a live hook can't work, people set up their own engine; record it on NA12878 with the same question, the whole answer). CLAUDE.md records the user's exception for it. The recorded turn is drawn without the views (a cluster or areas view reads the selected person's datasets, not the recorded one's).
+- The step is the replay only: the cards on what is new, the pipeline drawing, the Restricted mode section and the PDF note are gone (the user: keep only the cancer search result).
+- The replay is framed as the feature itself, so it doesn't blend into the slide's text (the user: make the Ask box more distinct): an app window with a green border and glow, a title bar with "Ask" and a "Recorded demo" badge, Replay at its right, and a panel background behind the Ask tab's parts.
+- The replay waits to be started (the user: show the question first, give a button to start it, slow it down, then focus on the answer): the window opens on the question and an "Ask it and watch it work" button. A click scrolls the window into view, types the question in, sends it, and shows each step about 1.7 s apart (the reading 2.6 s), so each can be read. When the answer arrives it is scrolled into view and outlined for a moment. Replay starts it again; with reduced motion the pauses are short and nothing blinks.
+- The window is a preview, not a full-size tab (the user: make it smaller, the full size made it harder to understand): drawn at 84% (CSS `zoom`), at most 1,120 px wide, with its own height of 700 px that scrolls inside; when the answer arrives the window scrolls to it, not the page.
+- The fertility report's step (step 7 since 0.1.49) is removed (the user: remove the seventh slide, the Ask step will suffice), with its styles and the Swedish texts only it used. "Your DNA and EU law" is step 7 of 7.
+- What Ask is, said the user's way (the user: it is not a research assistant; it helps people navigate their genome as the app represents it, and it is an API-hook hub; otherwise they could ask GPT or Claude directly and get hallucinations; use the term "Anti-hallucination"): the step opens by calling Ask a hub that connects the model the person already uses (Claude Code login or own API key) to the explorer's tools, to find their way around their genome as the explorer shows it. Under it, a box headed "Anti-hallucination": a general chatbot answers from memory and can invent effects, figures and studies; in Ask the model only uses what the tools return, and the answer check (sources a tool returned, figures in their source) sends a failing answer back.
+- `ask.js` draws a turn's answer in `answerBox` (used by the Ask tab's turns and by the introduction); `rec` leaves out the views.
+- `ask.js` gives the introduction its parts as `window.GX_ASK` (`strip`, `readBox`, `heroBox`, `tilesBox`, `answerBox`, `prose`, `api`, `TOOL_SRC`, `STEP`); `strip` takes a state object, the Ask tab's by default, so the replay lights its own.
+- The step menu: the step counter is now a menu of all the steps, and each segment of the progress bar opens its step. `#intro=6` opens step 6, and the address follows the step, so a reload stays on it. While the introduction is compulsory, only the steps already seen can be opened.
+- In Ask, the model's own words (the question, its reading and plan, the summary and explanation) are no longer run through the Swedish layer, which translated single words inside English sentences; a model asked in Swedish answers in Swedish. A model's markdown escapes (`\*1/\*28`) show as the star alleles they are. "Based on {}'s DNA" has its Swedish version.
+
+## 0.1.49
+
+**The introduction: the tab is called Introduction, and Ask and the fertility report have steps of their own** (the user: the Home tab is the introduction and should be called so; the new features belong in it, Ask and the PDF report, after "Reading a cluster")
+
+- The tab is labelled Introduction (Swedish: Introduktion); its id stays `home`, so links and the lock are unchanged. The page's opening line says "The Introduction explains how."
+- Step 6, "Ask: questions in your own words": the connected model and this computer's tools, counted by kind from Ask's registry (14 research tools, 10 that read the person's results), the answer check, what the model gets with Restricted mode on and off (the Ask tab's own wording), and the answer and conversation PDFs. "Open Ask".
+- Step 7, "The fertility report": its seven chapters, and the checks. Language and numbers are checked on every build and stop it; citations are checked as a whole by `citecheck.py`, which is a command and not a build step (the build stays offline), so the step says so rather than counting it among what stops a build. For an XY profile the step says the report is written for XX profiles.
+- "Reading a cluster" stays step 5 and "Your DNA and EU law" is now step 8 of 8. A step's "Open" button can carry a short name (`open`). Every new text has its Swedish version in `i18n_sv.json`. Checked with `explorer check` (120 views, no errors) and headless screenshots of steps 6 and 7 in English and Swedish, for an XX and an XY profile. Docs: `architecture/explorer.md`, "The introduction".
+
+## 0.1.48 (branch `fertility`, committed 3f4b06e)
 
 **Ask: fewer tokens a turn, and its cost counted as billed** (the user: start the launch work on Ask by getting the token count down, with the architecture docs to back it up)
 

@@ -38,13 +38,16 @@ decision log and the open list: `architecture/ask-decisions.md`.
 
 ### 2. The introduction slides
 
-The six-step introduction on the Home tab, which every viewer goes through once before the other tabs open. Parts,
-settings and the lock: `architecture/explorer.md`, "The introduction (Home tab)". Files: `explorer/in.html`,
+The seven-step introduction on the Introduction tab (Ask added as step 6 in 0.1.49; the fertility report's
+step, added then too, removed in 0.1.50), which every viewer goes through once before the other tabs open. Parts, settings and the lock:
+`architecture/explorer.md`, "The introduction". Files: `explorer/in.html`,
 `in.css`, `in.js`, and `explorer/intro.py`, which writes the `intro_stats` dataset.
 
 - `settings.json` turns it on: `intro_required` and `intro_min_seconds` are both off during development, so they
   need deciding and testing before release.
 - Every text node is one whole template so the Swedish layer can replace it: keep it that way when editing.
+- Step 6 (Ask) replays a recorded turn for NA12878 (`explorer/ask_demo.json`, 0.1.50). Re-record it when Ask's
+  answer format changes, so the demo shows what the tab shows.
 
 ### 3. The installer
 

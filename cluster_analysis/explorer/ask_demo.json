@@ -1,0 +1,1013 @@
+{
+ "about": "One recorded Ask turn for NA12878, a public 1000 Genomes sample: the introduction's Ask demo (in.js).",
+ "person": "NA12878",
+ "session": "20261216-151839-edfbee",
+ "turn": {
+  "question": "What cancers do I have to be watchful for?",
+  "understood": {
+   "reading": "You want to know which cancers your genes point to as higher risk; a genome can show inherited variants (rare high-impact ones and common ones adding up in scores), but not whether you will get a cancer, and much of the risk comes from age, environment and chance.",
+   "plan": [
+    "Read your cancer scores with my_scores",
+    "Check inherited cancer conditions with my_condition",
+    "Look up the genes behind any raised score with gene/variant for citations",
+    "Answer with the raised risks and their drivers"
+   ],
+   "aim": "risk",
+   "strategies": [],
+   "areas": []
+  },
+  "trace": [
+   {
+    "name": "understand",
+    "args": {
+     "reading": "You want to know which cancers your genes point to as higher risk; a genome can show inherited variants (rare high-impact ones and common ones adding up in scores), but not whether you will get a cancer, and much of the risk comes from age, environment and chance.",
+     "aim": "risk",
+     "plan": [
+      "Read your cancer scores with my_scores",
+      "Check inherited cancer conditions with my_condition",
+      "Look up the genes behind any raised score with gene/variant for citations",
+      "Answer with the raised risks and their drivers"
+     ]
+    },
+    "ok": true,
+    "error": null,
+    "note": "aim: risk"
+   },
+   {
+    "name": "my_scores",
+    "args": {
+     "domain": "cancer"
+    },
+    "ok": true,
+    "error": null,
+    "note": "on your screen: Breast cancer; Colorectal cancer; Lung cancer; Cutaneous melanoma; Ovarian cancer (+4 more)"
+   },
+   {
+    "name": "my_condition",
+    "args": {
+     "name": "cancer"
+    },
+    "ok": true,
+    "error": null,
+    "note": "1 kinds · 1 screen has"
+   },
+   {
+    "name": "variant",
+    "args": {
+     "rsid": "rs17487514"
+    },
+    "ok": false,
+    "error": "Not in the local index (GWAS Catalog, ClinVar, 1000 Genomes): no public facts for it here.",
+    "note": null
+   },
+   {
+    "name": "variant",
+    "args": {
+     "rsid": "rs1126809"
+    },
+    "ok": true,
+    "error": null,
+    "note": "2 genes · 10 gwas · 1 clinvar"
+   },
+   {
+    "name": "variant",
+    "args": {
+     "rsid": "rs1333040"
+    },
+    "ok": true,
+    "error": null,
+    "note": "3 genes · 5 gwas"
+   },
+   {
+    "name": "search_papers",
+    "args": {
+     "query": "lung cancer polygenic risk score smoking interaction absolute risk never smokers smokers cohort",
+     "limit": 5
+    },
+    "ok": true,
+    "error": null,
+    "note": "5 papers: Allostatic load, genetic susceptibility, and lung cancer risk: Evidenc; Risk prediction for lung cancer screening: a systematic review and met"
+   },
+   {
+    "name": "search_papers",
+    "args": {
+     "query": "basal cell carcinoma polygenic risk score ultraviolet sun exposure risk cohort",
+     "limit": 5
+    },
+    "ok": true,
+    "error": null,
+    "note": "5 papers: The Environmental Determinants of Skin Health: Linking Climate Change,; Environmental greenery and skin cancer risk: a prospective cohort stud"
+   },
+   {
+    "name": "search_papers",
+    "args": {
+     "query": "TITLE:\"lung cancer\" AND \"polygenic risk score\" AND smoking AND \"UK Biobank\" AND incident",
+     "limit": 6
+    },
+    "ok": true,
+    "error": null,
+    "note": "6 papers: Allostatic load, genetic susceptibility, and lung cancer risk: Evidenc; Combined association of genetic predisposition and healthy lifestyle w"
+   },
+   {
+    "name": "search_papers",
+    "args": {
+     "query": "basal cell carcinoma sunburn intermittent sun exposure risk meta-analysis",
+     "limit": 6
+    },
+    "ok": true,
+    "error": null,
+    "note": "6 papers: Immunosenescence and Inflammaging in the Pathogenesis of Non-Melanoma ; A narrative review of occupational solar ultraviolet radiation in Brit"
+   },
+   {
+    "name": "my_gene",
+    "args": {
+     "symbol": "BRCA2"
+    },
+    "ok": true,
+    "error": null,
+    "note": "on your screen: BRCA2"
+   },
+   {
+    "name": "answer",
+    "args": {
+     "summary": "The two cancers where your common variants add up to more risk than for most Europeans are lung cancer (high) and basal cell carcinoma, a common skin cancer (raised). The lung score is driven by variants at CHRNB4, ADAMTS7, HYKK and CDKN2B, and the skin score by two copies each of risk variants at TYR and CDKN2A. Breast, colorectal, ovarian, kidney and melanoma scores are in the usual range, and pancreatic and bladder scores are lowered. These scores cover common inherited variants only, so they don't rule out rare high-impact mutations or give your absolute chance of any cancer.",
+     "explanation": "**Lung cancer (high).** You carry two copies of the raising allele at CHRNB4 (rs17487514), ADAMTS7 (rs36061084) and CDKN2B (rs1333040), and one at HYKK (rs3885951). This lookup did not return a lung-specific effect size for these variants, so the level comes from your combined score. How genetic risk combines with smoking and lifestyle is an active research question [PMID:42723677] [PMID:41738161], and radon is a recognised environmental exposure in cancer prevention guidance [PMID:41542817].\n\n**Basal cell carcinoma (raised).** You have two copies of TYR rs1126809-A, a change in tyrosinase, the enzyme that makes skin pigment. The same allele is linked to more sunburn [PMID:30595370], a weaker tanning response [PMID:29739929], actinic keratosis (sun-damage spots) and skin cancer [PMID:39024449]. You also have two copies of the raising allele at CDKN2A (rs2518723). Ultraviolet radiation is the main environmental risk factor covered by the European Code Against Cancer for skin cancer [PMID:41542817].\n\n**Usual range.** Some of these scores still contain individual raising variants, such as BMP2 and BMP4 (two copies each) for colorectal cancer, or TYR for melanoma, but the totals are not notably high.\n\n**Rare mutations.** BRCA2 reads as typical in your data, and BRCA1 was not checked here. That is not the same as sequencing these genes, and Lynch syndrome genes were not examined either. Your pancreatic and bladder scores are on the favourable side.",
+     "followups": [
+      "Do I carry any known pathogenic variants in BRCA1 or the Lynch syndrome genes (MLH1, MSH2, MSH6, PMS2)?",
+      "How much does smoking change lung cancer risk for people with a high polygenic score?",
+      "What do my pigmentation genes say about sunburn and melanoma?",
+      "How do I rank on each cancer score compared with other Europeans?"
+     ],
+     "highlights": [
+      "Your lung cancer score | High: CHRNB4, ADAMTS7, CDKN2B (2 copies each), HYKK (1 copy) | yours",
+      "Your basal cell carcinoma score | Raised: TYR and CDKN2A (2 copies each) | yours",
+      "TYR rs1126809 and skin cancer (other allele, G, protective) | beta 0.1545 decrease, p = 5e-165 | GWAS:GCST90475575",
+      "TYR rs1126809-A and low tanning response | beta 0.257, p = 2e-172 | GWAS:GCST005897"
+     ]
+    },
+    "ok": true,
+    "error": null,
+    "note": "accepted"
+   }
+  ],
+  "calls": [
+   {
+    "name": "understand",
+    "args": {
+     "reading": "You want to know which cancers your genes point to as higher risk; a genome can show inherited variants (rare high-impact ones and common ones adding up in scores), but not whether you will get a cancer, and much of the risk comes from age, environment and chance.",
+     "aim": "risk",
+     "plan": [
+      "Read your cancer scores with my_scores",
+      "Check inherited cancer conditions with my_condition",
+      "Look up the genes behind any raised score with gene/variant for citations",
+      "Answer with the raised risks and their drivers"
+     ]
+    },
+    "kind": "control"
+   },
+   {
+    "name": "my_scores",
+    "args": {
+     "domain": "cancer"
+    },
+    "kind": "personal"
+   },
+   {
+    "name": "my_condition",
+    "args": {
+     "name": "cancer"
+    },
+    "kind": "personal"
+   },
+   {
+    "name": "variant",
+    "args": {
+     "rsid": "rs17487514"
+    },
+    "kind": "public"
+   },
+   {
+    "name": "variant",
+    "args": {
+     "rsid": "rs1126809"
+    },
+    "kind": "public"
+   },
+   {
+    "name": "variant",
+    "args": {
+     "rsid": "rs1333040"
+    },
+    "kind": "public"
+   },
+   {
+    "name": "search_papers",
+    "args": {
+     "query": "lung cancer polygenic risk score smoking interaction absolute risk never smokers smokers cohort",
+     "limit": 5
+    },
+    "kind": "public"
+   },
+   {
+    "name": "search_papers",
+    "args": {
+     "query": "basal cell carcinoma polygenic risk score ultraviolet sun exposure risk cohort",
+     "limit": 5
+    },
+    "kind": "public"
+   },
+   {
+    "name": "search_papers",
+    "args": {
+     "query": "TITLE:\"lung cancer\" AND \"polygenic risk score\" AND smoking AND \"UK Biobank\" AND incident",
+     "limit": 6
+    },
+    "kind": "public"
+   },
+   {
+    "name": "search_papers",
+    "args": {
+     "query": "basal cell carcinoma sunburn intermittent sun exposure risk meta-analysis",
+     "limit": 6
+    },
+    "kind": "public"
+   },
+   {
+    "name": "my_gene",
+    "args": {
+     "symbol": "BRCA2"
+    },
+    "kind": "personal"
+   },
+   {
+    "name": "my_gene",
+    "args": {
+     "symbol": "BRCA1"
+    },
+    "kind": "personal"
+   },
+   {
+    "name": "answer",
+    "args": {
+     "summary": "The two cancers where your common variants add up to more risk than for most Europeans are lung cancer (high) and basal cell carcinoma, a common skin cancer (raised). The lung score is driven by variants at CHRNB4, ADAMTS7, HYKK and CDKN2B, and the skin score by two copies each of risk variants at TYR and CDKN2A. Breast, colorectal, ovarian, kidney and melanoma scores are in the usual range, and pancreatic and bladder scores are lowered. These scores cover common inherited variants only, so they don't rule out rare high-impact mutations or give your absolute chance of any cancer.",
+     "explanation": "**Lung cancer (high).** You carry two copies of the raising allele at CHRNB4 (rs17487514), ADAMTS7 (rs36061084) and CDKN2B (rs1333040), and one at HYKK (rs3885951). This lookup did not return a lung-specific effect size for these variants, so the level comes from your combined score. How genetic risk combines with smoking and lifestyle is an active research question [PMID:42723677] [PMID:41738161], and radon is a recognised environmental exposure in cancer prevention guidance [PMID:41542817].\n\n**Basal cell carcinoma (raised).** You have two copies of TYR rs1126809-A, a change in tyrosinase, the enzyme that makes skin pigment. The same allele is linked to more sunburn [PMID:30595370], a weaker tanning response [PMID:29739929], actinic keratosis (sun-damage spots) and skin cancer [PMID:39024449]. You also have two copies of the raising allele at CDKN2A (rs2518723). Ultraviolet radiation is the main environmental risk factor covered by the European Code Against Cancer for skin cancer [PMID:41542817].\n\n**Usual range.** Some of these scores still contain individual raising variants, such as BMP2 and BMP4 (two copies each) for colorectal cancer, or TYR for melanoma, but the totals are not notably high.\n\n**Rare mutations.** BRCA2 reads as typical in your data, and BRCA1 was not checked here. That is not the same as sequencing these genes, and Lynch syndrome genes were not examined either. Your pancreatic and bladder scores are on the favourable side.",
+     "highlights": [
+      "Your lung cancer score | High: CHRNB4, ADAMTS7, CDKN2B (2 copies each), HYKK (1 copy) | yours",
+      "Your basal cell carcinoma score | Raised: TYR and CDKN2A (2 copies each) | yours",
+      "TYR rs1126809 and skin cancer (other allele, G, protective) | beta 0.1545 decrease, p = 5e-165 | GWAS:GCST90475575",
+      "TYR rs1126809-A and low tanning response | beta 0.257, p = 2e-172 | GWAS:GCST005897"
+     ],
+     "followups": [
+      "Do I carry any known pathogenic variants in BRCA1 or the Lynch syndrome genes (MLH1, MSH2, MSH6, PMS2)?",
+      "How much does smoking change lung cancer risk for people with a high polygenic score?",
+      "What do my pigmentation genes say about sunburn and melanoma?",
+      "How do I rank on each cancer score compared with other Europeans?"
+     ]
+    },
+    "kind": "control"
+   }
+  ],
+  "answer": {
+   "summary": "The two cancers where your common variants add up to more risk than for most Europeans are lung cancer (high) and basal cell carcinoma, a common skin cancer (raised). The lung score is driven by variants at CHRNB4, ADAMTS7, HYKK and CDKN2B, and the skin score by two copies each of risk variants at TYR and CDKN2A. Breast, colorectal, ovarian, kidney and melanoma scores are in the usual range, and pancreatic and bladder scores are lowered. These scores cover common inherited variants only, so they don't rule out rare high-impact mutations or give your absolute chance of any cancer.",
+   "explanation": "**Lung cancer (high).** You carry two copies of the raising allele at CHRNB4 (rs17487514), ADAMTS7 (rs36061084) and CDKN2B (rs1333040), and one at HYKK (rs3885951). This lookup did not return a lung-specific effect size for these variants, so the level comes from your combined score. How genetic risk combines with smoking and lifestyle is an active research question [PMID:42723677] [PMID:41738161], and radon is a recognised environmental exposure in cancer prevention guidance [PMID:41542817].\n\n**Basal cell carcinoma (raised).** You have two copies of TYR rs1126809-A, a change in tyrosinase, the enzyme that makes skin pigment. The same allele is linked to more sunburn [PMID:30595370], a weaker tanning response [PMID:29739929], actinic keratosis (sun-damage spots) and skin cancer [PMID:39024449]. You also have two copies of the raising allele at CDKN2A (rs2518723). Ultraviolet radiation is the main environmental risk factor covered by the European Code Against Cancer for skin cancer [PMID:41542817].\n\n**Usual range.** Some of these scores still contain individual raising variants, such as BMP2 and BMP4 (two copies each) for colorectal cancer, or TYR for melanoma, but the totals are not notably high.\n\n**Rare mutations.** BRCA2 reads as typical in your data, and BRCA1 was not checked here. That is not the same as sequencing these genes, and Lynch syndrome genes were not examined either. Your pancreatic and bladder scores are on the favourable side.",
+   "highlights": [
+    {
+     "label": "Your lung cancer score",
+     "value": "High: CHRNB4, ADAMTS7, CDKN2B (2 copies each), HYKK (1 copy)",
+     "source": "yours"
+    },
+    {
+     "label": "Your basal cell carcinoma score",
+     "value": "Raised: TYR and CDKN2A (2 copies each)",
+     "source": "yours"
+    },
+    {
+     "label": "TYR rs1126809 and skin cancer (other allele, G, protective)",
+     "value": "beta 0.1545 decrease, p = 5e-165",
+     "source": "GWAS:GCST90475575"
+    },
+    {
+     "label": "TYR rs1126809-A and low tanning response",
+     "value": "beta 0.257, p = 2e-172",
+     "source": "GWAS:GCST005897"
+    }
+   ],
+   "links": [],
+   "refs": {
+    "GWAS:GCST005897": {
+     "label": "GWAS Catalog GCST005897: Visconti A 2018, Low tan response",
+     "url": "https://www.ebi.ac.uk/gwas/studies/GCST005897"
+    },
+    "GWAS:GCST90475575": {
+     "label": "GWAS Catalog GCST90475575: Verma A 2024, Skin cancer",
+     "url": "https://www.ebi.ac.uk/gwas/studies/GCST90475575"
+    },
+    "PMID:29739929": {
+     "label": "PMID 29739929 (Nat Commun, 2018)",
+     "url": "https://europepmc.org/article/MED/29739929"
+    },
+    "PMID:30595370": {
+     "label": "PMID 30595370 (Am J Hum Genet, 2018)",
+     "url": "https://europepmc.org/article/MED/30595370"
+    },
+    "PMID:39024449": {
+     "label": "PMID 39024449 (Science, 2024)",
+     "url": "https://europepmc.org/article/MED/39024449"
+    },
+    "PMID:41542817": {
+     "label": "PMID 41542817: European Code Against Cancer, 5th edition - ultraviolet radiation, radon and cancer. (Mol Oncol, 2026)",
+     "url": "https://europepmc.org/article/MED/41542817"
+    },
+    "PMID:41738161": {
+     "label": "PMID 41738161: A trans-omics gene-smoking interaction study of lung cancer based on consortium data. (Am J Respir Crit Care Med, 2026)",
+     "url": "https://europepmc.org/article/MED/41738161"
+    },
+    "PMID:42723677": {
+     "label": "PMID 42723677: Combined association of genetic predisposition and healthy lifestyle with lung cancer risk: a population-based cohort study. (Transl Lung Cancer Res, 2026)",
+     "url": "https://europepmc.org/article/MED/42723677"
+    }
+   },
+   "dropped": []
+  },
+  "hero": [],
+  "written": [
+   {
+    "source": "score",
+    "gene": "Lung cancer",
+    "reading": "Your inherited genetic score for lung cancer is in the highest 10% of Europeans, the upper end of the range.",
+    "takeaway": "Tobacco smoking and secondhand tobacco smoke are known causes, and this score covers inherited variants only.",
+    "url": null,
+    "direction": "bad",
+    "link": {
+     "tab": "clusters",
+     "params": {
+      "can_n": "lung"
+     },
+     "label": "Open Lung cancer"
+    },
+    "title": "Lung cancer",
+    "type": "cancer",
+    "year": ""
+   },
+   {
+    "source": "score",
+    "gene": "Basal cell carcinoma",
+    "reading": "Your genetic score for basal cell carcinoma is between the 75th and 90th percentile, higher than the usual range.",
+    "takeaway": "The score covers inherited variants only; solar radiation and coal-tar distillation are known causes, and lifestyle, age and medicines also move the real risk.",
+    "url": null,
+    "direction": "bad",
+    "link": {
+     "tab": "clusters",
+     "params": {
+      "can_n": "bcc"
+     },
+     "label": "Open Basal cell carcinoma"
+    },
+    "title": "Basal cell carcinoma",
+    "type": "cancer",
+    "year": ""
+   },
+   {
+    "source": "score",
+    "gene": "Pancreatic cancer",
+    "reading": "Your inherited genetic score for pancreatic cancer sits between the 10th and 25th percentile, on the lower side of the usual range.",
+    "takeaway": "Tobacco smoking and smokeless tobacco are known causes of pancreatic cancer.",
+    "url": null,
+    "direction": "good",
+    "link": {
+     "tab": "clusters",
+     "params": {
+      "can_n": "pancreas"
+     },
+     "label": "Open Pancreatic cancer"
+    },
+    "title": "Pancreatic cancer",
+    "type": "cancer",
+    "year": ""
+   },
+   {
+    "source": "score",
+    "gene": "Bladder cancer",
+    "reading": "Your genetic score for bladder cancer is between the 10th and 25th percentile, somewhat lower than the usual range.",
+    "takeaway": "The score covers inherited variants only; tobacco smoking is a known cause of bladder cancer, as are aluminium production, rubber manufacturing, and occupational exposure as a painter or firefighter.",
+    "url": null,
+    "direction": "good",
+    "link": {
+     "tab": "clusters",
+     "params": {
+      "can_n": "bladder"
+     },
+     "label": "Open Bladder cancer"
+    },
+    "title": "Bladder cancer",
+    "type": "cancer",
+    "year": ""
+   }
+  ],
+  "cards": [
+   {
+    "provider": "cancer",
+    "id": "breast:pgs000004",
+    "title": "Breast cancer",
+    "level": "typical",
+    "value": 35,
+    "headline": "The genes put breast cancer at the 35th percentile of Europeans, in the usual range.",
+    "rows": [
+     {
+      "label": "Percentile",
+      "value": 35
+     },
+     {
+      "label": "Variant",
+      "value": "EXO1 (): 1 of 2 copies of G, which raises it"
+     },
+     {
+      "label": "Variant",
+      "value": "FGFR2 (): 1 of 2 copies of G, which raises it"
+     }
+    ],
+    "known": [
+     "Score from 231 of 258 variants of a published score."
+    ],
+    "unknown": [
+     "The score covers inherited variants only: diet, weight, smoking, medicines and age move the real level or risk."
+    ],
+    "links": [
+     {
+      "tab": "clusters",
+      "params": {
+       "can_n": "breast"
+      },
+      "label": "Open Breast cancer"
+     }
+    ],
+    "topic": "breast cancer",
+    "focus": "polygenic risk OR screening OR prevention",
+    "group": "Cancer risk",
+    "higher": "worse",
+    "advice": [
+     {
+      "label": "Known cause (IARC)",
+      "value": "Alcoholic beverages",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Estrogen–progestogen menopausal therapy",
+      "note": "sufficient evidence"
+     }
+    ]
+   },
+   {
+    "provider": "cancer",
+    "id": "colorectal:pgs002265",
+    "title": "Colorectal cancer",
+    "level": "typical",
+    "value": 35,
+    "headline": "The genes put colorectal cancer at the 35th percentile of Europeans, in the usual range.",
+    "rows": [
+     {
+      "label": "Percentile",
+      "value": 35
+     },
+     {
+      "label": "Variant",
+      "value": "RHPN2 (rs28840750): 1 of 2 copies of T, which raises it"
+     },
+     {
+      "label": "Variant",
+      "value": "BMP2 (rs4813802): 2 of 2 copies of G, which raises it"
+     },
+     {
+      "label": "Variant",
+      "value": "BMP4 (rs35107139): 2 of 2 copies of C, which raises it"
+     },
+     {
+      "label": "Variant",
+      "value": "CCND2 (rs3217810): 1 of 2 copies of T, which raises it"
+     }
+    ],
+    "known": [
+     "Score from 119 of 137 variants of a published score."
+    ],
+    "unknown": [
+     "The score covers inherited variants only: diet, weight, smoking, medicines and age move the real level or risk."
+    ],
+    "links": [
+     {
+      "tab": "clusters",
+      "params": {
+       "can_n": "colorectal"
+      },
+      "label": "Open Colorectal cancer"
+     }
+    ],
+    "topic": "colorectal cancer",
+    "focus": "polygenic risk OR screening OR prevention",
+    "group": "Cancer risk",
+    "higher": "worse",
+    "advice": [
+     {
+      "label": "Known cause (IARC)",
+      "value": "Alcoholic beverages",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Processed meat (consumption of)",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Tobacco smoking",
+      "note": "sufficient evidence"
+     }
+    ]
+   },
+   {
+    "provider": "cancer",
+    "id": "lung:pgs000078",
+    "title": "Lung cancer",
+    "level": "high",
+    "value": 96,
+    "headline": "The genes put lung cancer at the 96th percentile of Europeans (the unfavourable side).",
+    "rows": [
+     {
+      "label": "Percentile",
+      "value": 96
+     },
+     {
+      "label": "Variant",
+      "value": "CHRNB4 (rs17487514): 2 of 2 copies of T, which raises it"
+     },
+     {
+      "label": "Variant",
+      "value": "ADAMTS7 (rs36061084): 2 of 2 copies of A, which raises it"
+     },
+     {
+      "label": "Variant",
+      "value": "HYKK (rs3885951): 1 of 2 copies of G, which raises it"
+     },
+     {
+      "label": "Variant",
+      "value": "CDKN2B (rs1333040): 2 of 2 copies of C, which raises it"
+     }
+    ],
+    "known": [
+     "Score from 95 of 101 variants of a published score."
+    ],
+    "unknown": [
+     "The score covers inherited variants only: diet, weight, smoking, medicines and age move the real level or risk."
+    ],
+    "links": [
+     {
+      "tab": "clusters",
+      "params": {
+       "can_n": "lung"
+      },
+      "label": "Open Lung cancer"
+     }
+    ],
+    "topic": "lung cancer",
+    "focus": "polygenic risk OR screening OR prevention",
+    "group": "Cancer risk",
+    "higher": "worse",
+    "advice": [
+     {
+      "label": "Known cause (IARC)",
+      "value": "Aluminium production",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Asbestos (all forms)",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Outdoor air pollution",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Painter (occupational exposure as a)",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Radon-222",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Rubber manufacturing industry",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Silica dust, crystalline",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Tobacco smoke, secondhand",
+      "note": "sufficient evidence"
+     }
+    ]
+   },
+   {
+    "provider": "cancer",
+    "id": "melanoma:pgs000766",
+    "title": "Cutaneous melanoma",
+    "level": "typical",
+    "value": 52,
+    "headline": "The genes put cutaneous melanoma at the 52nd percentile of Europeans, in the usual range.",
+    "rows": [
+     {
+      "label": "Percentile",
+      "value": 52
+     },
+     {
+      "label": "Variant",
+      "value": "TYR (rs1126809): 2 of 2 copies of A, which raises it"
+     },
+     {
+      "label": "Variant",
+      "value": "CDKAL1 (rs6914598): 2 of 2 copies of C, which raises it"
+     }
+    ],
+    "known": [
+     "Score from 51 of 56 variants of a published score."
+    ],
+    "unknown": [
+     "The score covers inherited variants only: diet, weight, smoking, medicines and age move the real level or risk."
+    ],
+    "links": [
+     {
+      "tab": "clusters",
+      "params": {
+       "can_n": "melanoma"
+      },
+      "label": "Open Cutaneous melanoma"
+     }
+    ],
+    "topic": "cutaneous melanoma",
+    "focus": "polygenic risk OR screening OR prevention",
+    "group": "Cancer risk",
+    "higher": "worse",
+    "advice": [
+     {
+      "label": "Known cause (IARC)",
+      "value": "Solar radiation",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Ultraviolet-emitting tanning devices",
+      "note": "sufficient evidence"
+     }
+    ]
+   },
+   {
+    "provider": "cancer",
+    "id": "ovarian:pgs000082",
+    "title": "Ovarian cancer",
+    "level": "typical",
+    "value": 66,
+    "headline": "The genes put ovarian cancer at the 66th percentile of Europeans, in the usual range.",
+    "rows": [
+     {
+      "label": "Percentile",
+      "value": 66
+     },
+     {
+      "label": "Variant",
+      "value": "TRIM61 (rs4691139): 2 of 2 copies of G, which raises it"
+     },
+     {
+      "label": "Variant",
+      "value": "BNC2 (rs1339552): 2 of 2 copies of C, which raises it"
+     }
+    ],
+    "known": [
+     "Score from 28 of 31 variants of a published score."
+    ],
+    "unknown": [
+     "The score covers inherited variants only: diet, weight, smoking, medicines and age move the real level or risk."
+    ],
+    "links": [
+     {
+      "tab": "clusters",
+      "params": {
+       "can_n": "ovarian"
+      },
+      "label": "Open Ovarian cancer"
+     }
+    ],
+    "topic": "ovarian cancer",
+    "focus": "polygenic risk OR screening OR prevention",
+    "group": "Cancer risk",
+    "higher": "worse",
+    "advice": [
+     {
+      "label": "Known cause (IARC)",
+      "value": "Asbestos (all forms)",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Estrogen therapy, postmenopausal",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Tobacco smoking",
+      "note": "sufficient evidence"
+     }
+    ]
+   },
+   {
+    "provider": "cancer",
+    "id": "pancreas:pgs004250",
+    "title": "Pancreatic cancer",
+    "level": "lowered",
+    "value": 11,
+    "headline": "The genes put pancreatic cancer at the 11th percentile of Europeans (the favourable side).",
+    "rows": [
+     {
+      "label": "Percentile",
+      "value": 11
+     }
+    ],
+    "known": [
+     "Score from 18 of 19 variants of a published score."
+    ],
+    "unknown": [
+     "The score covers inherited variants only: diet, weight, smoking, medicines and age move the real level or risk."
+    ],
+    "links": [
+     {
+      "tab": "clusters",
+      "params": {
+       "can_n": "pancreas"
+      },
+      "label": "Open Pancreatic cancer"
+     }
+    ],
+    "topic": "pancreatic cancer",
+    "focus": "polygenic risk OR screening OR prevention",
+    "group": "Cancer risk",
+    "higher": "worse",
+    "advice": [
+     {
+      "label": "Known cause (IARC)",
+      "value": "Tobacco smoking",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Tobacco, smokeless",
+      "note": "sufficient evidence"
+     }
+    ]
+   },
+   {
+    "provider": "cancer",
+    "id": "bcc:pgs000730",
+    "title": "Basal cell carcinoma",
+    "level": "raised",
+    "value": 89,
+    "headline": "The genes put basal cell carcinoma at the 89th percentile of Europeans (the unfavourable side).",
+    "rows": [
+     {
+      "label": "Percentile",
+      "value": 89
+     },
+     {
+      "label": "Variant",
+      "value": "TYR (rs1126809): 2 of 2 copies of A, which raises it"
+     },
+     {
+      "label": "Variant",
+      "value": "CDKN2A (rs2518723): 2 of 2 copies of T, which raises it"
+     }
+    ],
+    "known": [
+     "Score from 37 of 43 variants of a published score."
+    ],
+    "unknown": [
+     "The score covers inherited variants only: diet, weight, smoking, medicines and age move the real level or risk."
+    ],
+    "links": [
+     {
+      "tab": "clusters",
+      "params": {
+       "can_n": "bcc"
+      },
+      "label": "Open Basal cell carcinoma"
+     }
+    ],
+    "topic": "basal cell carcinoma",
+    "focus": "polygenic risk OR screening OR prevention",
+    "group": "Cancer risk",
+    "higher": "worse",
+    "advice": [
+     {
+      "label": "Known cause (IARC)",
+      "value": "Coal-tar distillation",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Solar radiation",
+      "note": "sufficient evidence"
+     }
+    ]
+   },
+   {
+    "provider": "cancer",
+    "id": "bladder:pgs000071",
+    "title": "Bladder cancer",
+    "level": "lowered",
+    "value": 14,
+    "headline": "The genes put bladder cancer at the 14th percentile of Europeans (the favourable side).",
+    "rows": [
+     {
+      "label": "Percentile",
+      "value": 14
+     },
+     {
+      "label": "Variant",
+      "value": "APOBEC3A (rs1014971): 2 of 2 copies of T, which raises it"
+     }
+    ],
+    "known": [
+     "Score from 15 of 15 variants of a published score."
+    ],
+    "unknown": [
+     "The score covers inherited variants only: diet, weight, smoking, medicines and age move the real level or risk."
+    ],
+    "links": [
+     {
+      "tab": "clusters",
+      "params": {
+       "can_n": "bladder"
+      },
+      "label": "Open Bladder cancer"
+     }
+    ],
+    "topic": "bladder cancer",
+    "focus": "polygenic risk OR screening OR prevention",
+    "group": "Cancer risk",
+    "higher": "worse",
+    "advice": [
+     {
+      "label": "Known cause (IARC)",
+      "value": "Aluminium production",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Firefighter (occupational exposure as a)",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Painter (occupational exposure as a)",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Rubber manufacturing industry",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Tobacco smoking",
+      "note": "sufficient evidence"
+     }
+    ]
+   },
+   {
+    "provider": "cancer",
+    "id": "kidney:pgs000076",
+    "title": "Kidney cancer",
+    "level": "typical",
+    "value": 47,
+    "headline": "The genes put kidney cancer at the 47th percentile of Europeans, in the usual range.",
+    "rows": [
+     {
+      "label": "Percentile",
+      "value": 47
+     },
+     {
+      "label": "Variant",
+      "value": "DPF3 (rs4903064): 2 of 2 copies of C, which raises it"
+     },
+     {
+      "label": "Variant",
+      "value": "ZEB2 (rs12105918): 1 of 2 copies of C, which raises it"
+     },
+     {
+      "label": "Variant",
+      "value": "ALDH9A1 (rs3845536): 2 of 2 copies of C, which raises it"
+     }
+    ],
+    "known": [
+     "Score from 19 of 19 variants of a published score."
+    ],
+    "unknown": [
+     "The score covers inherited variants only: diet, weight, smoking, medicines and age move the real level or risk."
+    ],
+    "links": [
+     {
+      "tab": "clusters",
+      "params": {
+       "can_n": "kidney"
+      },
+      "label": "Open Kidney cancer"
+     }
+    ],
+    "topic": "kidney cancer",
+    "focus": "polygenic risk OR screening OR prevention",
+    "group": "Cancer risk",
+    "higher": "worse",
+    "advice": [
+     {
+      "label": "Known cause (IARC)",
+      "value": "Tobacco smoking",
+      "note": "sufficient evidence"
+     },
+     {
+      "label": "Known cause (IARC)",
+      "value": "Trichloroethylene",
+      "note": "sufficient evidence"
+     }
+    ]
+   },
+   {
+    "provider": "gene",
+    "id": "BRCA2",
+    "title": "BRCA2",
+    "level": "typical",
+    "value": null,
+    "headline": "Your BRCA2 reads as typical.",
+    "rows": [
+     {
+      "label": "In the cancer cluster",
+      "value": "normal",
+      "note": ""
+     },
+     {
+      "label": "In the fertility_female cluster",
+      "value": "normal",
+      "note": ""
+     }
+    ],
+    "known": [
+     "What the protein does (UniProt): Tumor suppressor protein that maintains genome stability primarily by repairing damaged DNA through homologous recombination (HR). Facilitates the repair of double-strand breaks (DSBs) by binding and mediating the loading of the RAD51 protein onto single-stranded DNA (ssDNA), thereby promoting the activity of RAD51, which catalyzes DNA strand exchange. BRCA2 nucleates and stabilizes RAD51 on ssDNA",
+     "Strongest GWAS traits: low density lipoprotein cholesterol measurement, total cholesterol measurement, squamous cell lung carcinoma, apolipoprotein B measurement, lung cancer, low density lipoprotein cholesterol measurement, lipid measurement"
+    ],
+    "unknown": [],
+    "links": [
+     {
+      "tab": "clusters",
+      "params": {
+       "theme": "cancer",
+       "th_gene": "BRCA2"
+      },
+      "label": "BRCA2 in cancer"
+     },
+     {
+      "tab": "clusters",
+      "params": {
+       "theme": "fertility_female",
+       "th_gene": "BRCA2"
+      },
+      "label": "BRCA2 in fertility_female"
+     }
+    ],
+    "topic": "BRCA2",
+    "focus": "variant OR polymorphism OR genotype"
+   }
+  ],
+  "seconds": 170.3,
+  "model": "Claude Code (sonnet)",
+  "tokens": {
+   "input": 10,
+   "cache_read": 78859,
+   "cache_write": 17897,
+   "output": 3830,
+   "usd": 0.117794
+  },
+  "written_tokens": {
+   "input": 0,
+   "cache_read": 0,
+   "cache_write": 0,
+   "output": 0,
+   "usd": 0.0
+  },
+  "shared": true,
+  "ranks_asked": true
+ }
+}

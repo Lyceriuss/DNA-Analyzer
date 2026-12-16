@@ -372,14 +372,14 @@
       }
       make(k, 'p', 'ak-off', fill('The key is saved encrypted on this computer and never shown again. Ask sends {} your question and the research it looks up; with Restricted mode off, also your results for what you ask about. The model works through Ask\'s tools by function calling, so pick one that supports tools.', p.company));
     };
-    const strip = (box) => {
+    const strip = (box, st = S) => {  // st: the Ask tab's state, or the introduction's replay (window.GX_ASK)
       const dbs = new Map(((window.GX_SOURCES || {}).databases || []).map((d) => [d.id, d]));
       const s = make(box, 'div', 'ak-strip');
-      make(s, 'span', 'ak-strip-head', S.running ? 'Reading now' : S.used.size ? 'Sources used' : 'Sources');
+      make(s, 'span', 'ak-strip-head', st.running ? 'Reading now' : st.used.size ? 'Sources used' : 'Sources');
       for (const id of [...STRIP, 'claude']) {
         const d = dbs.get(id) || (id === 'claude' ? { name: 'Claude' } : null);
         if (!d) continue;
-        const el = make(s, 'span', 'ak-src' + (S.lit.has(id) ? ' ak-src-on' : S.used.has(id) ? ' ak-src-used' : ''));
+        const el = make(s, 'span', 'ak-src' + (st.lit.has(id) ? ' ak-src-on' : st.used.has(id) ? ' ak-src-used' : ''));
         el.title = d.name;
         const ic = make(el, 'span', 'ak-src-ic');
         if (d.logo) { const img = make(ic, 'img'); img.src = 'logos/' + d.logo; img.alt = ''; } else ic.textContent = d.name.slice(0, 2);
@@ -389,11 +389,11 @@
       // Names and abbreviations: ask_tools.json, explained in Sources and documentation
       const reg = ((window.GX_SOURCES || {}).agent || []).filter((t) => t.kind !== 'control');
       if (reg.length) {
-        const used = S.toolsUsed || new Set();
-        make(s, 'span', 'ak-strip-head ak-tools-head', S.running ? 'Tools · calling now' : used.size ? 'Tools used' : 'Tools');
+        const used = st.toolsUsed || new Set();
+        make(s, 'span', 'ak-strip-head ak-tools-head', st.running ? 'Tools · calling now' : used.size ? 'Tools used' : 'Tools');
         const order = { public: 0, personal: 1, view: 2 };
         for (const t of reg.slice().sort((a, b) => order[a.kind] - order[b.kind])) {
-          const el = make(s, 'span', 'ak-tool ak-tool-' + t.kind + (S.toolNow === t.name ? ' ak-tool-on' : used.has(t.name) ? ' ak-tool-used' : ''), t.abbr);
+          const el = make(s, 'span', 'ak-tool ak-tool-' + t.kind + (st.toolNow === t.name ? ' ak-tool-on' : used.has(t.name) ? ' ak-tool-used' : ''), t.abbr);
           el.title = `${t.abbr} · ${t.label}: ${t.what}`;
         }
         const key = make(s, 'span', 'ak-tools-key');
@@ -411,14 +411,14 @@
       make(h, 'span', 'ak-tag', 'How the question was understood');
       if (!u) { make(r, 'p', 'ak-off', 'Claude is reading the question…'); }
       else {
-        if (u.reading) make(r, 'p', 'ak-reading', u.reading);
+        if (u.reading) make(r, 'p', 'ak-reading', u.reading).setAttribute('data-i18n-skip', '');
         if (u.aim || (u.areas || []).length || (u.strategies || []).length) {
           const row = make(r, 'div', 'ak-chiprow');
           if (u.aim) make(row, 'span', 'ak-lvchip', fill('aim: {}', u.aim));
           for (const a of u.areas || []) make(row, 'span', 'ak-gene-chip ak-area', a);
           for (const s of u.strategies || []) make(row, 'span', 'ak-gene-chip ak-strat', s);
         }
-        if ((u.plan || []).length) { const ol = make(r, 'ol', 'ak-plan'); for (const p of u.plan) make(ol, 'li', live ? null : 'ak-done', p); }
+        if ((u.plan || []).length) { const ol = make(r, 'ol', 'ak-plan'); for (const p of u.plan) make(ol, 'li', live ? null : 'ak-done', p); ol.setAttribute('data-i18n-skip', ''); }
       }
       const done = steps.filter((s) => s.name !== 'understand' || s.ok === false);
       if (done.length) {
@@ -443,7 +443,8 @@
     // The explanation: paragraphs, bullets and **bold**, citations [PMID:123] as links to their source
     const prose = (box, text, refs) => {
       // A list written inline (": - **A** ... - B ...") becomes lines, so it reads as a list
-      text = (text || '').replace(/(:|\.)\s+-\s+(?=\*\*|[A-Z(])/g, '$1\n- ').replace(/\s+-\s+(?=\*\*)/g, '\n- ');
+      // A model's markdown escapes (\*1/\*28 for a star allele) as plain characters
+      text = (text || '').replace(/\\([*_#])/g, '$1').replace(/(:|\.)\s+-\s+(?=\*\*|[A-Z(])/g, '$1\n- ').replace(/\s+-\s+(?=\*\*)/g, '\n- ');
       const blocks = text.split(/\n\s*\n/);
       for (const b of blocks) {
         const lines = b.split('\n').filter((l) => l.trim());
@@ -457,7 +458,10 @@
         }
       }
     };
+    // The model's own words are left as written: the Swedish layer translates whole templates, and word by word it
+    // would mix the two languages (a question asked in Swedish is answered in Swedish)
     const inline = (el, text, refs) => {
+      el.setAttribute('data-i18n-skip', '');
       // Bold may hold a star allele (**CYP2C8 *3 ...**): matched lazily, not by excluding *
       const parts = text.split(/(\*\*.+?\*\*|\[(?:PMID|ClinPGx|GWAS|ClinVar|UniProt):[^\]\s]+\])/);
       for (const p of parts) {
@@ -969,13 +973,10 @@
       l.title = 'A structured PDF: the answer, the readings, every tool called with its arguments and results, and the databases it read. It holds your genetic results.';
       return l;
     };
-    const turnBox = (box, t, who, i) => {
-      const w = make(box, 'article', 'ak-turn');
-      const qh = make(w, 'div', 'ak-qhead');
-      make(qh, 'h3', 'ak-question', t.question);
-      pdfLink(qh, 'Save as PDF', t.session || S.session, t.index != null ? t.index : i);
-      heroBox(w, t, who);
-      readBox(w, t.understood, t.trace ? t.trace.map((c) => ({ ...c, input: c.args })) : (t.calls || []).map((c) => ({ ...c, input: c.args, ok: true })), false);
+    // Everything a turn shows below how the question was understood: the genotypes, the summary and its highlights,
+    // the readings, the evidence in more detail, the views, the scores, the sources and the run's cost. rec: a recorded
+    // turn shown outside this tab (in.js), drawn without the views
+    const answerBox = (w, t, who, rec = false) => {
       const a = t.answer || {};
       if (a.summary) {
         const sm = make(w, 'section', 'ak-summary-box');
@@ -995,8 +996,9 @@
         prose(det, a.explanation, a.refs);
       }
       // The views side by side where the screen is wide enough
-      const vw = (t.views || []).length ? make(w, 'div', 'ak-views') : null;
-      for (const v of t.views || []) {
+      // A recording (the introduction) has no views: they draw from the selected person's datasets, not the recorded one's
+      const vw = (t.views || []).length && !rec ? make(w, 'div', 'ak-views') : null;
+      for (const v of vw ? t.views : []) {
         if (v.view === 'cluster') clusterView(vw, v, who);
         else if (v.view === 'pathway') pathwayView(vw, v, who);
         else if (v.view === 'nutrient') nutrientView(vw, v, who);
@@ -1028,6 +1030,16 @@
       make(w, 'p', 'ak-meta', fill('{} · {} s · {}{} · {}', t.model || 'Claude', t.seconds, tokLine(tk),
         (wt.input || wt.output) ? fill(' · readings, written once for everyone: {}', tokLine(wt)) : '',
         t.shared ? 'interpreted results for these items were shared with the model; the DNA file stayed on this machine' : 'your genotypes stayed on this machine'));
+    };
+    const turnBox = (box, t, who, i) => {
+      const w = make(box, 'article', 'ak-turn');
+      const qh = make(w, 'div', 'ak-qhead');
+      make(qh, 'h3', 'ak-question', t.question).setAttribute('data-i18n-skip', '');
+      pdfLink(qh, 'Save as PDF', t.session || S.session, t.index != null ? t.index : i);
+      heroBox(w, t, who);
+      readBox(w, t.understood, t.trace ? t.trace.map((c) => ({ ...c, input: c.args })) : (t.calls || []).map((c) => ({ ...c, input: c.args, ok: true })), false);
+      answerBox(w, t, who);
+      const a = t.answer || {};
       if (i === S.turns.length - 1 && !S.running && (a.followups || []).length) {
         const f = make(w, 'div', 'ak-row ak-follow');
         for (const q of a.followups) { const c = make(f, 'button', 'gx-chip', q); c.type = 'button'; c.addEventListener('click', () => ask(q)); }
@@ -1065,6 +1077,10 @@
       bar(main, who);
       if (!S.status.index) make(main, 'p', 'ak-off', 'The research index is not built yet: run python -m cluster_analysis.agent index once (a few minutes).');
     });
+
+    // For the introduction's Ask step (in.js): the Sources and Tools grid, the steps list and the answer's parts, drawn
+    // from a saved conversation the same way this tab draws them
+    window.GX_ASK = { api, strip, readBox, heroBox, tilesBox, answerBox, prose, TOOL_SRC, STEP };
 
     // Opening the Ask tab marks a waiting answer as seen
     const askTab = document.querySelector('.gx-tab[data-tab="ask"]');

@@ -7,7 +7,9 @@
   keep personal output there. `docs/outreach/` is git-ignored too (the user, 2026-11-30): kept locally, never pushed. One exception, confirmed by the user on 2026-11-24: `docs/outreach/` (the investor
   material) may show XY_1's results in its screenshots and PDF; XY_1 consents to that being public. On 2026-11-27 the
   user confirmed XX_1 consents too: her results, and the predicted child of XX_1 and XY_1, may appear there. Never XX_2
-  (the real child). Nothing else.
+  (the real child). One more, confirmed by the user on 2026-12-16: one recorded Ask conversation for NA12878 (profile
+  `XX_NA12878`, a public 1000 Genomes sample), `cluster_analysis/explorer/ask_demo.json`, the introduction's Ask demo.
+  Nothing else.
 - **Profiles are named XX and XY** (see `cluster_analysis/profiles.json`), never by initials. Other DNA files in
   `data/input` belong to other people: don't analyse or publish them unless asked.
 - **Facts come from sources, not from a language model.** Effects, frequencies, pathways and citations are fetched from

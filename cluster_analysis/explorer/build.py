@@ -56,7 +56,11 @@ def assemble():
     page = page.replace("// @sources", f"window.GX_SOURCES = {json.dumps(sources_catalog(), ensure_ascii=False)};")
     page = page.replace("// @prevention", f"window.GX_PREVENTION = {json.dumps(prevention(), ensure_ascii=False)};")
     page = page.replace("// @mind", f"window.GX_MIND = {json.dumps(mind_clinical(), ensure_ascii=False)};")
-    page = page.replace("// @lab", f"window.GX_LAB = {json.dumps(lab_clinical(), ensure_ascii=False)};")
+    # The introduction's Ask demo: one recorded turn for NA12878, a public 1000 Genomes sample (ask_demo.json), set
+    # beside GX_LAB ("</" escaped so no text in it can close the script)
+    demo = json.loads(read("ask_demo.json")) if os.path.exists(os.path.join(HERE, "ask_demo.json")) else None
+    demo_js = json.dumps(demo, ensure_ascii=False).replace("</", "<\\/")
+    page = page.replace("// @lab", f"window.GX_LAB = {json.dumps(lab_clinical(), ensure_ascii=False)};\nwindow.GX_ASK_DEMO = {demo_js};")
     return page + "\n"
 
 

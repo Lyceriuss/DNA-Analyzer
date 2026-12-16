@@ -1,4 +1,4 @@
-  // Introduction (Home tab): a walkthrough of what the explorer does and how, one step at a time, with the method's
+  // Introduction (the Introduction tab, id "home"): a walkthrough of what the explorer does and how, one step at a time, with the method's
   // numbers and the selected person's (intro_stats, cluster_analysis/explorer/intro.py). With GX_SETTINGS.intro_required
   // (settings.json) every viewer goes through it once per browser before the other tabs open: Next waits
   // intro_min_seconds on each step and there is no skipping. Every text node is one whole template for the Swedish layer.
@@ -11,7 +11,9 @@
   let inDone = false;
   try { inDone = localStorage.getItem('gx-intro-done') === '1'; } catch (e) { /* storage blocked: shown again next visit */ }
   const inLocked = () => !!IN_S.intro_required && !inDone;
-  let inStep = 0, inShownAt = Date.now(), inTimer = null;
+  let inStep = 0, inMax = 0, inShownAt = Date.now(), inTimer = null, inAkTimer = null;
+  // A link to a step: #intro=6 opens the introduction on step 6 (kept in the address while stepping, so a reload stays)
+  { const m = location.hash.match(/^#intro=(\d+)/); if (m && !inLocked()) { inStep = Math.max(0, +m[1] - 1); inMax = inStep; gx.show('home'); } }
 
   // Shut the other tabs while the introduction is mandatory and not done
   const inShow = gx.show;
@@ -1344,6 +1346,97 @@
         });
       }
     } },
+    { title: 'Ask: questions in your own words', tab: 'ask', open: 'Ask', draw: (el, c) => {
+      inText(el, 'Ask helps you find your way around your genome as the explorer shows it. It is a hub that connects the AI model you already use, through your Claude Code login or your own API key, to the explorer\'s own tools: you ask in everyday words, and the model reads your genes, scores and the research behind them through those tools.');
+      // Why not just ask a chatbot: the anti-hallucination design, said once and plainly
+      const anti = inMake(el, 'div', 'in-ak-anti');
+      inMake(anti, 'b', null, 'Anti-hallucination');
+      inMake(anti, 'p', null, 'Ask a general chatbot about your DNA and it answers from memory: it can invent a gene\'s effect, a figure or a study that doesn\'t exist. In Ask the model can only use what the tools return, from the public databases and your own results, and a check reads every answer before you see it. Each source it cites must be one a tool returned, each figure must be in that source, and an answer that fails is sent back to be rewritten.');
+
+      // --- A real conversation, replayed: the Ask tab's own parts (ask.js, window.GX_ASK) drawn from a saved turn
+      const AK = window.GX_ASK;
+      // Framed as the feature itself: an app window with the Ask tab's name in its title bar, set apart from the text,
+      // drawn smaller than the tab and with a height of its own (it scrolls inside), so it reads as a preview
+      inMake(el, 'h3', 'in-h3 in-ak-title', 'Watch it answer a question');
+      const demo = inMake(el, 'section', 'in-ak');
+      const bar = inMake(demo, 'div', 'in-ak-bar');
+      const dots = inMake(bar, 'span', 'in-ak-dots'); for (let i = 0; i < 3; i++) inMake(dots, 'i');
+      inMake(bar, 'b', 'in-ak-name', 'Ask');
+      inMake(bar, 'span', 'in-ak-badge', 'Recorded demo');
+      const pick = inMake(bar, 'div', 'in-ak-pick');
+      const body = inMake(demo, 'div', 'in-ak-body');
+      const stage = inMake(body, 'div', 'in-ak-stage');
+      const after = inMake(body, 'div', 'in-ak-after');
+      // The recording (window.GX_ASK_DEMO, build.py from ask_demo.json): one Ask turn for NA12878, a woman from the
+      // 1000 Genomes Project whose genome is public for research, the same for every viewer and needing no model or server
+      const REC = window.GX_ASK_DEMO, WHO = 'NA12878';
+      // Three phases: waiting (the question and a button), typing it in, then each step at a pace that can be read;
+      // the answer is scrolled into view and marked when it arrives
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const play = (t, start) => {
+        if (inAkTimer) { clearTimeout(inAkTimer); inAkTimer = null; }
+        body.scrollTop = 0;
+        const steps = (t.trace ? t.trace.map((x) => ({ ...x, input: x.args })) : (t.calls || []).map((x) => ({ ...x, input: x.args, ok: true })))
+          .filter((x) => x.name !== 'understand' || x.ok === false);
+        const st = { running: false, used: new Set(), lit: new Set(), toolsUsed: new Set(), toolNow: null };
+        let k = -1, typed = start ? 0 : t.question.length;   // k: -1 before the question is sent, then the steps shown
+        const later = (fn, ms) => { inAkTimer = setTimeout(fn, reduced ? Math.min(ms, 200) : ms); };
+        const frame = () => {
+          if (!demo.isConnected) { inAkTimer = null; return; }
+          const done = k >= steps.length;
+          const shown = k > 0 ? steps.slice(0, k).map((x, i) => (i === k - 1 && !done ? { ...x, ok: x.ok === false ? false : null } : x)) : [];
+          const cur = !done && k > 0 ? steps[k - 1] : null;
+          st.running = k >= 0 && !done;
+          st.toolNow = cur ? cur.name : null;
+          st.lit = new Set(cur ? AK.TOOL_SRC[cur.name] || [] : []);
+          if (cur) { st.toolsUsed.add(cur.name); for (const s of AK.TOOL_SRC[cur.name] || []) st.used.add(s); }
+          stage.replaceChildren();
+          const col = inMake(stage, 'div', 'in-ak-col');
+          // The question box, as the Ask tab's composer: typed in, then sent
+          const q = inMake(col, 'div', 'in-ak-q' + (k < 0 ? ' is-composing' : ''));
+          inMake(q, 'span', 'in-tag', 'The question');
+          const qt = inMake(q, 'b', null, t.question.slice(0, typed));
+          qt.setAttribute('data-i18n-skip', '');
+          if (k < 0 && typed < t.question.length) inMake(qt, 'span', 'in-ak-caret');
+          if (k < 0) {
+            const go = inMake(q, 'button', 'in-ak-go', start ? 'Asking…' : 'Ask it and watch it work');
+            go.type = 'button';
+            go.disabled = !!start;
+            go.addEventListener('click', () => { demo.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' }); play(t, true); });
+          }
+          if (k >= 0) {
+            AK.readBox(col, k ? t.understood : null, shown, !done);
+            const tr = col.querySelector('.ak-trace');
+            if (tr) { tr.open = true; const ul = tr.querySelector('.ak-steps'); if (ul && !done) ul.scrollTop = ul.scrollHeight; }
+          }
+          const side = inMake(stage, 'div', 'in-ak-side');
+          AK.strip(side, st);
+          inMake(side, 'p', 'gx-note', 'Lit: the database a tool is reading now; outlined: read already. The lettered tiles are Ask\'s tools, lit while called.');
+          after.replaceChildren();
+          if (!start) return;                                                        // waiting for the button
+          if (k < 0 && typed < t.question.length) { typed++; later(frame, 45); return; } // typing the question
+          if (!done) { k++; later(frame, k === 0 ? 700 : k === 1 ? 2600 : 1700); return; }
+          inAkTimer = null;
+          AK.heroBox(after, t, WHO);
+          AK.answerBox(after, t, WHO, true);
+          const back = steps.filter((x) => x.name === 'answer' && x.ok === false).length;
+          inMake(after, 'p', 'gx-note', back
+            ? inT('A recorded conversation, replayed fast. NA12878 is a woman from the 1000 Genomes Project whose genome is public for research. The real run took {} s with {}, and the check sent {} draft back before the answer was accepted.', Math.round(t.seconds || 0), t.model || 'Claude', back)
+            : inT('A recorded conversation, replayed fast. NA12878 is a woman from the 1000 Genomes Project whose genome is public for research. The real run took {} s with {}.', Math.round(t.seconds || 0), t.model || 'Claude'));
+          // The answer arrives: brought into view and marked for a moment
+          after.classList.remove('is-new'); void after.offsetWidth; after.classList.add('is-new');
+          body.scrollTo({ top: after.offsetTop - 12, behavior: reduced ? 'auto' : 'smooth' });   // inside the window, which scrolls on its own
+        };
+        frame();
+      };
+      if (!AK || !REC || !REC.turn) inMake(stage, 'p', 'gx-note', 'No recorded conversation in this copy of the explorer.');
+      else {
+        const r = inMake(pick, 'button', 'gx-chip in-ak-replay', 'Replay');
+        r.type = 'button';
+        r.addEventListener('click', () => { demo.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' }); play(REC.turn, true); });
+        play(REC.turn, false);
+      }
+    } },
     { title: 'Your DNA and EU law', draw: (el) => {
       let LAWS = [];
       try { const row = (gx.rows('intro_stats') || [[]])[0].find((x) => x.kind === 'law'); LAWS = JSON.parse(row.law || '[]') || []; } catch (e) { /* none */ }
@@ -1471,19 +1564,38 @@
   dash.draw('in-intro', (el) => {
     el.replaceChildren();
     if (inTimer) { clearTimeout(inTimer); inTimer = null; }
+    if (inAkTimer) { clearTimeout(inAkTimer); inAkTimer = null; }
     const r = gx.rows('intro_stats');
     if (!r) { if (gx.failed('intro_stats')) gx.failLine(el); return; }
+    inStep = Math.min(inStep, IN_STEPS.length - 1);
+    inMax = Math.max(inMax, inStep);
     const who = gx.who(), g = r[0].find((x) => x.kind === 'general'), p = r[0].find((x) => x.kind === 'person' && x.person === who);
     const step = IN_STEPS[inStep];
+    const go = (i) => {
+      inStep = i; inShownAt = Date.now();
+      if (!location.hash || location.hash.startsWith('#intro=')) { try { history.replaceState(null, '', '#intro=' + (i + 1)); } catch (e) { /* no link */ } }
+      dash.draw('in-intro'); el.scrollIntoView({ block: 'start' });
+    };
+    // Any step can be opened directly: the menu or a segment of the bar. While the introduction is mandatory, only
+    // the steps already seen
+    const open = (i) => !inLocked() || i <= inMax;
     const top = inMake(el, 'div', 'in-top');
     inMake(top, 'h2', null, step.title);
-    inMake(top, 'span', 'in-count', inT('Step {} of {}', inStep + 1, IN_STEPS.length));
+    const sel = inMake(top, 'select', 'in-jump');
+    sel.setAttribute('aria-label', 'Go to step');
+    IN_STEPS.forEach((s, i) => { const o = inMake(sel, 'option', null, inT('{}. {}', i + 1, s.title)); o.value = String(i); o.disabled = !open(i); });
+    sel.value = String(inStep);
+    sel.addEventListener('change', () => go(+sel.value));
     const prog = inMake(el, 'div', 'in-progress');
-    IN_STEPS.forEach((_, i) => inMake(prog, 'span', i <= inStep ? 'on' : null));
+    IN_STEPS.forEach((s, i) => {
+      const b = inMake(prog, 'button', (i <= inStep ? 'on' : '') + (i === inStep ? ' is-now' : ''));
+      b.type = 'button'; b.title = inT('{}. {}', i + 1, s.title); b.setAttribute('aria-label', b.title);
+      b.disabled = !open(i) || i === inStep;
+      b.addEventListener('click', () => go(i));
+    });
     step.draw(el, { who, g, p });
 
     const nav = inMake(el, 'div', 'in-nav');
-    const go = (i) => { inStep = i; inShownAt = Date.now(); dash.draw('in-intro'); el.scrollIntoView({ block: 'start' }); };
     const back = inMake(nav, 'button', null, 'Back');
     back.type = 'button';
     back.disabled = inStep === 0;
@@ -1493,9 +1605,9 @@
     next.type = 'button';
     next.addEventListener('click', () => (last ? inFinish('clusters') : go(inStep + 1)));
     if (step.tab && !inLocked()) {
-      const open = inMake(nav, 'button', null, inT('Open {}', step.title));
-      open.type = 'button';
-      open.addEventListener('click', () => gx.show(step.tab));
+      const tabBtn = inMake(nav, 'button', null, inT('Open {}', step.open || step.title));
+      tabBtn.type = 'button';
+      tabBtn.addEventListener('click', () => gx.show(step.tab));
     }
     if (!inLocked() && !last) {
       const skip = inMake(nav, 'button', 'in-skip', 'Skip the introduction');

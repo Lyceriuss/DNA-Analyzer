@@ -3,18 +3,38 @@
 A local web page, served on 127.0.0.1 by `python -m cluster_analysis.explorer serve` (it was first a claude.ai artifact,
 no longer updated). The page holds no genotypes itself; it reads the datasets next to it.
 
-## The introduction (Home tab)
+## The introduction (the Introduction tab)
 
-Before the other tabs open, a viewer goes through an introduction of six steps: how it works and what imputation is,
-the research behind it, what their DNA can do for them, the DNA file, how to read the results, and where to start.
-Each step carries the method's numbers and the selected person's.
+The first tab, labelled Introduction (its id stays `home`, so `?tab=home` links keep working). Before the other tabs
+open, a viewer goes through seven steps, each with the method's numbers and the selected person's:
+
+1. How it works: the pipeline on this computer, and what imputation is
+2. Read against research: the databases, and the person's findings by evidence grade
+3. What your DNA can do for you: cancer as the worked example
+4. Inside a gene: its pathway
+5. Reading a cluster
+6. Ask: questions in your own words. Ask as a hub between the person's own model and the explorer's tools, then an
+   "Anti-hallucination" box (why it isn't a chatbot answering from memory). Then a replay of one recorded Ask turn (`ask_demo.json`, built into the page as
+   `window.GX_ASK_DEMO`): NA12878, a public 1000 Genomes sample, asking which cancers to watch for. Drawn with
+   the Ask tab's own parts (`window.GX_ASK` from `ask.js`): the question, how it was understood, each step as it ran,
+   the Sources and Tools grid lit per tool (`TOOL_SRC`), then the whole answer (`answerBox`, without the views, which
+   would read the selected person's datasets). It needs no model, key or server, so every viewer sees the same.
+   Re-record it by asking the question for `XX_NA12878` and writing that turn to `ask_demo.json` (the fields the
+   replay draws; no follow-ups). It starts on a button: the question is typed in, the steps follow about 1.7 s apart,
+   and the answer is scrolled into view when it arrives. The window is drawn at 84% with a fixed height and scrolls
+   inside, so it reads as a preview of the tab. Nothing else on the step. "Open Ask".
+7. Your DNA and EU law
 
 - **Parts.** `in.html`, `in.css`, `in.js` draw it; `intro.py` writes the `intro_stats` dataset it reads. Every text
-  node is one whole template, so the Swedish layer can replace it.
+  node is one whole template, so the Swedish layer can replace it. A step's `tab` adds an "Open …" button, named by
+  its `open` (else its title).
 - **Made compulsory** by `settings.json`: `intro_required` sends every viewer through it once per browser (kept in
   `localStorage` as `gx-intro-done`), `intro_min_seconds` is how long Next waits on each step, and there is no
   skipping. Both are off during development; `build.py` puts the settings in the page as `window.GX_SETTINGS`.
-- While it is compulsory and unfinished, `gx.show` forces the Home tab and `.gx-locked` shuts the others.
+- While it is compulsory and unfinished, `gx.show` forces the Introduction tab and `.gx-locked` shuts the others.
+- **Any step opens directly**: the counter is a menu of the steps and each segment of the progress bar is a button.
+  `#intro=N` opens step N, and the address follows the step (when it holds no other link), so a reload stays on it.
+  While the introduction is compulsory, only the steps already seen can be opened, and `#intro=` is ignored.
 
 ## Tabs and their datasets
 
