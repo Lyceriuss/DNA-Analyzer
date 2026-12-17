@@ -282,7 +282,8 @@ cause, with the person's own body-mass-index, omega-3 and chronotype scores and 
 IVF as chapter 5 (built on chapters 3 and 4), sex life and hormonal health as chapter 6 (with body shape, skin, hair and height, and the person's propensities for
 them on one scale), endometriosis as chapter 7, a one-line-per-chapter summary, a technical appendix and the references. Built by
 `python -m cluster_analysis.fertility.report <profile> [--age N] [--no-strict]`; "Add a person" runs it for female
-profiles after the explorer (`pipeline.py`, not fatal), and the Fertility tab's report card builds it for a profile
+profiles after the explorer (`pipeline.py`, not fatal; its analysis runs the `fertility` step first, which writes the
+`fer_*` files the report reads), and the Fertility tab's report card builds it for a profile
 already loaded (below). `report.refuse()` turns away male profiles and any profile
 marked `"minor": true` in `profiles.json`. It reads the module's outputs, the nutrition package's `nut_findings.json` and `nut_nutrients.json` (the nutrient
 scores beside the Estimations matrix's vitamins and minerals ladder) and the explorer's exported `theme_genes.json`,

@@ -13,7 +13,7 @@ An install is five things that change at different speeds, so each has its own v
 | `app` | the program: Python, the Java runtime, the code | ~0.3 GB | the program folder | a new installer; the page says "Version X is out" and links to it |
 | `knowledge` | the knowledge bundle: the public lookups, cut to what the code reads (`knowledge.py`) | 362 MB | the lookup cache | its lookups are added to the cache; a machine's own lookups are kept |
 | `imputation` | the imputation pack: the 1000 Genomes high-coverage panel cut to the positions the chips measure and the analysis reads (`scripts/spike/build_pack.py`) | 441 MB zipped, 1.23 GB unpacked | `data/reference/imputation/pack` | replaced as a whole |
-| `references` | the analysis references: ClinVar, the GWAS Catalog, Reactome, the gene annotation, ... (`genome/references.json`, tiers impute and analyse) | 1.01 GB | `data/reference` | the files it lists are replaced |
+| `references` | the analysis references: ClinVar, the GWAS Catalog, Reactome, the gene annotation, ... (`genome/references.json`, tiers impute, analyse and, since 0.1.51, built: the derived public tables such as the Inheritance tab's trait models and ClinVar's conditions) | 1.01 GB | `data/reference` | the files it lists are replaced |
 | `panel` | the full 1000 Genomes high-coverage panel imputation runs on: 25 bref3 files, the site list and the European PGS reference (`genome/references.json`: `panel_bref3`, `panel_sites`, `pgs_reference`, `pgs_reference_cancer`) | 5.1 GB in 5 parts, 14.3 GB unpacked | `data/panel/1kGP_high_coverage_GRCh38` | replaced as a whole; not in the installer, downloaded from App → Updates |
 
 The people, their DNA files and results are never in a pack and never touched by an update.

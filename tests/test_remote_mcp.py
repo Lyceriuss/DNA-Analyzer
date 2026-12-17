@@ -11,7 +11,10 @@ import time
 import unittest
 from urllib.parse import parse_qs, urlparse
 
-import httpx
+try:
+    import httpx
+except ImportError:   # mcp 2.x brings its HTTP client as httpx2
+    import httpx2 as httpx
 import uvicorn
 
 from cluster_analysis.agent import remote, tools

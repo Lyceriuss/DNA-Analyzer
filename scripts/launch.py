@@ -187,6 +187,11 @@ def alive(pid):
         ok = k.GetExitCodeProcess(h, ctypes.byref(code))
         k.CloseHandle(h)
         return bool(ok) and code.value == 259   # STILL_ACTIVE
+    try:   # a child of this process that has exited stays a zombie until reaped, and kill(pid, 0) still finds it
+        if os.waitpid(pid, os.WNOHANG)[0] == pid:
+            return False
+    except ChildProcessError:
+        pass
     try:
         os.kill(pid, 0)
         return True

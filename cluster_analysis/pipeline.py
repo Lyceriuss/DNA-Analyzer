@@ -49,7 +49,7 @@ ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$")
 CHROMS = [str(c) for c in range(1, 23)] + ["X"]
 STEPS = [("themes", "Health themes"), ("genes", "Gene calls"), ("medicines", "Medicines"),
          ("nutrition", "Nutrition"), ("labtests", "Lab tests"), ("fitness", "Fitness"), ("cancers", "Cancer risk"),
-         ("inheritance", "Inheritance")]
+         ("fertility", "Fertility"), ("inheritance", "Inheritance")]
 # Share of the whole run each stage takes, for one progress bar (updated from timings.json once runs are recorded)
 WEIGHT = {"check": 0.01, "register": 0.01, "impute": 0.55, "analyse": 0.38, "explorer": 0.05}
 FREE_GB = 5

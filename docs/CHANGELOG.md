@@ -3,6 +3,30 @@
 What changed in each version and why, newest first. Every iteration adds its entry here (the version is in
 `cluster_analysis/version.py`); the design behind each change is in `docs/architecture/`.
 
+## 0.1.51
+
+**The installer brought up to date for launch** (the user: get the installer working and pack everything; no
+installer had been built since 0.1.17).
+- **Two packages the code imports were missing from `requirements.txt`, so the installed app lacked them:** scipy
+  (the fertility estimates and report, the inheritance forecast, GWAS impact) and psutil (the pipeline's machine check
+  and stopping a run). Both are pinned now.
+- **The references pack now carries the `built` tier** (`scripts/release.py`): the Inheritance tab's trait models
+  and impact tables, ClinVar's pathogenic conditions and the imputability summary. They are derived from public files
+  and were left out, so an install built from the packs, as CI builds it, had none of them.
+- **"Add a person" now runs the fertility step** (`cluster_analysis/pipeline.py`): its analysis listed eight of
+  `profiles run`'s nine steps and left out `fertility`, so a person added in the app had no `fer_*` files (the
+  Fertility tab's estimates, the cycle and menopause views, the endometriosis variants) and the fertility report
+  failed for lack of `fer_tests.json`; the failure was logged and the person added all the same. Found by running the
+  public trio through a built install and comparing it with the development server.
+- **`knowledge fill` runs the public trio's samples** (`XX_NA12878` and `XY_NA12891`, one of each sex, so the
+  fertility steps and the male themes make their lookups too) and then builds the fertility report for the woman,
+  which reads its PubMed records through the cache: the bundle then holds them and the report builds offline.
+  HG00096, the sample it ran before, is no longer in `profiles.json`.
+- **CI was red on every branch since 0.1.16** (the user saw 0/2 checks on GitHub): the same missing psutil and scipy;
+  `tests/test_remote_mcp.py` imported httpx, which mcp 2.x no longer brings (it brings `httpx2`, now the fallback);
+  and on Linux the launcher's `alive()` took a stopped server for running, because a child that has exited stays a
+  zombie until reaped and `kill(pid, 0)` still finds it (`scripts/launch.py` now reaps its own child first).
+
 ## 0.1.50
 
 **The introduction's Ask step shows Ask working, and any step opens directly** (the user: the slides show no pictures of the actual service; make people understand what Ask does, how it works and what is new about it; and let me pick the slide instead of clicking Next six times)

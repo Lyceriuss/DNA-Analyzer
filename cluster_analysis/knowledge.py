@@ -176,7 +176,10 @@ def sha256(path):
 
 # --- Fill ------------------------------------------------------------------------------------
 
-SAMPLE = "HG00096"   # the public 1000 Genomes sample on a chip layout (genome/sample_person.py)
+# Public 1000 Genomes samples on a chip layout (genome/sample_person.py): one woman and one man, so the steps that
+# run for one sex only (the fertility module, the male themes) make their lookups too. The first listed in
+# profiles.json of each sex is used.
+SAMPLES = ("XX_NA12878", "XY_NA12891", "HG00096")
 
 
 def fill():
@@ -187,7 +190,18 @@ def fill():
     import subprocess
     env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    for cmd in (["-m", "cluster_analysis.profiles", "run", "--person", SAMPLE], ["-m", "cluster_analysis.explorer", "export"]):
+    from cluster_analysis import profiles
+    listed = {p["id"]: p.get("sex") for p in profiles.load()}
+    people = []
+    for sex in ("female", "male"):
+        people += [next(s for s in SAMPLES if listed.get(s) == sex)] if any(listed.get(s) == sex for s in SAMPLES) else []
+    if not people:
+        raise SystemExit(f"none of the public samples {', '.join(SAMPLES)} is in profiles.json: add one first")
+    cmds = [["-m", "cluster_analysis.profiles", "run", "--person", *people], ["-m", "cluster_analysis.explorer", "export"]]
+    women = [p for p in people if listed[p] == "female"]
+    if women:   # the fertility report reads its PubMed records through the cache too, so it builds offline
+        cmds.append(["-m", "cluster_analysis.fertility.report", *women])
+    for cmd in cmds:
         print("==", " ".join(cmd), flush=True)
         subprocess.run([sys.executable, *cmd], cwd=root, env=env, check=True)
 
@@ -327,7 +341,7 @@ def main():
     i.add_argument("src", help="a bundle file or URL")
     i.add_argument("--sha256")
     sub.add_parser("status")
-    sub.add_parser("fill", help=f"run the public sample ({SAMPLE}) through every step first, so the cache is complete")
+    sub.add_parser("fill", help="run the public samples (XX_NA12878, XY_NA12891) through every step first, so the cache is complete")
     a = ap.parse_args()
     if a.cmd == "build":
         build(a.out, a.cache)

@@ -10,3 +10,5 @@ anthropic==2.10.0   # Ask with an API key (cluster_analysis/agent)
 mcp==2.3.0          # Ask's tools as an MCP server, for Claude Code or any MCP client (cluster_analysis/agent/mcp_server.py)
 reportlab==4.4.3 # the Ask report: a conversation as a structured PDF (cluster_analysis/agent/report.py)
 cryptography==46.0.4 # the update feed's Ed25519 signature (cluster_analysis/updates.py, scripts/release.py)
+scipy==1.15.3       # the fertility estimates and report, the inheritance forecast (sparse), GWAS impact (chi2)
+psutil==6.0.0       # the pipeline's machine check (RAM, cores for Beagle) and stopping a run's process tree

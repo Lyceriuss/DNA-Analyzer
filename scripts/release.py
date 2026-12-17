@@ -136,7 +136,7 @@ def pack_files(kind):
     from genome import references
     out = []
     for e in references.entries():
-        if e["tier"] not in ("impute", "analyse"):
+        if e["tier"] not in ("impute", "analyse", "built"):
             continue
         for f in references.files(e):
             f = os.path.abspath(f)

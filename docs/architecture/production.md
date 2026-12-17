@@ -179,7 +179,8 @@ writes the datasets: the Python pipeline on the desktop, a browser engine on the
   model-written readings and search results left out. First build: 9.2 GB of cache, 361 MB packed, 3.3 GB unpacked.
   `install` unpacks into `DNA_CACHE_DIR` and keeps files already there; once a bundle is installed, a lookup it
   lacks is logged to `misses.log` in the cache (`status` lists them) and still fetched live.
-  `knowledge fill` first runs the public sample (HG00096) through every step with the current code, so the bundle
+  `knowledge fill` first runs the public samples (HG00096 then; since 0.1.51 `XX_NA12878` and `XY_NA12891`, one of
+  each sex, plus the fertility report for the woman) through every step with the current code, so the bundle
   holds every lookup the code makes, not a snapshot of what this machine happened to ask: the first bundle, built
   without it, missed 9 lookup batches in a fresh install's run (Ensembl VEP for eQTL variants added since this
   machine's last gene-calls run, one STRING network). After `fill`, the rebuilt bundle (362 MB packed, 3.3 GB
