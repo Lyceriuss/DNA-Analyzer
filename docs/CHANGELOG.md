@@ -30,6 +30,24 @@ installer had been built since 0.1.17).
   `--compress=zip-6`, which needs Java 21 (`Invalid compression level zip-6` on the v0.1.51 tag). It sets up 21 now;
   local builds already used a JDK 21.
 
+**The README rewritten for regular users, and a full Ask guide** (the user: as impressive as possible, with videos and
+figures, using the sample family; no code change, so the version stays 0.1.51).
+- **README:** what the app is and why ("Why this?" with a questions figure), figures for what imputation adds (grey:
+  what the chip measured, blue: what imputation kept, red: what was thrown away) and for the research behind it (one
+  figure with the source logos, marked as public API calls), the Introduction tab as a demo, installing from the
+  setup.exe with no console commands and getting the raw file, and each tab enriched from its architecture page
+  (fertility in depth; gene colours; medicine grades; nutrients; inheritance's trust, impact and the X). Developer
+  material moved to "For developers".
+- **`docs/ASK.md`:** Ask for users: what to ask, a recorded NA12878 question step by step, the answer check, what the
+  model receives, the GDPR, costs, the 31 tools. CLAUDE.md's exception for the public trio is widened to it.
+- **Clips and figures** (`scripts/readme_media.py`): headless Chrome records the explorer from an install holding only
+  the public CEU trio (it refuses any other profile), hides the add-a-person ready chip and blurs the computer's specs;
+  `--figures` renders `docs/media/src/*.html` in GitHub's dark and light themes.
+- **Ask's tool counts corrected:** 14 public, 10 personal, 5 views, 2 control (`tools.KIND`); `agent.md` and the
+  figure said 13 and 7, leaving out `trait_model`, `my_traits`, `my_child` and `my_genes_by_function`.
+- **Release:** v0.1.51 published on GitHub with the setup.exe, and the signed update feed with the 2026-12-17 data
+  packs on the `data` release. No code signing (the user, 2026-12-18).
+
 ## 0.1.50
 
 **The introduction's Ask step shows Ask working, and any step opens directly** (the user: the slides show no pictures of the actual service; make people understand what Ask does, how it works and what is new about it; and let me pick the slide instead of clicking Next six times)
