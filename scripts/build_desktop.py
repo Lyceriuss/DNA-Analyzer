@@ -120,7 +120,7 @@ def java_windows(app):
     """A Java runtime with only the modules Beagle uses."""
     jdk = os.path.dirname(os.path.dirname(shutil.which("jlink") or ""))
     if not jdk:
-        sys.exit("jlink not found: install a JDK 17+ (only needed to build)")
+        sys.exit("jlink not found: install a JDK 21+ (only needed to build; jlink --compress=zip-6 needs 21)")
     jar = next((j for j in (os.path.join(ROOT, "data", "reference", "imputation", "beagle.jar"),
                             os.path.join(app, "data", "reference", "imputation", "beagle.jar")) if os.path.exists(j)), "")
     mods = "java.base"

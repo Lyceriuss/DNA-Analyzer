@@ -26,6 +26,9 @@ installer had been built since 0.1.17).
   `tests/test_remote_mcp.py` imported httpx, which mcp 2.x no longer brings (it brings `httpx2`, now the fallback);
   and on Linux the launcher's `alive()` took a stopped server for running, because a child that has exited stays a
   zombie until reaped and `kill(pid, 0)` still finds it (`scripts/launch.py` now reaps its own child first).
+- **The release workflow's Windows build set up Java 17,** but the jlink call that trims Beagle's runtime uses
+  `--compress=zip-6`, which needs Java 21 (`Invalid compression level zip-6` on the v0.1.51 tag). It sets up 21 now;
+  local builds already used a JDK 21.
 
 ## 0.1.50
 

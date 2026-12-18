@@ -45,7 +45,7 @@ jobs:
       - uses: actions/setup-java@v4      # jlink trims a runtime for Beagle (Windows); Linux downloads Temurin's JRE
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"   # jlink --compress=zip-6 needs 21+
       - run: pip install -r requirements.txt pillow
       - name: Tests
         run: python -m unittest discover -s tests
