@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<!-- docs/ASK.md: what the connected model receives. Facts: docs/architecture/agent.md "What is sent" and "Pair results";
+     cluster_analysis/agent/settings.py (share_results off by default since 2026-11-26). Rendered by
+     python scripts/readme_media.py --figures. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>What your model receives</title>
+<style>
+  :root { --bg: #0d1117; --panel: #161b22; --line: #30363d; --fg: #e6edf3; --muted: #8b949e; --on: #57ab5a; --off: #c69026; --never: #e5534b; }
+  .light { --bg: #ffffff; --panel: #f6f8fa; --line: #d0d7de; --fg: #1f2328; --muted: #59636e; --on: #1a7f37; --off: #9a6700; --never: #cf222e; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; width: 1600px; padding: 24px; }
+  .outer { border: 1px solid var(--line); border-radius: 18px; padding: 30px 32px 26px; }
+  h2 { font: 700 30px/1.2 Georgia, "Times New Roman", serif; }
+  h2 + p { color: var(--muted); margin: 6px 0 24px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .col { border-radius: 14px; padding: 20px 22px; background: var(--panel); border: 1px solid var(--line); border-top: 5px solid; }
+  .on { border-top-color: var(--on); } .off { border-top-color: var(--off); } .never { border-top-color: var(--never); }
+  .col h3 { font-size: 19px; margin-bottom: 2px; }
+  .on h3 { color: var(--on); } .off h3 { color: var(--off); } .never h3 { color: var(--never); }
+  .col .sub { color: var(--muted); font-size: 13.5px; margin-bottom: 14px; }
+  .col ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .col li { font-size: 14.5px; padding-left: 16px; position: relative; }
+  .col li::before { content: ""; position: absolute; left: 0; top: 8px; width: 7px; height: 7px; border-radius: 50%; background: currentColor; opacity: .5; }
+  .eg { margin-top: 14px; border: 1px dashed var(--line); border-radius: 10px; padding: 10px 12px; font: 13px/1.5 Consolas, monospace; color: var(--muted); }
+  .eg b { font-family: "Segoe UI", sans-serif; font-weight: 600; color: var(--fg); display: block; margin-bottom: 4px; font-size: 12.5px; letter-spacing: .08em; }
+  .trade { margin-top: 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; font-size: 14px; color: var(--muted); }
+  .trade div { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .trade b { color: var(--fg); }
+</style>
+</head>
+<body>
+<div class="outer">
+  <h2>What your model receives</h2>
+  <p>One switch under the question box decides it. It starts on, and it is yours to change for any question.</p>
+  <div class="cols">
+    <div class="col on">
+      <h3>Restricted mode on</h3>
+      <div class="sub">the default</div>
+      <ul>
+        <li>your question</li>
+        <li>the public research the tools return: genes, variants, studies, guidelines</li>
+        <li>from the tools that read your results, only the kind of result shown on your screen and how many</li>
+      </ul>
+      <div class="eg"><b>THE MODEL SEES</b>my_scores: 9 cancer scores on screen</div>
+    </div>
+    <div class="col off">
+      <h3>Restricted mode off</h3>
+      <div class="sub">your choice, with consent</div>
+      <ul>
+        <li>everything above</li>
+        <li>the <i>interpreted</i> results for the items the question names, and nothing else of yours</li>
+        <li>for a child of two profiles: bands, ranges and odds, the parents named “the XX parent” and “the XY parent”</li>
+      </ul>
+      <div class="eg"><b>THE MODEL SEES</b>CYP2C9 *1/*1, normal metaboliser<br>LDL cholesterol: Top 20% · higher<br>PTGS2 rs20417 CC</div>
+    </div>
+    <div class="col never">
+      <h3>Never, in either mode</h3>
+      <div class="sub">kept on your computer</div>
+      <ul>
+        <li>the DNA file</li>
+        <li>genotypes outside the items a question names</li>
+        <li>your name or profile id</li>
+        <li>for a child: any rsID, genotype, allele letter or star allele</li>
+        <li>searches built from your variants: searches use public names only</li>
+      </ul>
+    </div>
+  </div>
+  <div class="trade">
+    <div><b>On:</b> the model explains the research in general; the app puts your own readings beside its answer. The answer is weaker, and the panel says so.</div>
+    <div><b>Off:</b> the model weaves your results and the evidence into one answer. Turning it back on stops sending from the next question.</div>
+  </div>
+</div>
+<script>
+  if (location.hash === '#light') document.documentElement.classList.add('light');
+</script>
+</body>
+</html>

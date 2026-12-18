@@ -1,0 +1,117 @@
+{
+ "about": "Logos of the sources the app calls, shown in the README's research figure to identify each source (docs/media/src/research.html). from: where each was downloaded. No logo: 1000 Genomes (only a 16 px favicon on its site), Europe PMC and LOINC (their sites answer automated requests with a bot check), Beagle and the genetic maps (none).",
+ "logos": {
+  "gwas": {
+   "file": "gwas.png",
+   "from": "https://www.ebi.ac.uk/gwas/assets/images/GWAS_Catalog_circle_178x178.png"
+  },
+  "clinvar": {
+   "file": "clinvar.png",
+   "from": "https://www.ncbi.nlm.nih.gov/favicon.ico"
+  },
+  "pgs": {
+   "file": "pgs.png",
+   "from": "https://www.pgscatalog.org/static/catalog/imgs/favicons/apple-touch-icon.png"
+  },
+  "clinpgx": {
+   "file": "clinpgx.png",
+   "from": "https://www.clinpgx.org/apple-touch-icon.png"
+  },
+  "cpic": {
+   "file": "cpic.svg",
+   "from": "https://www.clinpgx.org/assets/logo-DLjKuq7t.svg (cpicpgx.org)"
+  },
+  "chembl": {
+   "file": "chembl.png",
+   "from": "https://www.ebi.ac.uk/chembl/favicon.ico"
+  },
+  "ensembl": {
+   "file": "ensembl.png",
+   "from": "https://static.ensembl.org/i/e-ensembl.png"
+  },
+  "uniprot": {
+   "file": "uniprot.svg",
+   "from": "https://www.uniprot.org/uniprot-logo.img.0df091.svg"
+  },
+  "mavedb": {
+   "file": "mavedb.png",
+   "from": "https://www.mavedb.org/mavedb-icon-apple-touch.png"
+  },
+  "gtex": {
+   "file": "gtex.png",
+   "from": "https://gtexportal.org/img/nhp-dgtex-logo-no-text.6c1dbf1b.png"
+  },
+  "hpa": {
+   "file": "hpa.png",
+   "from": "https://www.proteinatlas.org/images_static/apple-touch-icon.png"
+  },
+  "opentargets": {
+   "file": "opentargets.png",
+   "from": "https://platform.opentargets.org/favicon.png"
+  },
+  "go": {
+   "file": "go.png",
+   "from": "https://geneontology.org/img/go-logo-icon.png"
+  },
+  "string": {
+   "file": "string.png",
+   "from": "https://string-db.org/images/STRING_logo.png"
+  },
+  "reactome": {
+   "file": "reactome.png",
+   "from": "https://reactome.org/templates/favourite/images/logo/icon.png"
+  },
+  "rhea": {
+   "file": "rhea.png",
+   "from": "https://www.rhea-db.org/style/images/rhea_logo.png"
+  },
+  "omnipath": {
+   "file": "omnipath.png",
+   "from": "https://omnipathdb.org/apple-touch-icon.png"
+  },
+  "mygene": {
+   "file": "mygene.png",
+   "from": "https://mygene.info/static/img/mygene-logo-shiny-md.png"
+  },
+  "nnr": {
+   "file": "nnr.png",
+   "from": "https://www.livsmedelsverket.se/images/logo.png"
+  },
+  "iarc": {
+   "file": "iarc.svg",
+   "from": "https://monographs.iarc.who.int/wp-content/themes/iarc-theme-new/images/layout/logo.svg"
+  },
+  "ecac": {
+   "file": "ecac.svg",
+   "from": "https://cancer-code-europe.iarc.who.int/wp-content/uploads/2025/08/european-code-against-cancer-iarc-eu-favicon.svg"
+  },
+  "medgen": {
+   "file": "medgen.png",
+   "from": "https://www.ncbi.nlm.nih.gov/favicon.ico"
+  },
+  "hpo": {
+   "file": "hpo.png",
+   "from": "https://hpo.jax.org/ (header mark, as shown on the page)"
+  },
+  "efo": {
+   "file": "efo.png",
+   "from": "https://content.embl.org/sites/default/files/11-2026/EFO_logo_0-1-1.png"
+  },
+  "pubchem": {
+   "file": "pubchem.png",
+   "from": "https://pubchem.ncbi.nlm.nih.gov/pcfe/favicon/apple-touch-icon.png"
+  },
+  "icd10cm": {
+   "file": "icd10cm.png",
+   "from": "https://www.cdc.gov/ (CDC header logo, as shown on the page)"
+  },
+  "medlineplus": {
+   "file": "medlineplus.png",
+   "from": "https://medlineplus.gov/images/m_logo_primary.png"
+  },
+  "ucsc": {
+   "file": "ucsc.png",
+   "from": "https://genome.ucsc.edu/images/ucscHelixLogo.png"
+  }
+ }
+}

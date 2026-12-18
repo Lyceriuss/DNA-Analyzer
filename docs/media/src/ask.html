@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<!-- The README's Ask figure: how one question is answered, what runs on the computer and what the connected model
+     does. Rendered to docs/media/ask-dark.png and ask-light.png by python scripts/readme_media.py --figures.
+     Facts: docs/architecture/agent.md ("The conversation", "The tools": 14 public, 10 personal, 5 view tools (tools.KIND); the lookup
+     budget 10, 20 for strategies or research; "The answer check": 8 checks, soft ones twice; "What is sent"). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How Ask answers</title>
+<style>
+  :root { --bg: #0d1117; --panel: #161b22; --line: #30363d; --fg: #e6edf3; --muted: #8b949e; --accent: #57ab5a; --blue: #539bf5; --warn: #e5534b; --iconbg: #1c2b40; }
+  .light { --bg: #ffffff; --panel: #f6f8fa; --line: #d0d7de; --fg: #1f2328; --muted: #59636e; --accent: #1a7f37; --blue: #0969da; --warn: #cf222e; --iconbg: #ddeafb; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; width: 1600px; padding: 24px; }
+  .outer { border: 1px solid var(--line); border-radius: 18px; padding: 30px 32px 26px; }
+  h2 { font: 700 30px/1.2 Georgia, "Times New Roman", serif; }
+  h2 + p { color: var(--muted); margin: 6px 0 26px; }
+  .lanes { display: grid; grid-template-columns: 1fr; gap: 18px; }
+  .lane { position: relative; border-radius: 16px; padding: 30px 22px 20px; }
+  .lane .tag { position: absolute; top: -11px; left: 22px; background: var(--bg); padding: 0 10px; font-size: 13px; font-weight: 600; letter-spacing: .12em; }
+  .model { border: 2px solid color-mix(in srgb, var(--blue) 60%, transparent); }
+  .model .tag { color: var(--blue); }
+  .pc { border: 2px dashed color-mix(in srgb, var(--accent) 70%, transparent); }
+  .pc .tag { color: var(--accent); }
+  .row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 14px; align-items: stretch; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; position: relative; }
+  .card .n { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+  .model .card .n { background: color-mix(in srgb, var(--blue) 22%, transparent); color: var(--blue); }
+  .pc .card .n { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); }
+  .card b { display: block; font-size: 16px; margin-bottom: 4px; }
+  .card p { color: var(--muted); font-size: 13.5px; }
+  .card.empty { background: transparent; border: none; }
+  .card.check { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); }
+  .loop { color: var(--warn); font-size: 13px; font-weight: 600; margin-top: 8px; }
+  .between { display: grid; grid-template-columns: repeat(7, 1fr); gap: 14px; margin: -6px 0; }
+  .between span { color: var(--muted); font-size: 22px; line-height: 1; transform: translateX(-50%); margin-left: -7px; }
+  .tools { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .tools i { font-style: normal; font-size: 11.5px; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+  .sent { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+  .sent div { border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; font-size: 13.5px; color: var(--muted); }
+  .sent b { color: var(--fg); }
+</style>
+</head>
+<body>
+<div class="outer">
+  <h2>How Ask answers a question</h2>
+  <p>Your model writes the words. Every fact it may use comes from the app's tools, and the app checks the answer before you see it.</p>
+  <div class="lanes">
+    <div class="lane model">
+      <span class="tag">YOUR MODEL · CLAUDE, OPENAI, GEMINI, MISTRAL ...</span>
+      <div class="row">
+        <div class="card empty"></div>
+        <div class="card"><span class="n">2</span><b>Understands</b><p>What the question means, what a genome can and can't say about it, and a plan, shown to you at once.</p></div>
+        <div class="card"><span class="n">3</span><b>Asks the tools</b><p>Calls the app's tools for the facts: up to 10 lookups a question, 20 for a research question.</p></div>
+        <div class="card empty"></div>
+        <div class="card"><span class="n">5</span><b>Writes the answer</b><p>A short summary, key figures, the evidence in more detail, each with its source.</p></div>
+        <div class="card empty"></div>
+        <div class="card empty"></div>
+      </div>
+    </div>
+    <div class="lane pc">
+      <span class="tag">YOUR COMPUTER</span>
+      <div class="row">
+        <div class="card"><span class="n">1</span><b>Your question</b><p>In everyday words: "What cancers do I have to be watchful for?"</p></div>
+        <div class="card empty"></div>
+        <div class="card empty"></div>
+        <div class="card"><span class="n">4</span><b>The tools answer</b><p>From the public research and your own results.</p>
+          <div class="tools"><i>14 research tools</i><i>10 read your results</i><i>5 draw the app's views</i></div></div>
+        <div class="card empty"></div>
+        <div class="card check"><span class="n">6</span><b>The check</b><p>Every source must be one a tool returned, every figure must be in it, no advice, no rank the question didn't ask for.</p><div class="loop">↺ fails: back to the model, rewritten</div></div>
+        <div class="card"><span class="n">7</span><b>Your answer</b><p>With your results on screen, the app's views drawn in, follow-up questions, and a PDF of the whole chain.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="sent">
+    <div><b>Restricted mode, on by default:</b> the model gets your question and the public research only. Your results stay on screen, beside its answer.</div>
+    <div><b>Turned off:</b> it also gets the interpreted results the question touches ("CYP2C9 normal metaboliser", "Top 10% · higher"). Never the DNA file, your name or the raw genotypes.</div>
+  </div>
+</div>
+<script>
+  if (location.hash === '#light') document.documentElement.classList.add('light');
+</script>
+</body>
+</html>

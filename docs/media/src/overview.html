@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<!-- The README's overview figure: from a DNA test to a filled-in genome. Rendered to docs/media/overview-dark.png and
+     overview-light.png by python scripts/readme_media.py --figures (headless Chrome, 2x). The research step and the
+     explorer's tabs are kept for later in src/later/overview-full.html.
+     Numbers: the sample family's mother (XX_NA12892), data/output/imputation/XX_NA12892/1kgp_hc/summary.json:
+     calls 596,548; imputed 63,399,629; tiers high 5,434,481, medium 217,632, low 101,896, untested 40,079,
+     not_excluded 56,377,701; 99.1% of tested measured positions imputed back right (the Introduction tab). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DNA-Analyzer overview</title>
+<style>
+  :root { --bg: #0d1117; --panel: #161b22; --line: #30363d; --fg: #e6edf3; --muted: #8b949e; --accent: #57ab5a; --blue: #539bf5; --mid: #3f82d6; --chip: #22272e; --off: #3d444d; --had: #9aa3ad; --pale: #1d3350; --red: #e5534b; }
+  .light { --bg: #ffffff; --panel: #f6f8fa; --line: #d0d7de; --fg: #1f2328; --muted: #59636e; --accent: #1a7f37; --blue: #0969da; --mid: #4d94e8; --chip: #eaeef2; --off: #c9d1d9; --had: #8c959f; --pale: #d6e7fb; --red: #cf222e; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; width: 1600px; padding: 36px 40px 34px; }
+  .frame { border: 2px dashed color-mix(in srgb, var(--accent) 70%, transparent); border-radius: 18px; padding: 34px 30px 24px; position: relative; }
+  .frame > .tag { position: absolute; top: -12px; left: 28px; background: var(--bg); padding: 0 10px; color: var(--accent); font-size: 13px; font-weight: 600; letter-spacing: .12em; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr) 34px minmax(0, 1.25fr) 34px minmax(0, 1fr); align-items: stretch; }
+  .arrow { display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 22px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 20px 18px; display: flex; flex-direction: column; }
+  .card.final { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+  .step { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); font-weight: 700; font-size: 14px; align-items: center; justify-content: center; margin-bottom: 10px; }
+  h3 { font: 600 17px/1.3 "Segoe UI", system-ui, sans-serif; color: var(--muted); margin-bottom: 4px; }
+  .big { font: 700 40px/1.1 Georgia, "Times New Roman", serif; letter-spacing: -.01em; margin: 2px 0 6px; }
+  .big { white-space: nowrap; }
+  .big small { display: block; font: 600 18px/1.2 "Segoe UI", system-ui, sans-serif; color: var(--muted); margin: 6px 0 2px; letter-spacing: 0; }
+  p { color: var(--muted); font-size: 14.5px; }
+  p b { color: var(--fg); font-weight: 600; }
+  .strip { display: flex; gap: 2px; height: 30px; margin: 16px 0 12px; }
+  .strip i { flex: 1; border-radius: 1.5px; background: var(--chip); }
+  .strip i.m { background: var(--had); }
+  .strip i.f { background: var(--blue); }
+  .strip i.o { background: var(--pale); }
+  .key { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12.5px; color: var(--muted); margin-top: auto; padding-top: 10px; }
+  .key span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--c); }
+  .bar { display: flex; height: 30px; border-radius: 4px; overflow: hidden; margin: 16px 0 10px; background: var(--chip); }
+  .bar { gap: 2px; }
+  .bar i { display: block; height: 100%; }
+  .tiers { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 2px; }
+  .tiers td { padding: 4px 0; border-top: 1px solid var(--line); color: var(--muted); }
+  .tiers td:first-child { width: 14px; }
+  .tiers td:first-child i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); vertical-align: -1px; }
+  .tiers td.n { text-align: right; color: var(--fg); font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; padding-left: 10px; }
+  .tiers tr.used td.n { color: var(--blue); }
+  .tiers tr.gone td.n { color: var(--red); }
+  .bar i { min-width: 5px; }
+  .foot { display: flex; justify-content: space-between; margin-top: 18px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="frame">
+  <span class="tag">ALL ON YOUR COMPUTER</span>
+  <div class="row">
+    <div class="card">
+      <span class="step">1</span>
+      <h3>Measured by the DNA test</h3>
+      <div class="big">596,548<small>positions</small></div>
+      <p>The raw file from <b>MyHeritage, 23andMe or AncestryDNA</b>, moved from the older genome build to the current reference, <b>GRCh38</b>.</p>
+      <div class="strip" id="s1"></div>
+      <div class="key"><span style="--c: var(--had)">measured by the test</span><span style="--c: var(--chip)">never read</span></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="card">
+      <span class="step">2</span>
+      <h3>Imputed</h3>
+      <div class="big">63.4 million<small>positions</small></div>
+      <p><b>Beagle 5.5</b> fills in every position of the <b>1000 Genomes</b> panel: 3,202 full genomes on GRCh38, matched stretch by stretch to the person's DNA. <b>106 times</b> what the test read.</p>
+      <div class="strip" id="s2"></div>
+      <div class="key"><span style="--c: var(--had)">measured by the test</span><span style="--c: var(--pale)">imputed, not yet judged</span></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="card">
+      <span class="step">3</span>
+      <h3>Kept: the calls of highest confidence</h3>
+      <div class="big">5.65 million<small>of 63.4 million</small></div>
+      <p><b>8.9%</b> of the imputed positions: the ones imputed right at least 90% of the time in her own check. <b>991,905</b> of them are in the research the app reads.</p>
+      <div class="bar" id="bar"></div>
+      <table class="tiers">
+        <tr><td><i style="--c: var(--had)"></i></td><td>Measured by the test: the starting point</td><td class="n">596,548</td></tr>
+        <tr class="used"><td><i style="--c: var(--blue)"></i></td><td>Kept, high: 98% or more right in her own check</td><td class="n">5,434,481</td></tr>
+        <tr class="used"><td><i style="--c: var(--mid)"></i></td><td>Kept, medium: 90% or more right</td><td class="n">217,632</td></tr>
+        <tr class="gone"><td><i style="--c: var(--red)"></i></td><td>Thrown away: low or untested, below 90% sure or without an rsID, and "doesn't carry a rare variant" calls imputation can't confirm</td><td class="n">57,747,516</td></tr>
+      </table>
+    </div>
+    <div class="arrow">→</div>
+    <div class="card final">
+      <span class="step">4</span>
+      <h3>A filled-in genome</h3>
+      <div class="big">6.25 million<small>calls</small></div>
+      <p>The measured positions and the confident imputed ones: <b>about ten times</b> what the test read. Checked on her own file first: of measured positions hidden and imputed back, <b>99.1%</b> came back right.</p>
+      <div class="strip" id="s4"></div>
+      <div class="key"><span style="--c: var(--had)">measured by the test</span><span style="--c: var(--blue)">imputed and kept</span></div>
+    </div>
+  </div>
+  <div class="foot"><span>Numbers: the sample family's mother (1000 Genomes NA12892, a public research sample), imputed with herself and her family left out of the panel.</span><span>No account · no upload · runs offline</span></div>
+</div>
+<script>
+  if (location.hash === '#light') document.documentElement.classList.add('light');
+  const strip = (id, every, cls) => { const s = document.getElementById(id); for (let i = 0; i < 120; i++) { const b = document.createElement('i'); b.className = i % every === 3 ? 'm' : cls(i); s.appendChild(b); } };
+  strip('s1', 10, () => '');              // one in ten of the kept genome was measured (596,548 of 6.25 million)
+  strip('s2', 100, () => 'o');            // all of it imputed: about one position in a hundred was measured
+  strip('s4', 10, () => 'f');             // measured plus the kept imputed calls
+  // The measured positions, then the 63.4 million imputed by what became of them, to scale. Thrown away: tiers low
+  // and untested (141,975), not_excluded (56,377,701), and 1,227,840 imputed rows below min_gp 0.9 or without an rsID
+  // (genome/impute.py), which get no tier
+  const parts = [[596548, 'var(--had)'], [5434481, 'var(--blue)'], [217632, 'var(--mid)'], [57747516, 'var(--red)']];
+  const all = parts.reduce((a, p) => a + p[0], 0), bar = document.getElementById('bar');
+  for (const [n, c] of parts) { const i = document.createElement('i'); i.style.width = (n / all * 100) + '%'; i.style.background = c; bar.appendChild(i); }
+</script>
+</body>
+</html>

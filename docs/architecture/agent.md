@@ -53,8 +53,8 @@ Four kinds, by what goes back to the model:
 
 | Kind | Tools | The model gets |
 |---|---|---|
-| public (13) | `catalogue`, `resolve`, `gene`, `variant`, `cluster`, `trait_variants`, `drug`, `research_genotypes`, `search_papers`, `read_paper`, `pathway`, `nutrient`, `recent_papers` | the full result: facts that are the same for everyone (UniProt, GWAS Catalog, ClinVar, ClinPGx, CPIC, Europe PMC, Reactome). Every ref and text goes into the turn's ledger |
-| personal (7) | `my_medicine`, `my_medicines`, `my_scores`, `my_cluster`, `my_gene`, `my_condition`, `my_nutrient` | the result's shape (what kinds of data are on the screen, how many), plus the interpreted results when sharing is on |
+| public (14) | `catalogue`, `resolve`, `gene`, `variant`, `cluster`, `trait_variants`, `trait_model`, `drug`, `research_genotypes`, `search_papers`, `read_paper`, `pathway`, `nutrient`, `recent_papers` | the full result: facts that are the same for everyone (UniProt, GWAS Catalog, ClinVar, ClinPGx, CPIC, Europe PMC, Reactome). Every ref and text goes into the turn's ledger |
+| personal (10) | `my_medicine`, `my_medicines`, `my_scores`, `my_traits`, `my_child`, `my_cluster`, `my_gene`, `my_genes_by_function`, `my_condition`, `my_nutrient` | the result's shape (what kinds of data are on the screen, how many), plus the interpreted results when sharing is on |
 | view (5) | `show_cluster`, `show_pathway`, `show_medicine`, `show_nutrient`, `show_papers` | "shown" |
 | control (2) | `understand`, `answer` | the plan is shown; the answer is checked |
 

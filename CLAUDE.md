@@ -8,8 +8,10 @@
   material) may show XY_1's results in its screenshots and PDF; XY_1 consents to that being public. On 2026-11-27 the
   user confirmed XX_1 consents too: her results, and the predicted child of XX_1 and XY_1, may appear there. Never XX_2
   (the real child). One more, confirmed by the user on 2026-12-16: one recorded Ask conversation for NA12878 (profile
-  `XX_NA12878`, a public 1000 Genomes sample), `cluster_analysis/explorer/ask_demo.json`, the introduction's Ask demo.
-  Nothing else.
+  `XX_NA12878`, a public 1000 Genomes sample), `cluster_analysis/explorer/ask_demo.json`, the introduction's Ask demo. And one more, confirmed by the user on 2026-12-18: the README's clips and screenshots
+  (`docs/media/`) may show the 1000 Genomes CEU trio, the app's sample family (`XX_NA12892`, `XY_NA12891`,
+  `XX_NA12878`, all public samples), recorded from an install that holds only them; widened by the user the same day to `docs/ASK.md`, the Ask guide,
+  which quotes the recorded NA12878 answer and shows its stills. Nothing else.
 - **Profiles are named XX and XY** (see `cluster_analysis/profiles.json`), never by initials. Other DNA files in
   `data/input` belong to other people: don't analyse or publish them unless asked.
 - **Facts come from sources, not from a language model.** Effects, frequencies, pathways and citations are fetched from

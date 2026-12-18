@@ -122,5 +122,22 @@ In an app built the way CI builds it (`--references none --packs`, D:), with the
 installed later. So the version in place is read from the pack's own `pack.json`, not the record, and a rollback is
 refused when the files in place aren't the ones the last feed install put there.
 
-Not signed yet: the installers carry no code-signing certificate, so Windows SmartScreen warns on them. Applying to
-SignPath Foundation (free for open source) needs the CI build to exist first; see `docs/outreach/TODO.md`.
+**No code signing** (the user, 2026-12-18): the app is free, and a certificate is a yearly cost. Windows SmartScreen
+warns on the installer, and the README and the release notes say to choose More info, then Run anyway. The update
+feed is signed regardless: that signature, not a certificate, is what protects installed copies.
+
+## Published (2026-12-18)
+
+The first public release, made by hand from the tested build rather than by CI (the parity test against the dev
+server ran on this installer):
+
+- **`v0.1.51`** (marked Latest), tagged on `ed92a2c`: `DNA-Analyzer-0.1.51-setup.exe` (1,879,430,537 bytes, sha256
+  `adc8afc0...`) and its `.sha256`. Creating the release creates the tag, which starts `release.yml`; its last step
+  fails because the release already exists, and nothing is overwritten.
+- **`data`**: `knowledge-2026-12-17.zip`, `imputation-2026-12-17.zip` and `references-2026-12-17.zip`, the packs the
+  0.1.51 installer carries, next to the 2026-11-30 ones and the panel's five parts (2026-11-30, unchanged).
+- **The feed**, `feed.json`, `feed.json.sig` and `SHA256SUMS.txt` in `data`, made with `release.py feed --app-version
+  0.1.51 --windows ... --knowledge ... --imputation ... --references ... --panel <5 parts>` into
+  `D:/DNA-Analyzer-build/release/0.1.51/` and signed with `D:/DNA-Analyzer-keys/update_key.pem`. It offers app
+  0.1.51, the three 2026-12-17 packs and the panel, so a fresh install has nothing to update except the optional
+  panel. The feed went up last, once every file it lists was in place.

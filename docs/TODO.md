@@ -55,7 +55,9 @@ One offline installer, roughly 1 GB, built by `scripts/build_desktop.py --releas
 D:. The whole process, the first-run screen, the launcher and the key store: `architecture/production.md`.
 
 - The user builds and installs the installers themselves; don't run GUI installers here.
-- Open from `production.md`: code signing (`SIGNTOOL` needs a certificate, so Windows still warns), AppImage needing
+- No code signing (the user, 2026-12-18): the app is free and a certificate costs every year; Windows warns on the
+  download and users choose More info, Run anyway.
+- Open from `production.md`: AppImage needing
   a writable path beside read-only code, the size (most of the 1 GB is already-compressed references), the imputation
   upgrade as a separate download, and running the Linux tarball on a Linux machine.
 

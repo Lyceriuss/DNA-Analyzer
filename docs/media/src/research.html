@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<!-- The README's research figure: how many of a person's variants are in the research, from the test alone and with
+     imputation. Rendered to docs/media/research-dark.png and research-light.png by
+     python scripts/readme_media.py --figures. Numbers: the sample family's mother (XX_NA12892), her kept calls
+     (measured, high, medium) matched by rsID against the app's copies of each source (scripts/readme_numbers.py).
+     Colours: the dataviz reference palette's slots 1 and 2, validated on both surfaces; every slice is labelled. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Her variants in the research</title>
+<style>
+  :root { --bg: #0d1117; --panel: #161b22; --line: #30363d; --fg: #e6edf3; --muted: #8b949e; --imp: #338ced; --mea: #9aa3ad; }
+  .light { --bg: #ffffff; --panel: #f6f8fa; --line: #d0d7de; --fg: #1f2328; --muted: #59636e; --imp: #257de0; --mea: #8c959f; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; width: 1600px; padding: 24px; }
+  .frame { border: 1px solid var(--line); border-radius: 18px; padding: 30px 32px 30px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 22px; }
+  h2 { font: 700 30px/1.2 Georgia, "Times New Roman", serif; }
+  h2 + p { color: var(--muted); font-size: 15px; margin-top: 6px; }
+  .legend { display: flex; gap: 22px; font-size: 14px; color: var(--muted); }
+  .legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; background: var(--c); }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px 20px 18px; display: flex; flex-direction: column; align-items: center; }
+  .card h3 { font: 600 16px/1.3 "Segoe UI", system-ui, sans-serif; align-self: flex-start; }
+  .card .src { font-size: 13px; color: var(--muted); align-self: flex-start; margin-bottom: 8px; min-height: 36px; }
+  svg { display: block; }
+  .ctr1 { font: 700 27px Georgia, "Times New Roman", serif; fill: var(--fg); }
+  .ctr2 { font: 500 13px "Segoe UI", system-ui, sans-serif; fill: var(--muted); }
+  .rows { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 10px; }
+  .rows td { padding: 5px 0; border-top: 1px solid var(--line); color: var(--muted); }
+  .rows td i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; background: var(--c); margin-right: 8px; vertical-align: -1px; }
+  .rows td.n { text-align: right; color: var(--fg); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .rows td.p { text-align: right; width: 52px; font-variant-numeric: tabular-nums; }
+  .times { margin-top: 12px; font-size: 14px; color: var(--muted); align-self: flex-start; }
+  .times b { color: var(--fg); font-size: 18px; }
+  .note { font-size: 13px; color: var(--muted); align-self: flex-start; margin-top: 6px; }
+  .clogo { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; align-content: center; gap: 8px; pointer-events: none; }
+  .clogo img { max-width: 104px; max-height: 70px; object-fit: contain; }
+  .clogo.many { padding: 0 calc(50% - 56px); gap: 10px; }
+  .clogo.many img { width: 46px; height: 40px; }
+  .ring { position: relative; }
+  .rows tr.tot td { color: var(--fg); font-weight: 600; }
+  .wall { margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; grid-template-columns: repeat(11, 1fr); gap: 16px 12px; }
+  .wall .api { grid-column: 1 / -1; font-size: 14.5px; color: var(--muted); margin: 0 0 4px; }
+  .wall .api b { color: var(--fg); font-weight: 600; }
+  .lt { display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0; }
+  .plate { width: 100%; height: 62px; background: #fff; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 8px 10px; border: 1px solid var(--line); }
+  .plate img { max-width: 100%; max-height: 44px; object-fit: contain; }
+  .plate em { font: 600 14px/1.15 "Segoe UI", system-ui, sans-serif; font-style: normal; color: #1f2328; text-align: center; }
+  .lt span { font-size: 12px; line-height: 1.25; color: var(--muted); text-align: center; }
+  .foot { color: var(--muted); font-size: 13px; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="frame">
+<div class="head">
+  <div>
+    <h2>What a DNA test reaches in the research, with and without imputation</h2>
+    <p>What each source gives back for her variants, looked up in its data on this computer: from the DNA test alone, and with imputation.</p>
+  </div>
+  <div class="legend"><span style="--c: var(--mea)">measured by the test</span><span style="--c: var(--imp)">added by imputation</span></div>
+</div>
+<div class="grid" id="grid"></div>
+<div class="wall">
+    <p class="api"><b>The app calls these through their public APIs and data downloads</b>: every public database, document and tool it reads, 30 sources in all. Only public identifiers go out (an rsID, a gene or a drug name); no DNA is sent to any of them. Each is listed with what it contributes under Sources and documentation in the app.</p>
+    <div class="lt"><div class="plate"><em>1000 Genomes</em></div><span>1000 Genomes</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/ensembl.png" alt=""></div><span>Ensembl</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/mygene.png" alt=""></div><span>MyGene.info</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/gwas.png" alt=""></div><span>GWAS Catalog</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/pgs.png" alt=""></div><span>PGS Catalog</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/clinvar.png" alt=""></div><span>ClinVar</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/opentargets.png" alt=""></div><span>Open Targets</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/hpo.png" alt=""></div><span>Human Phenotype Ontology</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/efo.png" alt=""></div><span>EFO</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/medgen.png" alt=""></div><span>MedGen</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/icd10cm.png" alt=""></div><span>ICD-10-CM</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/clinpgx.png" alt=""></div><span>ClinPGx</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/cpic.svg" alt=""></div><span>CPIC</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/chembl.png" alt=""></div><span>ChEMBL</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/pubchem.png" alt=""></div><span>PubChem</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/uniprot.svg" alt=""></div><span>UniProt</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/mavedb.png" alt=""></div><span>MaveDB</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/reactome.png" alt=""></div><span>Reactome</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/rhea.png" alt=""></div><span>Rhea</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/go.png" alt=""></div><span>Gene Ontology</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/string.png" alt=""></div><span>STRING</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/omnipath.png" alt=""></div><span>OmniPath</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/gtex.png" alt=""></div><span>GTEx</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/hpa.png" alt=""></div><span>Human Protein Atlas</span></div>
+    <div class="lt"><div class="plate"><em>Europe PMC</em></div><span>Europe PMC</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/nnr.png" alt=""></div><span>Nordic Nutrition Recs 2023</span></div>
+    <div class="lt"><div class="plate"><em>LOINC</em></div><span>LOINC</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/medlineplus.png" alt=""></div><span>MedlinePlus</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/iarc.svg" alt=""></div><span>IARC Monographs</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/ecac.svg" alt=""></div><span>European Code Against Cancer</span></div>
+    <div class="lt"><div class="plate"><em>Beagle 5.5</em></div><span>Beagle 5.5</span></div>
+    <div class="lt"><div class="plate"><em>GRCh38 genetic maps</em></div><span>GRCh38 genetic maps</span></div>
+    <div class="lt"><div class="plate"><img src="../logos/ucsc.png" alt=""></div><span>UCSC liftOver</span></div>
+</div>
+<p class="foot">The sample family's mother (1000 Genomes NA12892, a public research sample): her measured and confidently imputed calls (high and medium tiers), matched by rsID against the app's copies of each source. Logos and names belong to their owners and mark the services the app calls; DNA-Analyzer is not affiliated with or endorsed by them.</p>
+</div>
+
+<script>
+  if (location.hash === '#light') document.documentElement.classList.add('light');
+  const data = [
+    { t: 'Any research source', s: 'GWAS Catalog, ClinVar, ClinPGx, the PGS Catalog and the trait models', m: 197098, all: 1189003, logos: ['gwas.png', 'clinvar.png', 'clinpgx.png', 'pgs.png'] },
+    { t: 'Trait and disease studies', s: 'GWAS Catalog: genome-wide significant, 5,276 studies', m: 30992, all: 237833, logos: ['gwas.png'],
+      note: 'She carries the allele the study links to the trait at 115,607 of them (14,134 from the test alone).' },
+    { t: 'Clinical variant records', s: 'ClinVar', m: 26396, all: 80913, logos: ['clinvar.png'] },
+    { t: 'Polygenic scores', s: 'PGS Catalog: the scores the app computes', m: 155178, all: 919255, logos: ['pgs.png'] },
+  ];
+  const fmt = (n) => n.toLocaleString('en-US'), NS = 'http://www.w3.org/2000/svg';
+  const grid = document.getElementById('grid');
+  for (const d of data) {
+    const c = document.createElement('div'); c.className = 'card';
+    c.innerHTML = `<h3>${d.t}</h3><div class="src">${d.s}</div>`;
+    const R = 104, r = 78, W = 236, cx = W / 2, cy = W / 2;
+    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('width', W); svg.setAttribute('height', W);
+    const imp = d.all - d.m;
+    // Two slices from 12 o'clock, measured first, with a 2px surface gap between them
+    const arc = (a0, a1, col) => {
+      const p = (a, rr) => [cx + rr * Math.sin(a), cy - rr * Math.cos(a)];
+      const big = a1 - a0 > Math.PI ? 1 : 0, [x0, y0] = p(a0, R), [x1, y1] = p(a1, R), [x2, y2] = p(a1, r), [x3, y3] = p(a0, r);
+      const e = document.createElementNS(NS, 'path');
+      e.setAttribute('d', `M${x0},${y0} A${R},${R} 0 ${big} 1 ${x1},${y1} L${x2},${y2} A${r},${r} 0 ${big} 0 ${x3},${y3} Z`);
+      e.setAttribute('fill', col); e.setAttribute('stroke', 'var(--panel)'); e.setAttribute('stroke-width', 2); e.setAttribute('stroke-linejoin', 'round');
+      svg.appendChild(e);
+    };
+    const am = d.m / d.all * 2 * Math.PI;
+    arc(0, am, 'var(--mea)'); arc(am, 2 * Math.PI, 'var(--imp)');
+    const t1 = document.createElementNS(NS, 'text'); t1.setAttribute('x', cx); t1.setAttribute('y', cy + 4); t1.setAttribute('text-anchor', 'middle'); t1.setAttribute('class', 'ctr1'); t1.textContent = fmt(d.all);
+    const t2 = document.createElementNS(NS, 'text'); t2.setAttribute('x', cx); t2.setAttribute('y', cy + 24); t2.setAttribute('text-anchor', 'middle'); t2.setAttribute('class', 'ctr2'); t2.textContent = 'with imputation';
+    const ring = document.createElement('div'); ring.className = 'ring'; ring.appendChild(svg);
+    const lg = document.createElement('div'); lg.className = 'clogo' + (d.logos.length > 1 ? ' many' : '');
+    for (const f of d.logos) { const i = document.createElement('img'); i.src = '../logos/' + f; lg.appendChild(i); }
+    ring.appendChild(lg); c.appendChild(ring);
+    const pct = (n) => (n / d.all * 100).toFixed(0) + '%';
+    const tb = document.createElement('table'); tb.className = 'rows';
+    tb.innerHTML = `<tr><td><i style="--c: var(--mea)"></i>Measured by the test</td><td class="n">${fmt(d.m)}</td><td class="p">${pct(d.m)}</td></tr>
+                    <tr><td><i style="--c: var(--imp)"></i>Added by imputation</td><td class="n">${fmt(imp)}</td><td class="p">${pct(imp)}</td></tr>
+                    <tr class="tot"><td>With imputation</td><td class="n">${fmt(d.all)}</td><td class="p"></td></tr>`;
+    c.appendChild(tb);
+    const x = document.createElement('div'); x.className = 'times'; x.innerHTML = `<b>${(d.all / d.m).toFixed(1)}×</b> what the test alone reaches`;
+    c.appendChild(x);
+    if (d.note) { const n = document.createElement('div'); n.className = 'note'; n.textContent = d.note; c.appendChild(n); }
+    grid.appendChild(c);
+  }
+</script>
+</body>
+</html>
