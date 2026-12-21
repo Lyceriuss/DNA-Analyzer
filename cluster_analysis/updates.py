@@ -11,7 +11,8 @@ match the sha256 the feed gives for it, and every file in a pack the sha256 its 
 feed on any mirror is as good as the original, and a changed byte anywhere is refused.
 
 Kinds:
-  app          a new installer: the page says "Version X is out" and links to it; the installer does the rest.
+  app          a new installer. On Windows it is downloaded and checked in the background and runs silently when the
+               app closes (automatic updates, below); elsewhere the page says "Version X is out" and links to it.
   knowledge    the knowledge bundle (cluster_analysis/knowledge.py): its lookups are added to the cache.
   imputation   the imputation pack: data/reference/imputation/pack, replaced as a whole.
   references   the analysis references under data/reference (genome/references.json, tiers impute and analyse).
@@ -433,6 +434,133 @@ def recomputed():
     rec = record()
     if rec.pop("_stale", None) is not None:
         _save_record(rec)
+
+
+# --- automatic updates ------------------------------------------------------------------------------------------
+# The server (explorer/server.py AutoUpdate) asks the feed shortly after it starts and every few hours, installs the
+# data packs this plan names as soon as nothing else is working, recomputes, and downloads a newer app's installer,
+# which runs when the app closes (a running server holds the program's files).
+
+AUTO_KINDS = ("knowledge", "references", "imputation", "panel")
+WINDOWS = os.name == "nt"   # only the Windows installer puts itself in
+
+
+def app_dir():
+    return os.path.join(PACKS, "app")
+
+
+def installing_marker():
+    """data/packs/app/installing.json: written when an installer is started, read by the launcher (an app started
+    while the installer runs would hold the files it replaces) and by the server's next start (did it work?)."""
+    return os.path.join(app_dir(), "installing.json")
+
+
+def auto_enabled():
+    """On in a copy with a feed (the installer build sets DNA_UPDATE_URL) unless DNA_AUTO_UPDATE=0."""
+    return bool(feed_url()) and os.environ.get("DNA_AUTO_UPDATE", "1") != "0"
+
+
+def auto_plan(feed):
+    """The packs to install now, in order: newer than the files in place and fit for this app. The panel is optional
+    (a 14 GB download the person chose), so it is updated only where one is installed."""
+    kinds = status(feed)["kinds"]
+    plan = []
+    for kind in AUTO_KINDS:
+        r = kinds.get(kind) or {}
+        if kind == "panel" and not r.get("installed"):
+            continue
+        if r.get("newer") and r.get("fits"):
+            plan.append(kind)
+    return plan
+
+
+def app_offer(feed):
+    """The feed's newer app for this system, {version, url, size, sha256}, or None. Only Windows installs itself: the
+    Linux tarball is unpacked by hand."""
+    app = (feed or {}).get("app") or {}
+    f = app.get("windows") if WINDOWS else None
+    if not f or not f.get("url") or not f.get("sha256") or not _newer(app.get("version"), version.VERSION):
+        return None
+    return {"version": app["version"], "url": f["url"], "size": f.get("size"), "sha256": f["sha256"]}
+
+
+def installer_path(offer):
+    return os.path.join(app_dir(), f"{version.NAME}-{offer['version']}-setup.exe")
+
+
+def fetch_installer(feed, url=None, progress=None, log=print):
+    """Downloads the newer app's installer into data/packs/app/ (resumed if interrupted) and checks it against the
+    signed feed's sha256. Older installers there are removed. Returns its path, or None when there is no newer app."""
+    offer = app_offer(feed)
+    if not offer:
+        return None
+    os.makedirs(app_dir(), exist_ok=True)
+    dest = installer_path(offer)
+    for name in os.listdir(app_dir()):
+        p = os.path.join(app_dir(), name)
+        if name.endswith("-setup.exe") and p != dest:
+            os.remove(p)
+    download(_join(url or feed_url() or "", offer["url"]), dest, offer["sha256"], progress)
+    log(f"app {offer['version']}: installer downloaded and checked")
+    return dest
+
+
+def ready_installer(feed):
+    """The downloaded installer for the feed's newer app, checked again (a file on disk can change), or None."""
+    offer = app_offer(feed)
+    if not offer:
+        return None
+    path = installer_path(offer)
+    return path if os.path.exists(path) and sha256(path) == offer["sha256"] else None
+
+
+def failed_installs(ver):
+    """How many times the installer for ver was started without the app coming back as ver."""
+    try:
+        with open(os.path.join(app_dir(), "attempts.json"), encoding="utf-8") as f:
+            return json.load(f).get(ver, 0)
+    except (OSError, ValueError):
+        return 0
+
+
+def run_installer(path, ver, logs):
+    """Starts the installer silently and returns at once; the caller then stops the server. The installer's first step
+    stops the server with `launch.py --stop`, which ends the server's whole process tree, so the installer is started
+    through `cmd /c start`: its parent is cmd, which exits at once, and the installer is in no tree of the server's."""
+    os.makedirs(logs, exist_ok=True)
+    attempts = os.path.join(app_dir(), "attempts.json")
+    try:
+        with open(attempts, encoding="utf-8") as f:
+            seen = json.load(f)
+    except (OSError, ValueError):
+        seen = {}
+    seen[ver] = seen.get(ver, 0) + 1
+    with open(attempts, "w", encoding="utf-8") as f:
+        json.dump(seen, f)
+    with open(installing_marker(), "w", encoding="utf-8") as f:
+        json.dump({"version": ver, "from": version.VERSION, "installer": path,
+                   "started": datetime.datetime.now().isoformat(timespec="seconds")}, f)
+    import subprocess
+    args = [path, "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/SP-", "/LOG=" + os.path.join(logs, "update.log")]
+    subprocess.Popen(["cmd", "/c", "start", "", *args], cwd=app_dir(), stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, close_fds=True, creationflags=0x08000000)
+
+
+def after_install():
+    """At the server's start: the outcome of an installer started before it, or None. The marker goes, and so does
+    the installer once the app is that version (a failed one stays, and is retried at most twice)."""
+    try:
+        with open(installing_marker(), encoding="utf-8") as f:
+            m = json.load(f)
+    except (OSError, ValueError):
+        return None
+    os.remove(installing_marker())
+    ok = not _newer(m.get("version"), version.VERSION)
+    if ok:
+        for name in os.listdir(app_dir()):
+            if name.endswith("-setup.exe") or name == "attempts.json":
+                os.remove(os.path.join(app_dir(), name))
+    return {"version": m.get("version"), "from": m.get("from"), "ok": ok}
 
 
 def main():

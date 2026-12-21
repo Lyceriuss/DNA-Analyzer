@@ -42,7 +42,8 @@ The Ask tab's research agent (cluster_analysis/agent), one question at a time:
 The app's life and the person's data:
     POST /api/ping, /api/bye    {"page"}: an open window checks in, or closes (Lifetime: the app stops by itself when
                                 no window is open and nothing is working, with DNA_AUTOSTOP=1)
-    POST /api/quit              stops runs in progress (Resume carries them on) and the server
+    POST /api/quit              stops runs in progress (Resume carries them on) and the server; a downloaded app
+                                update installs as it stops (AutoUpdate)
     POST /api/delete            {"id"}: deletes one person and everything about them (pipeline.remove)
     GET  /api/profile/scoring?id=P   {"scoring": "calls" | "second", "lite", "job"}: P's trait scoring and its last change
     POST /api/profile/scoring  {"id", "scoring"}: turns the second tier of imputed calls on or off for P's trait scores
@@ -50,11 +51,13 @@ The app's life and the person's data:
     GET  /api/fertility/report?id=P   {"built", "size", "check", "job", "refused", "busy"}: P's fertility report PDF
     GET  /api/fertility/report.pdf?id=P   the PDF, opened in the browser (data/output/.../profiles/P/reports/)
     POST /api/fertility/report  {"id"}: builds P's report in the background (cluster_analysis/fertility/report), one at a time
-    GET  /api/updates           what is installed, what the signed feed offers, and the update job (cluster_analysis/updates.py)
+    GET  /api/updates           what is installed, what the signed feed offers, the update job and the automatic
+                                updates' state (cluster_analysis/updates.py, AutoUpdate)
     POST /api/updates           {"action": "check" | "install" | "rollback" | "recompute", "kind"}: one at a time, in the background
     POST /api/delete-all        {"confirm": "delete everything"}: every person, the Ask folder with the saved key,
                                 and the lookups keyed by what someone asked (pipeline.remove_all)
 """
+import datetime
 import functools
 import http.server
 import json
@@ -139,7 +142,8 @@ class Setup:
         return {"knowledge": k and {x: k.get(x) for x in ("version", "installed", "added")},
                 "source": src and ("download" if re.match(r"^https?://", src) else "included"),
                 "job": dict(cls.job), "profiles": len(finished()), "shown": len(shown()), "version": version.VERSION,
-                "update": cls.update if cls.update and cls.update.get("newer") else None, "samples": _samples()}
+                "update": cls.update if cls.update and cls.update.get("newer") else None, "samples": _samples(),
+                "auto": AutoUpdate.summary()}
 
     @classmethod
     def start(cls):
@@ -187,12 +191,15 @@ class Updates:
         if not cls.asked:
             cls.asked = True
             threading.Thread(target=cls.refresh, daemon=True).start()
-        return {**updates.status(cls.feed), "feed_error": cls.feed_error, "job": dict(cls.job, log=cls.job["log"][-20:])}
+        return {**updates.status(cls.feed), "feed_error": cls.feed_error, "job": dict(cls.job, log=cls.job["log"][-20:]),
+                "auto": AutoUpdate.summary()}
 
     @classmethod
-    def start(cls, what, kind=None):
+    def start(cls, what, kind=None, wait=False):
+        """One action in the background (wait=False, the page's buttons) or in the caller's thread (AutoUpdate), with
+        the same job the page shows. Returns True when it ran and succeeded (wait=True)."""
         from cluster_analysis import updates
-        if what not in ("install", "rollback", "recompute", "check"):
+        if what not in ("install", "rollback", "recompute", "check", "download app"):
             raise ValueError("Unknown update action.")
         if what in ("install", "rollback") and kind not in updates.KINDS:
             raise ValueError("Unknown pack.")
@@ -212,6 +219,12 @@ class Updates:
                     updates.install(kind, feed=cls.feed, log=log)
                 elif what == "rollback":
                     updates.rollback(kind, log=log)
+                elif what == "download app":
+                    def progress(done, total):
+                        if total:
+                            cls.job["log"][-1:] = [f"{done / 1e9:.2f} of {total / 1e9:.2f} GB"]
+                    log("downloading")
+                    updates.fetch_installer(cls.feed, progress=progress, log=log)
                 else:
                     for cmd in updates.recompute_commands():
                         log(" ".join(cmd[2:]))
@@ -222,9 +235,118 @@ class Updates:
                     updates.recomputed()
                     log("All results were made again on the installed data.")
                 cls.job["state"] = "done"
+                return True
             except Exception as e:
                 cls.job.update(state="failed", error=f"{e}")
+                return False
+        if wait:
+            return work()
         threading.Thread(target=work, daemon=True).start()
+        return None
+
+
+class AutoUpdate:
+    """Updates without a click (the user, 2026-12-21), in a copy with a feed (updates.auto_enabled): the feed is
+    asked FIRST seconds after the start and then every EVERY seconds. Newer data packs install as soon as nothing is
+    working (no person being added, no question researched, no other update), the panel only where one is installed;
+    the people's results are then made again (Recompute), once per set of updates (a recompute that failed waits for
+    the next install). A newer app's installer is downloaded and checked, then run silently when the app closes, by
+    itself or by Quit: a running server holds the program's files. An installer that fails twice for a version is not
+    started again for it; the page then offers the download link instead."""
+    FIRST = 120
+    EVERY = 6 * 3600
+    RETRY = 600          # something was working: look again in ten minutes
+    state = {"last": None, "error": None, "installer": None, "after": None}
+    recompute_failed = None
+
+    @classmethod
+    def start(cls):
+        from cluster_analysis import updates
+        cls.state["after"] = updates.after_install()
+        if not updates.auto_enabled():
+            return
+        import time
+
+        def loop():
+            time.sleep(cls.FIRST)
+            while True:
+                try:
+                    wait = cls.tick()
+                except Exception as e:   # never the end of the loop
+                    cls.state["error"], wait = f"{type(e).__name__}: {e}", cls.EVERY
+                time.sleep(wait)
+        threading.Thread(target=loop, daemon=True, name="autoupdate").start()
+
+    @classmethod
+    def tick(cls):
+        """One round; returns the seconds until the next."""
+        from cluster_analysis import updates
+        Updates.refresh()
+        cls.state["last"] = datetime.datetime.now().isoformat(timespec="seconds")
+        cls.state["error"] = Updates.feed_error
+        if not Updates.feed:
+            return cls.EVERY
+        def run(what, kind=None):
+            # None: something else started first (a person being added, a click in the page); try again soon
+            try:
+                return Updates.start(what, kind, wait=True)
+            except ValueError:
+                return None
+        for kind in updates.auto_plan(Updates.feed):
+            if Lifetime.working():
+                return cls.RETRY
+            ok = run("install", kind)
+            if ok is None:
+                return cls.RETRY
+            if not ok:
+                cls.state["error"] = Updates.job.get("error")
+                return cls.EVERY
+            cls.recompute_failed = None
+        stale = tuple(updates.record().get("_stale", []))
+        if stale and stale != cls.recompute_failed:
+            if Lifetime.working():
+                return cls.RETRY
+            ok = run("recompute")
+            if ok is None:
+                return cls.RETRY
+            if not ok:
+                cls.recompute_failed = stale
+                cls.state["error"] = Updates.job.get("error")
+        offer = updates.app_offer(Updates.feed)
+        if offer and updates.failed_installs(offer["version"]) < 2:
+            if not updates.ready_installer(Updates.feed):
+                if Lifetime.working():
+                    return cls.RETRY
+                ok = run("download app")
+                if ok is None:
+                    return cls.RETRY
+                if not ok:
+                    cls.state["error"] = Updates.job.get("error")
+                    return cls.EVERY
+            cls.state["installer"] = offer["version"]
+        return cls.EVERY
+
+    @classmethod
+    def install_on_exit(cls):
+        """Called as the app stops: starts the downloaded installer, if there is one and it still checks."""
+        from cluster_analysis import updates
+        if os.name != "nt" or not cls.state.get("installer") or not Updates.feed:
+            return False
+        path = updates.ready_installer(Updates.feed)
+        if not path:
+            return False
+        updates.run_installer(path, cls.state["installer"], os.path.join(ROOT, "data", "logs"))
+        print(f"Installing version {cls.state['installer']} as the app stops.", flush=True)
+        return True
+
+    @classmethod
+    def summary(cls):
+        """For the page: an installer ready for the next close, a download running, the last start's outcome."""
+        from cluster_analysis import updates
+        j = Updates.job
+        return {"auto": updates.auto_enabled(), "ready": cls.state.get("installer") if os.name == "nt" else None,
+                "downloading": j.get("what") == "download app" and j.get("state") == "running",
+                "after": cls.state.get("after"), "error": cls.state.get("error"), "last": cls.state.get("last")}
 
 
 class Agent:
@@ -482,6 +604,7 @@ class Lifetime:
                 time.sleep(15)
                 if cls.idle(time.time()) and not cls.working():
                     print("No window open and nothing working: stopping.", flush=True)
+                    AutoUpdate.install_on_exit()
                     srv.shutdown()
                     return
         threading.Thread(target=loop, daemon=True, name="autostop").start()
@@ -501,8 +624,12 @@ class Lifetime:
         for j in list(Agent.jobs.values()):
             j["stop"] = True
         srv = cls.server
-        if srv:
-            threading.Thread(target=srv.shutdown, daemon=True).start()
+
+        def stop():
+            AutoUpdate.install_on_exit()   # checks the 1.9 GB installer again: seconds, after Quit has answered
+            if srv:
+                srv.shutdown()
+        threading.Thread(target=stop, daemon=True).start()
 
 
 def spawn(args):
@@ -894,6 +1021,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return self._json(200, Setup.status())
             if url.path.startswith("/api/agent/"):
                 return self._agent_post(url.path, req)
+            if url.path in ("/api/samples", "/api/start", "/api/resume") and Updates.job.get("state") == "running":
+                return self._json(409, {"error": "Updates are being installed; try again in a few minutes."})
             if url.path == "/api/samples":
                 if busy():
                     return self._json(409, {"error": f"{busy()} is being added; one person at a time."})
@@ -977,4 +1106,5 @@ def make(directory, port):
     Lifetime.server = srv
     if os.environ.get("DNA_AUTOSTOP") == "1":
         Lifetime.watch(srv)
+    AutoUpdate.start()
     return srv

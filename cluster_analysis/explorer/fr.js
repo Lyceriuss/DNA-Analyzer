@@ -64,7 +64,14 @@
       b.type = 'button';
       b.title = 'A results file saved by this app';
       b.addEventListener('click', openResults);
-      if (setup.update && setup.update.url) {
+      const auto = setup.auto || {};
+      if (setup.update && auto.ready === setup.update.latest) {
+        // Downloaded and checked: it installs as the app closes (explorer/server.py AutoUpdate)
+        const u = make(files, 'span', 'fr-file fr-update', fill('Version {} installs when you close the app', setup.update.latest));
+        u.title = fill('This is version {}. The update keeps the people and results already here.', setup.version);
+      } else if (setup.update && auto.downloading) {
+        make(files, 'span', 'fr-file fr-update', fill('Downloading version {}…', setup.update.latest));
+      } else if (setup.update && setup.update.url) {
         const u = make(files, 'a', 'fr-file fr-update', fill('Version {} is out', setup.update.latest));
         u.href = setup.update.url; u.target = '_blank'; u.rel = 'noopener';
         u.title = fill('This is version {}. The new installer keeps the people and results already here.', setup.version);

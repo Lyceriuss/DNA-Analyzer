@@ -478,6 +478,8 @@ Name: "{{userprograms}}\Stop {{#AppName}}"; Filename: "{{app}}\python\pythonw.ex
 Name: "desktopicon"; Description: "A desktop shortcut"
 [Run]
 Filename: "{{app}}\python\pythonw.exe"; Parameters: {q3}{{app}}\launch.py{q3}; WorkingDir: "{{app}}"; Description: "Start {{#AppName}}"; Flags: postinstall nowait skipifsilent
+; An automatic update (silent): the app starts again only if someone opened it while this ran (launch.py updating())
+Filename: "{{app}}\python\pythonw.exe"; Parameters: {q3}{{app}}\launch.py{q}{q} --after-update{q}; WorkingDir: "{{app}}"; Flags: nowait; Check: OpenAfter
 [UninstallRun]
 ; A running server holds the program's files
 Filename: "{{app}}\python\pythonw.exe"; Parameters: {q3}{{app}}\launch.py{q}{q} --stop{q}; WorkingDir: "{{app}}"; Flags: runhidden waituntilterminated; RunOnceId: "StopServer"
@@ -490,6 +492,17 @@ Type: filesandordirs; Name: "{{app}}\genome"
 Type: filesandordirs; Name: "{{app}}\data\reference"
 Type: filesandordirs; Name: "{{app}}\data\knowledge"
 [Code]
+// An automatic update: launch.py leaves this note when the app was opened while the installer ran
+function OpenAfter: Boolean;
+var
+  Note: String;
+begin
+  Note := ExpandConstant('{{app}}\data\packs\app\open-after');
+  Result := FileExists(Note);
+  if Result then
+    DeleteFile(Note);
+end;
+
 // An update: a running server holds the program's files, so it is stopped first (an older launcher without
 // --stop would start one instead, so it is left alone)
 function PrepareToInstall(var NeedsRestart: Boolean): String;

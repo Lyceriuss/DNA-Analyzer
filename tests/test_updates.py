@@ -176,5 +176,101 @@ class UpdatesTest(unittest.TestCase):
             release.keygen(mock.Mock(key=os.path.join(ROOT, "key.pem")))
 
 
+    # --- automatic updates (the user, 2026-12-21) ---
+
+    def app_feed(self, ver="9.9.9", body=b"installer"):
+        exe = os.path.join(self.rel, f"DNA-Analyzer-{ver}-setup.exe")
+        with open(exe, "wb") as f:
+            f.write(body)
+        args = mock.Mock(out=self.rel, app_version=ver, windows=exe, linux=None, knowledge=None, imputation=None,
+                         references=None, panel=None, notes="n", base_url=None, app_base_url=self.rel, key=self.key_path,
+                         min_app=None)
+        release.feed(args)
+        return os.path.join(self.rel, "feed.json"), exe
+
+    def test_the_plan_takes_newer_packs_that_fit_and_the_panel_only_where_installed(self):
+        url = self.make_feed(self.make_pack("2026-12-01", {"chr1.bref3": b"new"}))
+        feed = updates.fetch_feed(url)
+        self.assertEqual(updates.auto_plan(feed), ["imputation"])
+        feed["packs"]["panel"] = {"version": "2026-12-01", "parts": []}
+        self.assertEqual(updates.auto_plan(feed), ["imputation"])          # no panel here: not downloaded
+        with mock.patch.object(updates, "installed_version", lambda k: "2026-11-30" if k == "panel" else None):
+            self.assertIn("panel", updates.auto_plan(feed))
+        waits = updates.fetch_feed(self.make_feed(self.make_pack("2026-12-02", {"chr1.bref3": b"n"}), min_app="99.0.0"))
+        self.assertEqual(updates.auto_plan(waits), [])
+        with mock.patch.dict(os.environ, {"DNA_UPDATE_URL": url, "DNA_AUTO_UPDATE": "0"}):
+            self.assertFalse(updates.auto_enabled())
+        with mock.patch.dict(os.environ, {"DNA_UPDATE_URL": url, "DNA_AUTO_UPDATE": ""}):
+            self.assertTrue(updates.auto_enabled())
+
+    def test_the_installer_is_downloaded_checked_and_only_on_windows(self):
+        url, exe = self.app_feed()
+        feed = updates.fetch_feed(url)
+        with mock.patch.object(updates, "WINDOWS", False):
+            self.assertIsNone(updates.app_offer(feed))
+        with mock.patch.object(updates, "WINDOWS", True):
+            path = updates.fetch_installer(feed, url=url, log=lambda *a: None)
+            self.assertEqual(open(path, "rb").read(), b"installer")
+            self.assertEqual(updates.ready_installer(feed), path)
+            with open(path, "ab") as f:                                     # changed on disk since
+                f.write(b"!")
+            self.assertIsNone(updates.ready_installer(feed))
+            with mock.patch.object(version, "VERSION", "9.9.9"):            # this app is that version already
+                self.assertIsNone(updates.app_offer(feed))
+
+    def test_the_installer_starts_detached_and_its_outcome_is_read_at_the_next_start(self):
+        os.makedirs(updates.app_dir())
+        exe = os.path.join(updates.app_dir(), "DNA-Analyzer-9.9.9-setup.exe")
+        open(exe, "wb").write(b"x")
+        with mock.patch("subprocess.Popen") as popen:
+            updates.run_installer(exe, "9.9.9", os.path.join(self.app, "data", "logs"))
+        cmd = popen.call_args[0][0]
+        self.assertEqual(cmd[:4], ["cmd", "/c", "start", ""])               # not a child of the server's tree
+        self.assertIn("/VERYSILENT", cmd)
+        self.assertEqual(updates.failed_installs("9.9.9"), 1)
+        out = updates.after_install()                                       # the app came back as the old version
+        self.assertEqual((out["version"], out["ok"]), ("9.9.9", False))
+        self.assertTrue(os.path.exists(exe))
+        self.assertIsNone(updates.after_install())                          # the marker is read once
+        with mock.patch("subprocess.Popen"):
+            updates.run_installer(exe, "9.9.9", os.path.join(self.app, "data", "logs"))
+        self.assertEqual(updates.failed_installs("9.9.9"), 2)
+        with mock.patch.object(version, "VERSION", "9.9.9"):
+            self.assertTrue(updates.after_install()["ok"])
+        self.assertFalse(os.path.exists(exe))                               # done: the 1.9 GB file goes
+        self.assertEqual(updates.failed_installs("9.9.9"), 0)
+
+    def test_a_round_installs_recomputes_then_fetches_the_app_and_waits_while_working(self):
+        from cluster_analysis.explorer import server
+        A = server.AutoUpdate
+        calls = []
+
+        def start(what, kind=None, wait=False):
+            calls.append((what, kind))
+            if what == "install":
+                updates._save_record({**updates.record(), "_stale": ["analysis"]})
+            if what == "recompute":
+                updates.recomputed()
+            return True
+        offer = {"version": "9.9.9", "url": "x", "sha256": "0"}
+        with mock.patch.object(server.Updates, "refresh", lambda: None), \
+                mock.patch.object(server.Updates, "feed", {"packs": {}}), mock.patch.object(server.Updates, "start", start), \
+                mock.patch.object(updates, "auto_plan", lambda feed: ["references"]), \
+                mock.patch.object(updates, "app_offer", lambda feed: offer), \
+                mock.patch.object(updates, "ready_installer", lambda feed: None), \
+                mock.patch.dict(A.state, {"installer": None}):
+            with mock.patch.object(server.Lifetime, "working", lambda: True):
+                self.assertEqual(A.tick(), A.RETRY)
+                self.assertEqual(calls, [])
+            with mock.patch.object(server.Lifetime, "working", lambda: False):
+                self.assertEqual(A.tick(), A.EVERY)
+            self.assertEqual(calls, [("install", "references"), ("recompute", None), ("download app", None)])
+            self.assertEqual(A.state["installer"], "9.9.9")
+            calls.clear()
+            with mock.patch.object(server.Lifetime, "working", lambda: False), \
+                    mock.patch.object(updates, "failed_installs", lambda v: 2):  # failed twice: not fetched again
+                A.tick()
+            self.assertNotIn(("download app", None), calls)
+
 if __name__ == "__main__":
     unittest.main()

@@ -10,7 +10,7 @@ An install is five things that change at different speeds, so each has its own v
 
 | Kind | What it is | Size (2026-11-27) | Installed at | Update means |
 |---|---|---|---|---|
-| `app` | the program: Python, the Java runtime, the code | ~0.3 GB | the program folder | a new installer; the page says "Version X is out" and links to it |
+| `app` | the program: Python, the Java runtime, the code | ~0.3 GB (the installer, with the packs, 1.9 GB) | the program folder | a new installer: on Windows downloaded by itself and run silently when the app closes (below); on Linux the page says "Version X is out" and links to it |
 | `knowledge` | the knowledge bundle: the public lookups, cut to what the code reads (`knowledge.py`) | 362 MB | the lookup cache | its lookups are added to the cache; a machine's own lookups are kept |
 | `imputation` | the imputation pack: the 1000 Genomes high-coverage panel cut to the positions the chips measure and the analysis reads (`scripts/spike/build_pack.py`) | 441 MB zipped, 1.23 GB unpacked | `data/reference/imputation/pack` | replaced as a whole |
 | `references` | the analysis references: ClinVar, the GWAS Catalog, Reactome, the gene annotation, ... (`genome/references.json`, tiers impute, analyse and, since 0.1.51, built: the derived public tables such as the Inheritance tab's trait models and ClinVar's conditions) | 1.01 GB | `data/reference` | the files it lists are replaced |
@@ -47,8 +47,9 @@ Installed copies ask `https://github.com/Lyceriuss/DNA-Analyzer/releases/downloa
   path outside its folder: `updates._safe`).
 - **`min_app`:** a pack that needs newer code waits ("needs a newer app first") until the app is updated.
 - **Relative urls** resolve next to the feed, so feed, signature, packs and installers go into one GitHub release.
-- **Asked once per start**, and only by a build that sets `DNA_UPDATE_URL` (the installer build does). The request
-  carries nothing but the app's name and version.
+- **Asked by itself** two minutes after the start and every six hours (automatic updates, below), and when App →
+  Updates opens, only by a build that sets `DNA_UPDATE_URL` (the installer build does). The request carries nothing
+  but the app's name and version.
 
 ## Install, switch, roll back
 
@@ -73,6 +74,79 @@ In the app: **App → Updates…** (`explorer/ap.js`) lists each kind with the i
 "Back to <version>", Recompute and Check again; the server runs one action at a time in the background
 (`/api/updates`, `server.Updates`), and the app doesn't stop by itself while one runs. From a terminal:
 `python -m cluster_analysis.updates status|install KIND|rollback KIND`.
+
+## Automatic updates
+
+Since 0.1.52 (the user, 2026-12-21: "It should do a check for updates and do it automatically"; chosen: fully
+automatic, recompute automatically, the panel only where installed). On in every copy with a feed;
+`DNA_AUTO_UPDATE=0` turns it off. Code: `explorer/server.py` `AutoUpdate`, `updates.py` (the part after
+`recomputed`), `scripts/launch.py` (`updating`), the installer script in `scripts/build_desktop.py`.
+
+**A round** (`AutoUpdate.tick`), two minutes after the server starts and then every six hours:
+
+1. The feed is fetched and its signature checked (`Updates.refresh`).
+2. `updates.auto_plan` names the packs to install: newer than the files in place and fit for this app (`min_app`),
+   in the order knowledge, references, imputation, panel. The panel only where one is installed: it is a 14 GB
+   download the person chose, and a machine without it never fetches it.
+3. Each is installed through the same job the page's Install button uses (`Updates.start(..., wait=True)`), so App →
+   Updates shows its progress. Before each step the round looks at `Lifetime.working()`: a person being added, a
+   question being researched, a fertility report or another update. If anything works, the round stops and comes
+   back in ten minutes. A failed install ends the round; the next one tries again (the download resumes).
+4. The people's results are made again (Recompute) when the record marks them stale. A recompute that failed is not
+   rerun for the same stale set: it waits until the next install changes it.
+5. A newer app (`updates.app_offer`, Windows only) has its installer downloaded into `data/packs/app/`
+   (`fetch_installer`: resumed, checked against the signed feed's sha256, older installers there removed). The round
+   remembers it as ready.
+
+While an update runs, Add a person, the sample family and Resume answer 409 ("Updates are being installed").
+
+**The app installs as it closes.** A running server holds the program's files (Python, the code, the Java runtime),
+so a new version can't go in while the app is open. When the app stops, by itself (`Lifetime.watch`: no window,
+nothing working) or by Quit, `AutoUpdate.install_on_exit` checks the downloaded installer again and starts it:
+
+```
+cmd /c start "" DNA-Analyzer-<v>-setup.exe /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /LOG=data\logs\update.log
+```
+
+- **Through `cmd /c start`:** the installer's first step (`PrepareToInstall`) runs `launch.py --stop`, which ends
+  the server's whole process tree (`taskkill /T`). Started directly, the installer would be the server's child and
+  kill itself; through cmd, which exits at once, its parent is gone and it is in no tree of the server's.
+- **Per-user, no prompt:** the installer is `PrivilegesRequired=lowest` (under `%LOCALAPPDATA%`), so there is no
+  administrator prompt. It is downloaded by the app, not a browser, so it carries no mark of the web and SmartScreen
+  doesn't stop it.
+- **What it changes:** the same as a hand install. The program and `data/reference` are replaced; the people, their
+  DNA files, results and `data/packs/` are not. A references pack the feed installed may be put back to the
+  installer's own; the next round installs the feed's again.
+- **The marker,** `data/packs/app/installing.json` ({version, from, installer, started}), and a count per version in
+  `attempts.json`.
+
+**At the next start** (`updates.after_install`, called by `AutoUpdate.start`): the marker is read once and removed.
+If the app is now that version, the 1.9 GB installer and the counts are deleted, and App → Updates says "Updated from
+version A to B". If not, the installer stays and is started once more at the next close; after two failures for a
+version it is not started again, and the page offers "Get the installer" instead (the log is `data/logs/update.log`).
+
+**Opened while it installs.** Starting the app then would load Python from the folder being replaced. `launch.py`
+looks for the installer's process (`<name>-<v>-setup.exe` or its `.tmp`, by `tasklist`) when the marker is there. If
+it runs, the launcher opens an "Updating <name>" page (the "Starting" page with other words, which moves to the app
+once it answers), leaves `data/packs/app/open-after`, and exits. The installer's `[Run]` entry with
+`Check: OpenAfter` (a `[Code]` function that deletes the note) then starts `launch.py --after-update`, which starts
+the server without opening a second window. Without the note, a silent install starts nothing: the person opens the
+app when they want it.
+
+**In the page:** the header shows "Downloading version X…" while the installer downloads, then "Version X installs when
+you close the app" (`fr.js`), instead of the "Version X is out" link, which stays for Linux and for a version that
+failed twice. App → Updates says that updates install by themselves, shows the last outcome and the last error, and
+keeps its buttons for doing any step by hand.
+
+**From 0.1.51:** copies installed before 0.1.52 don't have this code. They show "Version X is out" and need that one
+installer by hand; from then on updates come by themselves. The new installer's `[Run]` and `[Code]` lines are
+checked by compiling them with Inno Setup 6; a real silent update from one installed version to the next has not
+been run yet.
+
+Tests: `tests/test_updates.py` (the plan; the installer's download, check and Windows-only offer; its detached start
+and the outcome at the next start, with the two-failure limit; a round's order, its waiting while something works,
+and no new download after two failures), `tests/test_launch.py` (the "Updating" page instead of a server; the
+installer script's new lines).
 
 ## Making a release
 

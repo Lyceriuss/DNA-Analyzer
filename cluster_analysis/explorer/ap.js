@@ -212,6 +212,11 @@
           if (!st.feed) make(body, 'p', 'gx-note', 'This copy has no update feed set, so it asks nowhere for updates.');
           else if (st.feed_error) make(body, 'p', 'gx-app-warn', fill('The update feed could not be used: {}', st.feed_error));
           if (st.feed && !st.key) make(body, 'p', 'gx-app-warn', 'This copy has no update key, so no feed can be checked.');
+          const auto = st.auto || {};
+          if (auto.auto) make(body, 'p', 'gx-note', 'Updates install by themselves: new data as soon as nothing else is working, then the results are made again; a new version of the app when you close it.');
+          if (auto.after && auto.after.ok && auto.after.from !== auto.after.version) make(body, 'p', 'gx-note', fill('Updated from version {} to {}.', auto.after.from, auto.after.version));
+          if (auto.after && !auto.after.ok) make(body, 'p', 'gx-app-warn', fill('Version {} could not be installed. What happened is in data\\logs\\update.log; an update that fails twice is not tried again, and Get the installer puts it in by hand.', auto.after.version));
+          if (auto.error && !st.feed_error) make(body, 'p', 'gx-app-warn', fill('The last automatic update stopped: {}', auto.error));
           const running = st.job.state === 'running';
           const t = make(body, 'div', 'gx-app-packs');
           for (const [kind, r] of Object.entries(st.kinds)) {
@@ -223,7 +228,9 @@
             if (r.offered && r.newer && !r.fits) make(left, 'span', 'gx-note', 'Needs a newer app first.');
             if (r.notes && r.newer) make(left, 'span', 'gx-note', r.notes);
             const right = make(line, 'div', 'gx-app-row');
-            if (kind === 'app' && r.newer) {
+            if (kind === 'app' && r.newer && auto.ready === r.offered) {
+              make(left, 'span', 'gx-note', 'Downloaded and checked: it installs when you close the app.');
+            } else if (kind === 'app' && r.newer) {
               const a = make(right, 'a', 'gx-app-go', 'Get the installer'); a.href = 'https://github.com/Lyceriuss/DNA-Analyzer/releases/latest'; a.target = '_blank'; a.rel = 'noopener';
             } else if (kind !== 'app' && r.newer && r.fits) {
               button(right, 'Install', 'gx-app-go', () => act('install', kind)).disabled = running;

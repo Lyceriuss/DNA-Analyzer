@@ -4,6 +4,7 @@
     pythonw launch.py            the shortcuts: no window; the server runs in the background
     python launch.py             Troubleshoot (console).cmd / start.sh: the server runs in this console until it is closed (Ctrl+C)
     python launch.py --stop      stops a running server (the "Stop" shortcut, the uninstaller and an update)
+    pythonw launch.py --after-update   the installer's start once an automatic update is in (see updating())
 
 Already running (data/server.json names its port and process, and the port answers as this app): the browser opens
 on it, nothing else starts. The page opens in an app window of Edge or Chrome (no address bar, its own taskbar entry
@@ -66,8 +67,8 @@ STARTING = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>
   #slow {{ visibility: hidden; }}
 </style></head><body><main>
 <div class="ring" role="progressbar" aria-label="Starting"></div>
-<h1>Starting {name}</h1>
-<p>The first start unpacks the research data and prepares the page: a minute or two. Later starts take seconds.</p>
+<h1>{title}</h1>
+<p>{text}</p>
 <p id="slow">Still working. If nothing happens, the log is in {logs}.</p>
 </main><script>
   const url = {url!r}, t0 = Date.now();
@@ -79,15 +80,45 @@ STARTING = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>
 """
 
 
-def starting_page(url):
+def starting_page(url, title=None, text=None):
     """The "Starting" page for url, written to the data folder; its file:// address."""
     import html
     import pathlib
     os.makedirs(DATA, exist_ok=True)
     p = os.path.join(DATA, "starting.html")
+    title = title or f"Starting {name()}"
+    text = text or "The first start unpacks the research data and prepares the page: a minute or two. Later starts take seconds."
     with open(p, "w", encoding="utf-8") as f:
-        f.write(STARTING.format(name=html.escape(name()), logs=html.escape(LOGS), url=url))
+        f.write(STARTING.format(title=html.escape(title), text=html.escape(text), logs=html.escape(LOGS), url=url))
     return pathlib.Path(p).as_uri()
+
+
+# --- An automatic update in progress ------------------------------------------------------------
+# The server starts a downloaded installer as it stops (cluster_analysis/updates.py run_installer) and leaves
+# data/packs/app/installing.json. Starting the app while that installer runs would hold the files it replaces, so the
+# launcher shows an "Updating" page instead and leaves a note (open-after) for the installer, which starts the app
+# when it is done (its [Run] entry, scripts/build_desktop.py); the page moves to the app once it answers.
+APP_PACKS = os.path.join(DATA, "packs", "app")
+INSTALLING = os.path.join(APP_PACKS, "installing.json")
+OPEN_AFTER = os.path.join(APP_PACKS, "open-after")
+
+
+def updating():
+    """The version an installer is putting in right now, or None (no marker, or its installer no longer runs)."""
+    try:
+        with open(INSTALLING, encoding="utf-8") as f:
+            ver = json.load(f).get("version")
+    except (OSError, ValueError):
+        return None
+    if not ver or not WINDOWS:
+        return None
+    # Inno Setup runs as <name>-<version>-setup.exe, which unpacks and runs <name>-<version>-setup.tmp
+    for image in (f"{name()}-{ver}-setup.exe", f"{name()}-{ver}-setup.tmp"):
+        r = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {image}", "/NH", "/FO", "CSV"], capture_output=True,
+                           text=True, creationflags=NO_WINDOW)
+        if image.lower() in r.stdout.lower():
+            return ver
+    return None
 
 
 def open_page(url):
@@ -289,7 +320,7 @@ def wait(port, proc, limit=3600):
     return False
 
 
-def start(background):
+def start(background, show=True):
     port = pick_port()
     url = f"http://127.0.0.1:{port}/"
     cmd = [server_python(), "-m", "cluster_analysis.explorer", "serve", "--port", str(port)]
@@ -309,8 +340,10 @@ def start(background):
     log(f"starting the server on {url}")
     proc = subprocess.Popen(cmd, cwd=APP, **kw)
     write_state(port, proc.pid)
-    # The window opens now, on the "Starting" page, which moves to the app by itself when it answers
-    open_page(starting_page(url))
+    # The window opens now, on the "Starting" page, which moves to the app by itself when it answers (after an update,
+    # the "Updating" page is open already and does the same)
+    if show:
+        open_page(starting_page(url))
     if not wait(port, proc):
         if proc.poll() is None:
             proc.kill()
@@ -336,6 +369,19 @@ def main(argv=None):
     if "--stop" in argv:
         stop()
         return 0
+    ver = None if "--after-update" in argv else updating()
+    if ver:
+        log(f"version {ver} is being installed: the app opens when it is done")
+        os.makedirs(APP_PACKS, exist_ok=True)
+        open(OPEN_AFTER, "w").close()
+        open_page(starting_page(f"http://127.0.0.1:{int(os.environ.get('DNA_PORT') or PORT)}/", f"Updating {name()}",
+                                f"Version {ver} is being installed. This page moves to the app when it is ready: a minute or two."))
+        return 0
+    if "--after-update" in argv:
+        try:
+            os.remove(OPEN_AFTER)
+        except OSError:
+            pass
     found = running()
     if found:
         port, _ = found
@@ -347,7 +393,7 @@ def main(argv=None):
             log(f"already starting at {url}")
             open_page(starting_page(url))
         return 0
-    return start(background="--background" in argv or not sys.stdout)
+    return start(background="--background" in argv or not sys.stdout, show="--after-update" not in argv)
 
 
 if __name__ == "__main__":

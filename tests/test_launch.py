@@ -102,6 +102,29 @@ class Launcher(unittest.TestCase):
         self.assertFalse(self.l.alive(state["pid"]))
         self.assertIsNone(self.l.read_state())
 
+    def test_an_update_in_progress_shows_updating_and_starts_nothing(self):
+        l = self.l
+        l.APP_PACKS = os.path.join(l.DATA, "packs", "app")
+        l.INSTALLING, l.OPEN_AFTER = os.path.join(l.APP_PACKS, "installing.json"), os.path.join(l.APP_PACKS, "open-after")
+        os.makedirs(l.APP_PACKS)
+        with open(l.INSTALLING, "w") as f:
+            f.write('{"version": "9.9.9"}')
+        real = l.subprocess.run
+        image = f"{l.name()}-9.9.9-setup.tmp"
+        l.subprocess.run = lambda cmd, **kw: type("R", (), {"stdout": f'"{image}","123"' if image in cmd[2] else "INFO: none"})()
+        l.WINDOWS = True
+        try:
+            self.assertEqual(l.updating(), "9.9.9")
+            self.assertEqual(l.main([]), 0)
+        finally:
+            l.subprocess.run, l.WINDOWS = real, os.name == "nt"
+        self.assertIsNone(l.read_state())                       # no server started under the installer
+        self.assertTrue(os.path.exists(l.OPEN_AFTER))           # the installer starts the app when it is done
+        with open(os.path.join(l.DATA, "starting.html"), encoding="utf-8") as f:
+            self.assertIn("Version 9.9.9 is being installed", f.read())
+        os.remove(l.INSTALLING)
+        self.assertIsNone(l.updating())
+
     def test_stale_state_is_ignored(self):
         self.l.write_state(self.l.PORT, 999999)   # no such process
         self.assertIsNone(self.l.running())
@@ -133,6 +156,8 @@ class InstallerScript(unittest.TestCase):
         self.assertIn('Name: "desktopicon"; Description: "A desktop shortcut"\n', text)   # checked by default
         self.assertNotIn(r"python\python.exe", text)                                     # no console window
         self.assertIn('Parameters: """{app}\\launch.py"" --stop"', text)
+        self.assertIn('--after-update"; WorkingDir: "{app}"; Flags: nowait; Check: OpenAfter', text)   # automatic updates
+        self.assertIn("function OpenAfter: Boolean;", text)
         self.assertNotIn("{{", text.replace("AppId={{", ""))                             # every brace formatted
 
 

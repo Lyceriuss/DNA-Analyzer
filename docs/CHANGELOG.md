@@ -3,6 +3,39 @@
 What changed in each version and why, newest first. Every iteration adds its entry here (the version is in
 `cluster_analysis/version.py`); the design behind each change is in `docs/architecture/`.
 
+## 0.1.52
+
+**Automatic updates** (the user: "It should do a check for updates and do it automatically"; chosen: fully
+automatic, recompute automatically, the panel only where installed).
+- **The server asks the signed feed by itself** two minutes after it starts and every six hours
+  (`explorer/server.py` `AutoUpdate`), in a copy with a feed (the installer build); `DNA_AUTO_UPDATE=0` turns it off.
+  Before, the feed was asked only when the page opened App → Updates, and every install was a click.
+- **Newer data packs install as soon as nothing else is working** (no person being added, no question being
+  researched, no other update): knowledge, references and the imputation pack; the 14 GB panel only where one is
+  installed, since it is a download the person chose (`updates.auto_plan`). The people's results are then made again
+  (Recompute) in the same round; a recompute that fails waits for the next install instead of rerunning every round.
+  Adding a person or Resume waits while an update runs.
+- **A newer app installs when the app closes.** Its installer is downloaded in the background into
+  `data/packs/app/`, resumed if interrupted and checked against the signed feed's sha256, then run silently
+  (`/VERYSILENT`) as the app stops by itself or by Quit: a running server holds the program's files, so it can't
+  replace them while open. It is started through `cmd /c start` so it is in no process tree of the server's (its
+  first step stops the server, tree and all). The next start reads the outcome (`updates.after_install`): done, the
+  1.9 GB installer is deleted; failed, it is retried once, and after two failures the page offers the download link.
+- **Opening the app during the install** shows an "Updating" page instead of starting a server over the files being
+  replaced (`launch.py updating()`, from the installer's process); the installer then starts the app
+  (`--after-update`, its new `[Run]` entry with `Check: OpenAfter`), and the page moves to it.
+- **The page says what is happening:** the header reads "Downloading version X…" and then "Version X installs when
+  you close the app" instead of the link; App → Updates says updates install by themselves and shows the last
+  outcome. Swedish wording added.
+- **Only Windows installs itself;** the Linux tarball keeps the link. Installs from 0.1.51 and earlier don't have this
+  code, so they show "Version X is out" once and need that one installer by hand; from 0.1.52 on, updates come by
+  themselves.
+- Tests: the plan, the installer's download, check and detached start, the outcome at the next start, a round's
+  order and its waiting (`tests/test_updates.py`), the "Updating" page (`tests/test_launch.py`). The new `[Run]` and
+  `[Code]` lines compile with Inno Setup 6. 223 tests pass; `explorer check`: 120 views, no errors. Not yet run: a
+  real silent update from one installed version to the next.
+- Docs: `docs/architecture/updates.md`, "Automatic updates".
+
 ## 0.1.51
 
 **The installer brought up to date for launch** (the user: get the installer working and pack everything; no
@@ -47,6 +80,22 @@ figures, using the sample family; no code change, so the version stays 0.1.51).
   figure said 13 and 7, leaving out `trait_model`, `my_traits`, `my_child` and `my_genes_by_function`.
 - **Release:** v0.1.51 published on GitHub with the setup.exe, and the signed update feed with the 2026-12-17 data
   packs on the `data` release. No code signing (the user, 2026-12-18).
+
+**The architecture pages filled out, Ask first** (the user, 2026-12-21: the pages were short for months of work, and
+three Ask documents overlapped).
+- **`docs/architecture/agent.md` rewritten from the code** (306 to about 760 lines), as the developers' page for Ask;
+  `docs/ASK.md` stays the user guide and `ask-decisions.md` the history. New: a turn step by step with a diagram, what
+  the system prompt says, every tool with its arguments, sources and returns, the result card's shape, how
+  `tools.call` budgets, records and clips, the ledger, each answer check with how it decides, the language and rank
+  rules, how readings are written once for everyone and picked locally, function calls and the DNA strip, the three
+  engines side by side (Claude Code's command line and turn file in full), the events and every `/api/agent` route,
+  sessions, the price table, the page's parts, tests, files, environment variables and every limit. The research
+  agent and the quick answer, which the tab no longer uses, moved to "Older flows".
+- **`lifecycles.md` (Gene pathway) rewritten from the code** (60 to about 260 lines): the coverage (219 genes, 207
+  with Reactome reactions, 491 roles, by area), the chain step by step (roles, the walk and its scoring, the
+  extension and every way a chain can end, hub and currency molecules, cofactors and regulators), how the person's
+  calls go on (the evidence call's order of bases), the three datasets' columns, the tab and its gene panel (evidence
+  tiers, the genotype ladder's capacity formula), where else the chains appear, rebuilding, and what it can't show.
 
 ## 0.1.50
 
